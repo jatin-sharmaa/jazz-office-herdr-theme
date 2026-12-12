@@ -17,11 +17,12 @@ export function cachedCatalog() {
 
 export class Hire {
   // `folder`: the worktree the hire sits in (else the dialog lets you pick).
-  openHire(space, folder = null) {
+  // `ask`: the dialog asks for the space first (from the bottom bar or palette).
+  openHire(space, folder = null, ask = false) {
     this.closePicker();
     openOverlay({
       mod: "jazz-office",
-      props: { role: "hire", space: space || null, folder: folder || null },
+      props: { role: "hire", space: space || null, folder: folder || null, ask: !!ask },
       kind: "dialog",
       width: 420,
       height: 720,

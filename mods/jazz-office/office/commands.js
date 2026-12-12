@@ -12,7 +12,7 @@ export class Commands {
     else if (command === "tickets") this.toggleTickets();
     else if (command === "lounge") this.toggleLounge();
     else if (command === "ticketsClear") this.clearTickets();
-    else if (command === "hire") this.openHire(active?.id || null);
+    else if (command === "hire") this.openHire(active?.id || null, null, true);
     else if (command === "standup") this.openStandup();
     else if (command === "diffFocused") this.diffFocused();
     // Fake office (source.js demo data) for screenshots: nothing real shows.

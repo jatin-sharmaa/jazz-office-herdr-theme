@@ -111,6 +111,7 @@ export default class Office extends View {
     if (this.role === "hire") {
       // Where the hire sits: a worktree's folder (an alcove's Hire here, or a pick in the dialog).
       this.hireFolder = typeof given.folder === "string" ? given.folder : null;
+      this.hireAsk = given.ask === true;
       this.nameInput = InputState.new({ placeholder: "tab name (optional)" });
       this.agentNameInput = InputState.new({ placeholder: "agent name (optional)" });
     }
