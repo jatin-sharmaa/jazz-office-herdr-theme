@@ -103,6 +103,10 @@ accent `#d9700a`), following the system's appearance.
 - **Programs run**: `git`, `/bin/ps` (what a desk is running), `open` (Jira
   links). Files read: `<herdr home>/claude-status/*.json`,
   `<herdr home>/data/office-tickets.jsonl`.
+- **Agent presets** (optional): `programs.json` adds four Claude entries to
+  the Hire menu (entries with `run`); `templates/*.md` are herdr-core
+  templates (frontmatter `name`, `description`, `command`; body =
+  instructions) for helpers started with `hc run <template> "<task>"`.
 - **Claude Code side** (optional): `claude/statusline.sh` as the status line
   feeds the agent strip; `mods/jazz-office/ticket-hook.py` as a
   `UserPromptSubmit` hook feeds Tickets.

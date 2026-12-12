@@ -56,6 +56,22 @@ palette) to set your own title and tagline. It is saved for you only, in
 `~/.config/herdr-app/data/jazz-office-brand.json`. The team default is the
 `title` / `tagline` in `office-header`'s props in the layout.
 
+## Agent presets (optional)
+
+**Hire menu** (`programs.json`): Claude · Sonnet, Claude · Haiku (quick
+fixes), Claude · Plan first (plans before editing), Claude · Reviewer (Opus,
+review only). Merge the entries under `programs` into
+`~/.config/herdr-app/programs.json` (create it if missing). They have no icon
+of their own; add `"icon": "<path in ~/.config/herdr-app>"` if you like.
+
+**Helper templates** (`templates/`): `reviewer` (Opus, plan mode, read-only),
+`implementer` (Opus), `tester` (Sonnet), `quickfix` (Haiku). Copy them to
+`~/.config/herdr-core/templates/`. `hc templates` lists them; an agent (or
+you) starts one with
+`hc run --bg --name review reviewer "check the diff on this branch"`.
+The `implementer`, `tester` and `quickfix` templates use Claude Code's auto
+permission mode; change `command` in each file if your team uses another.
+
 ## Quick actions
 
 The agent card has buttons that type a ready prompt into that agent (Run

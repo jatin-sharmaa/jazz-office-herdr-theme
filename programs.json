@@ -1,0 +1,38 @@
+{
+  "programs": {
+    "claude-sonnet": {
+      "name": "Claude \u00b7 Sonnet",
+      "run": [
+        "claude",
+        "--model",
+        "sonnet"
+      ]
+    },
+    "claude-haiku": {
+      "name": "Claude \u00b7 Haiku (quick fixes)",
+      "run": [
+        "claude",
+        "--model",
+        "haiku"
+      ]
+    },
+    "claude-plan": {
+      "name": "Claude \u00b7 Plan first",
+      "run": [
+        "claude",
+        "--permission-mode",
+        "plan"
+      ]
+    },
+    "claude-reviewer": {
+      "name": "Claude \u00b7 Reviewer",
+      "run": [
+        "claude",
+        "--model",
+        "opus",
+        "--append-system-prompt",
+        "You are reviewing, not building: don't edit files, commit or push unless I ask. Report real bugs and risks with file:line, most severe first."
+      ]
+    }
+  }
+}

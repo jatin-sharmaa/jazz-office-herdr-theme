@@ -24,7 +24,7 @@ export class Hire {
       props: { role: "hire", space: space || null, folder: folder || null },
       kind: "dialog",
       width: 420,
-      height: 560,
+      height: 720,
       frame: "none",
     });
   }

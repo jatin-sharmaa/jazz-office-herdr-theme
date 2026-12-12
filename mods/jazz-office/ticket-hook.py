@@ -24,6 +24,10 @@ def main():
         return
     data = json.load(sys.stdin)
     prompt = str(data.get("prompt") or "")
+    # Messages between agents (hc send pastes them as <hc from="...">) are
+    # reports, not a person naming the ticket they work on.
+    if "<hc from=" in prompt:
+        return
     keys = []
     for m in KEY_RE.finditer(prompt):
         if m.group(1) in NOT_TICKETS:
