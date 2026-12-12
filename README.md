@@ -61,8 +61,8 @@ palette) to set your own title and tagline. It is saved for you only, in
 **Hire menu** (`programs.json`): Claude · Sonnet, Claude · Haiku (quick
 fixes), Claude · Plan first (plans before editing), Claude · Reviewer (Opus,
 review only). Merge the entries under `programs` into
-`~/.config/herdr-app/programs.json` (create it if missing). They have no icon
-of their own; add `"icon": "<path in ~/.config/herdr-app>"` if you like.
+`~/.config/herdr-app/programs.json` (create it if missing). They use the Claude
+icon in `mods/jazz-office/icons/` (from Herdr's built-in agents mod, Apache 2.0).
 
 **Helper templates** (`templates/`): `reviewer` (Opus, plan mode, read-only),
 `implementer` (Opus), `tester` (Sonnet), `quickfix` (Haiku). Copy them to

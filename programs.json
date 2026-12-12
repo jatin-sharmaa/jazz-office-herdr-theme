@@ -6,7 +6,8 @@
         "claude",
         "--model",
         "sonnet"
-      ]
+      ],
+      "icon": "mods/jazz-office/icons/claude.svg"
     },
     "claude-haiku": {
       "name": "Claude \u00b7 Haiku (quick fixes)",
@@ -14,7 +15,8 @@
         "claude",
         "--model",
         "haiku"
-      ]
+      ],
+      "icon": "mods/jazz-office/icons/claude.svg"
     },
     "claude-plan": {
       "name": "Claude \u00b7 Plan first",
@@ -22,7 +24,8 @@
         "claude",
         "--permission-mode",
         "plan"
-      ]
+      ],
+      "icon": "mods/jazz-office/icons/claude.svg"
     },
     "claude-reviewer": {
       "name": "Claude \u00b7 Reviewer",
@@ -32,7 +35,8 @@
         "opus",
         "--append-system-prompt",
         "You are reviewing, not building: don't edit files, commit or push unless I ask. Report real bugs and risks with file:line, most severe first."
-      ]
+      ],
+      "icon": "mods/jazz-office/icons/claude.svg"
     }
   }
 }
