@@ -29,6 +29,7 @@ import { readJson, writeJson, CATALOG_STORE, ARCHIVE_STORE, LOUNGE_STORE, CAST_S
 import { LayoutOptions } from "./office/layout.js";
 import { Diff } from "./office/diff.js";
 import { cachedCatalog, Hire } from "./office/hire.js";
+import { Home } from "./office/home.js";
 import { Perms } from "./office/perms.js";
 import { ClaudeFeed } from "./office/claude-feed.js";
 import { Tickets } from "./office/tickets.js";
@@ -418,6 +419,8 @@ export default class Office extends View {
     this.publish();
     this.readBlocked(cx);
     this.watchHelpers(cx);
+    this.applyHelperDefault(cx);
+    this.watchHome();
     this.autoPromote();
     this.watchClaude(cx);
     if (this.ticks % 2 === 0) this.readCommands(cx);
@@ -507,7 +510,12 @@ export default class Office extends View {
     const want = shared("office.cardFor");
     if (want && want.at && want.at !== this.cardSeen) {
       this.cardSeen = want.at;
-      if (Date.now() - want.at < 5000 && want.address) { this.selected = want.address; this.drill = null; }
+      if (Date.now() - want.at < 5000 && want.address) {
+        // A helper without a desk opens drilled in from its parent's card.
+        const own = this.peopleNow().some((p) => p.address === want.address);
+        if (!own && want.parent) { this.selected = want.parent; this.drill = want.address; }
+        else { this.selected = want.address; this.drill = null; }
+      }
     }
     this.model = this.floorModel();
     return drawFloor(this.model, this);
@@ -515,4 +523,4 @@ export default class Office extends View {
 }
 
 // The Office's methods live in office/*.js, one file per area.
-mix(Office, Commands, Feeds, Tickets, Brand, LayoutOptions, Repos, Diff, Drag, Helpers, ClaudeFeed, Hire, Spaces, AgentActions, Perms);
+mix(Office, Commands, Feeds, Tickets, Brand, LayoutOptions, Repos, Diff, Drag, Helpers, ClaudeFeed, Hire, Spaces, AgentActions, Perms, Home);

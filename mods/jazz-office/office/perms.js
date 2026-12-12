@@ -1,7 +1,7 @@
 // What an agent may do (hire, talk): the card's switches and grants.
-import { terminals, demoOn } from "../source.js";
-import { shared, setShared, checking, hc } from "herdr";
-import { readPerms, settle, cardRecord, seedGrants, recordFor, LABEL, noticeText } from "../permissions.js";
+import { terminals, agents, demoOn } from "../source.js";
+import { shared, setShared, checking, hc, layoutOptions } from "herdr";
+import { readPerms, settle, cardRecord, seedGrants, recordFor, LABEL, noticeText, MAX_LIMIT } from "../permissions.js";
 import { deliver } from "../send.js";
 import { readJson, GRANT_STORE, writeJson } from "./store.js";
 
@@ -65,13 +65,15 @@ export class Perms {
   // where they differ from it, then (with sending on, and never into an
   // agent that is waiting on the person) tells the agent in one line what
   // changed from what its labels said.
-  setPerm(address, change, cx) {
+  // `extra` goes into the record: { byDefault: true } marks a grant made by
+  // the "Helpers" layout option, which a later change on the card replaces.
+  setPerm(address, change, cx, extra = null) {
     const { perms, said } = this.settled(address);
     const before = { ...perms, ...(this.permPending && this.permPending.get(address) || {}) };
     const after = { ...before, ...change };
     if (!this.permPending) this.permPending = new Map();
     this.permPending.set(address, after);
-    this.recordGrant(address, after);
+    this.recordGrant(address, after, extra);
     if (cx) cx.notify();
     if (demoOn() || !cx) return;
     cx.spawn(async (cx2) => {
@@ -106,6 +108,32 @@ export class Perms {
       setTimeout(() => { if (this.permPending) this.permPending.delete(address); }, 4000);
       cx2.notify();
     });
+  }
+
+  // The "Helpers" layout option (Settings > Look): every agent may start up
+  // to N helpers, unless its card says otherwise. Floor only, every 5 ticks.
+  // Top-level agents only: helpers do not hire by default. An agent whose
+  // card was set by hand keeps that; a default grant follows the option,
+  // and goes back to off when the option is Off.
+  applyHelperDefault(cx) {
+    if (this.role !== "floor" || checking() || demoOn() || this.ticks % 5 !== 0) return;
+    const grants = cardGrants();
+    if (!grants) return;
+    const n = Number.parseInt(layoutOptions().helpers, 10);
+    const max = Number.isInteger(n) && n >= 1 ? Math.min(MAX_LIMIT, n) : 0;
+    const agentSet = new Set(agents().map((a) => a.address));
+    for (const t of terminals()) {
+      if (!agentSet.has(t.address) || t.parent || (t.state && t.state !== "live")) continue;
+      if (this.permPending && this.permPending.has(t.address)) continue;
+      const rec = cardRecord(grants, t);
+      if (rec && !rec.byDefault && rec.hire != null) continue;
+      if (max) {
+        if (rec && rec.byDefault && rec.hire === "helpers" && rec.max === max) continue;
+        this.setPerm(t.address, { hire: "helpers", max }, cx, { byDefault: true });
+      } else if (rec && rec.byDefault && rec.hire !== "off") {
+        this.setPerm(t.address, { hire: "off" }, cx, { byDefault: true });
+      }
+    }
   }
 
   // A grant made outside the card: keep it (the card takes the labels'

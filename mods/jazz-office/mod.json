@@ -54,6 +54,14 @@
       "title": "Set the Jira site",
       "command": "jazz-office.jira",
       "words": "jira site url atlassian tickets browse"
+    },
+    {
+      "title": "Answer a helper who wants to go home",
+      "command": "jazz-office.homeNext"
+    },
+    {
+      "title": "Send home the helper who asked to go home",
+      "command": "jazz-office.homeYes"
     }
   ],
   "cloned_from": {

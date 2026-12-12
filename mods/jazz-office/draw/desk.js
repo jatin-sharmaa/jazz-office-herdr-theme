@@ -8,6 +8,14 @@ import { SCREEN_W, STAR_ROWS, starRow, STAR_MS, FRAME_MS, screenRow } from "../s
 import { activityOf, activityProp, deskProps, deskProp } from "../props.js";
 import { castByIndex, castIndex } from "../identity.js";
 import { castBody, stop } from "./ui.js";
+import { wantsHome } from "../office/home.js";
+
+// A helper that says its work is finished: a calm green bubble, no waving.
+function homeBubble() {
+  return div().absolute().top(-30).left(-22).w(152).px(8).py(4).rounded(8).bg(C.goodBg).border(1).border_color(C.good)
+    .text_size(10).font_weight(700).text_color(C.goodInk)
+    .child("Done · can I go home?");
+}
 
 // What they are asking, over their head. Same text the TUI's speech bubble
 // shows (bubbleText): the question with the "(y/n)" taken off.
@@ -104,6 +112,7 @@ export function personToken(person, spot, model, view) {
       .on_mouse_up("left", (_e, cx) => view.dropDesk(cx)))
     .on_click((e, cx) => { cx.stop_propagation(); if (view.consumeDragClick()) return; view.focusAgent(person.address, cx, (e && e.click_count >= 2) === true); })
     .when(blocked, (el) => el.child(bubble(person)))
+    .when(!blocked && wantsHome(person.address), (el) => el.child(homeBubble()))
     .child(body)
     // Just the name off the desk: the tab name is already under their desk
     // (deskArt), and seated people have both there instead.

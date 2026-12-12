@@ -43,6 +43,30 @@
       "description": "Jira keys your agents are working on, in the left column.",
       "default": true
     },
+    "helpers": {
+      "kind": "choice",
+      "label": "Helpers",
+      "description": "How many helper agents each agent may start, unless its card says otherwise.",
+      "default": "2",
+      "choices": [
+        {
+          "value": "off",
+          "label": "Off"
+        },
+        {
+          "value": "2",
+          "label": "2"
+        },
+        {
+          "value": "4",
+          "label": "4"
+        },
+        {
+          "value": "6",
+          "label": "6"
+        }
+      ]
+    },
     "header": {
       "kind": "choice",
       "label": "Header",

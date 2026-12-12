@@ -258,7 +258,9 @@ export function layoutFloor({ width, height, groups, loungeW: wanted, loungeSeat
   y = lastRowY;
   const rowH = lastRowH;
   const rugsBottom = y + rowH;
-  for (const rug of rugs) if (rug.y === y) rug.bottomRow = true;
+  // The last row stretches to the floor's bottom edge, but a folded wing
+  // stays one strip high.
+  for (const rug of rugs) if (rug.y === y && !(rug.kind === "wing" && rug.folded)) rug.bottomRow = true;
   // Rooms in a row share its height, so the grid's cells line up.
   const rowTall = new Map();
   for (const rug of rugs) rowTall.set(rug.y, Math.max(rowTall.get(rug.y) || 0, rug.h));

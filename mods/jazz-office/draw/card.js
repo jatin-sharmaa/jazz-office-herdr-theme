@@ -10,6 +10,7 @@ import { CAST } from "../identity.js";
 import { HIRE, MAX_LIMIT, TALK, TALK_WORDS, inForce } from "../permissions.js";
 import { quickBlock } from "../quick.js";
 import { stop, line, wideKey, keyWords } from "./ui.js";
+import { wantsHome } from "../office/home.js";
 
 // The agent card. Layout option `card`: "drawer" (default) docks it to the
 // floor's right edge, full height, and the floor reflows beside it (see
@@ -28,7 +29,7 @@ function cardShell(view) {
 
 const helperBusy = (h) => h.status === "working" || (!!h.command && h.status !== "blocked" && h.status !== "done");
 const helperPose = (h) => (h.status === "blocked" ? "hand" : helperBusy(h) ? "type" : "doze");
-const helperWord = (h) => (h.status === "blocked" ? "NEEDS YOU" : helperBusy(h) ? "BUSY" : statusOf(h.status).label);
+const helperWord = (h) => (h.status === "blocked" ? "NEEDS YOU" : wantsHome(h.address) ? "WANTS TO GO HOME" : helperBusy(h) ? "BUSY" : statusOf(h.status).label);
 const helperColor = (h) => (h.status === "blocked" ? statusOf("blocked").fg : helperBusy(h) ? statusOf("working").fg : C.dim);
 
 // The helpers section of an agent's card: one row each; a row drills in.
@@ -48,6 +49,20 @@ function helperRows(helpers, view) {
       .child(div().text_size(11).text_color(C.dim).child("›")))));
 }
 
+// A helper that says its work is finished: Send home, or Not yet.
+function homeBlock(address, view, id) {
+  const said = view.homeReport(address);
+  return v_flex().gap(6).mt(4).p(8).rounded(8).bg(C.goodBg).border(1).border_color(C.good)
+    .child(div().text_size(12).font_weight(700).text_color(C.goodInk).child("My work is finished. Can I go home?"))
+    .child(div().text_size(9).font_weight(700).text_color(C.goodInk).opacity(0.75).child("LAST SAID"))
+    .child(div().px(8).py(6).rounded(6).bg(C.card).text_size(11).text_color(C.ink)
+      .child(said == null ? "Reading…" : said || "Nothing to show: open its terminal to read the report."))
+    .child(div().text_size(10).text_color(C.goodInk).child("Send home closes its terminal. Read its report first if you need it."))
+    .child(h_flex().gap(6)
+      .child(wideKey(`home-yes-${id}`, "Send home", C.good, (cx) => view.sendHome(address, cx)))
+      .child(wideKey(`home-no-${id}`, "Not yet", C.soft, (cx) => view.keepHelper(address, cx))));
+}
+
 // One helper's own card, reached from its parent's. ← goes back.
 function helperCard(parent, h, model, view) {
   const id = safeId(h.address);
@@ -61,6 +76,7 @@ function helperCard(parent, h, model, view) {
       .child(stop(div().id("detail-close").px(6).cursor_pointer().text_color(C.dim).on_click((_e, cx) => view.clear(cx)).child("×"))))
     .child(line("helper of", parent.name))
     .child(line("status", `${helperWord(h)} for ${formatDuration(h.statusMs) || "0s"}`))
+    .when(wantsHome(h.address), (el) => el.child(homeBlock(h.address, view, safeId(h.address))))
     .child(line("program", h.programName || "—"))
     .child(line("running", h.command || "—"))
     .when(!!h.notAllowed, (el) => el.child(v_flex().gap(4).mt(2).p(6).rounded(6).bg(C.dangerBg).border(1).border_color(C.dangerEdge)
@@ -111,6 +127,7 @@ export function detailCard(model, view) {
     .child(line("changes", dirtWords(person.dirt) || "not read yet"))
     .child(line("context", headWords(person.head) || "not read yet"))
     .when(!!person.model, (el) => el.child(line("model", person.model)))
+    .when(wantsHome(person.address), (el) => el.child(homeBlock(person.address, view, id)))
     .when(person.status === "blocked", (el) => el.child(askBlock(person, model, view, id)))
     .when(view.replyFor === person.address && !!view.replyInput, (el) => el.child(
       v_flex().gap(6).mt(4)

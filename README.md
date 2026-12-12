@@ -72,6 +72,20 @@ you) starts one with
 The `implementer`, `tester` and `quickfix` templates use Claude Code's auto
 permission mode; change `command` in each file if your team uses another.
 
+## Helpers (sub-agents)
+
+**Settings > Look > Helpers** (Off / 2 / 4 / 6, default 2): every agent may
+start that many helper agents with `hc run`, unless its card says otherwise.
+Helpers themselves don't hire by default.
+
+**Going home.** When a helper is finished it runs
+`hc label $HC_TERMINAL_ID office.done=1` (the office tells every new helper
+this once; the templates say it too). Its desk then shows "Done · can I go
+home?", a toast asks you, and its card shows what it last said with
+**Send home** (closes its terminal, and tells its parent) or **Not yet**.
+Nothing is closed without your press. Palette: "Answer a helper who wants to
+go home" and "Send home the helper who asked to go home".
+
 ## Quick actions
 
 The agent card has buttons that type a ready prompt into that agent (Run
@@ -84,3 +98,7 @@ tests, Review changes, Commit, Open PR, Summarise). Your own list goes in
 Settings › Look, with Jazz Office shown: Terminal (bottom / right), Lounge,
 Tickets panel, Header (full / compact), Agent strip, Agent card (drawer /
 floating).
+
+## Licence
+
+MIT, see `LICENSE`. `mods/jazz-office/icons/claude.svg` is from Herdr (Apache 2.0, see its `NOTICE`).

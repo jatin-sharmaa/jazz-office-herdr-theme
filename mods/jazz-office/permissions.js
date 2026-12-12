@@ -159,7 +159,7 @@ export function noticeText(before, after) {
   if (before.hire !== after.hire || (after.hire !== "off" && before.max !== after.max)) {
     lines.push(after.hire === "off"
       ? "You may no longer start helper agents. Do not start new ones; finish or end the ones you have."
-      : `You may now start up to ${after.max} helper agents with: hc run --bg --name <short-name> <agent> "<task>". Ask each to report with hc send $HC_TERMINAL_ID.`);
+      : `You may now start up to ${after.max} helper agents with: hc run --bg --name <short-name> <agent> "<task>". Ask each to report with hc send $HC_TERMINAL_ID. hc templates lists ready-made helpers. When a helper is finished it asks the person whether it can go home; finished helpers count toward your limit until then.`);
   }
   if (before.talk !== after.talk) {
     lines.push(after.talk === "off"

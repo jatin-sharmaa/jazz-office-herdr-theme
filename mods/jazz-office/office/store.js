@@ -7,6 +7,7 @@ export const SEAT_STORE = "office.seats.v1";
 export const CATALOG_STORE = "office.catalog.v1";
 export const LOUNGE_STORE = "office.lounge.v1";
 export const GRANT_STORE = "office.grants.v1";
+export const HOME_STORE = "office.homeTold.v1";
 // The open split, so Collapse can put it back. The collapsed height itself
 // is a layout click (Herdr keeps those), not this file. The rail copy writes
 // it: local storage is per mod props, and the button lives on the rail.

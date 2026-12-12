@@ -107,6 +107,11 @@ accent `#d9700a`), following the system's appearance.
   the Hire menu (entries with `run`); `templates/*.md` are herdr-core
   templates (frontmatter `name`, `description`, `command`; body =
   instructions) for helpers started with `hc run <template> "<task>"`.
+- **Helpers**: layout option `helpers` grants every top-level agent N helpers
+  (`office/perms.js` `applyHelperDefault`, card records marked `byDefault`).
+  A helper asks to go home with the label `office.done=1` (`office/home.js`):
+  bubble, toast, card box with its last words (`hc read`), Send home =
+  `pane.close` (or `hc kill` + `hc rm`) plus a note to its parent.
 - **Claude Code side** (optional): `claude/statusline.sh` as the status line
   feeds the agent strip; `mods/jazz-office/ticket-hook.py` as a
   `UserPromptSubmit` hook feeds Tickets.
@@ -121,6 +126,8 @@ accent `#d9700a`), following the system's appearance.
   arrangement).
 - Layout options are written to `settings.json` (`layouts.jazz-office`) by
   the mod; there is no command for options.
+- The last row of rooms stretches to the floor's bottom edge, except a
+  folded wing (`place.js`, `bottomRow`).
 - The lounge is positioned up from the floor's bottom edge; the world is
   drawn exactly `worldH` tall for that.
 - `overflow_y_scrollbar()` on the absolutely placed drawer card makes it

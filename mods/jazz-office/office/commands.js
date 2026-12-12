@@ -24,6 +24,8 @@ export class Commands {
       try { address = focused()?.terminal || null; } catch { address = null; }
       if (address) setShared("office.cardFor", { address, at: Date.now() });
     }
+    else if (command === "homeNext") this.homeNext();
+    else if (command === "homeYes") this.homeYes();
     else if (command === "diffLast") {
       const d = shared("office.diffLast");
       if (d && d.path) this.openDiff(d.machine ?? null, d.path, d.branch || null);
