@@ -1,0 +1,101 @@
+// The Tickets panel in the floor's left column.
+import { div } from "gpui-kit";
+import { v_flex, h_flex } from "gpui-base";
+import { shared } from "herdr";
+import { statusOf, C } from "../theme.js";
+import { safeId, truncate } from "../text.js";
+import { ago } from "../tickets.js";
+import { jiraNow, openJiraEditor } from "../jira.js";
+import { stop, menuDot, pillKey } from "./ui.js";
+
+// The Tickets panel: a lounge-like column on the right. Each card is a Jira
+// key the person named to an agent (tickets.js), with who has it and how they
+// are doing. Active first (an agent still has it), then pinned, then parked.
+const TICKET_TINT = { blocked: "blocked", working: "working", done: "done", idle: "idle", shell: "idle", unsure: "unsure" };
+
+function ticketCard(t, view, now) {
+  const id = safeId(t.key);
+  const st = t.status ? statusOf(TICKET_TINT[t.status] || "unsure") : null;
+  const people = t.live || [];
+  return stop(v_flex().id(`ticket-${id}`).w_full().p(8).gap(4).rounded(10).bg(C.ticketCard).border(1)
+    .border_color(t.status === "blocked" ? statusOf("blocked").fg : C.ticketEdge)
+    .cursor_pointer().hover((x) => x.bg(C.hover4))
+    .on_click((_e, cx) => { cx.stop_propagation(); view.openTicketMenu(t.key); })
+    .child(h_flex().gap(6).items_center()
+      .child(div().size(7).rounded(4).flex_shrink_0().bg(st ? st.fg : C.faint))
+      .child(stop(div().id(`ticket-key-${id}`).font_family("Geist Mono").text_size(11).font_weight(700).text_color(C.bubbleInk)
+        .cursor_pointer().hover((x) => x.text_color(C.bright)).tooltip("Open in Jira")
+        .on_click((_e, cx) => { cx.stop_propagation(); view.openJira(t.key); })
+        .child(t.key)))
+      .when(!!t.pinned, (el) => el.child(div().text_size(9).text_color(C.dim).child("PINNED")))
+      .child(div().flex_1())
+      .child(div().text_size(9).text_color(C.dim).flex_shrink_0().child(ago(t.last, now)))
+      .child(menuDot(`ticket-menu-${id}`, () => view.openTicketMenu(t.key), "Ticket actions")))
+    .child(div().text_size(10).line_height(1.35).text_color(t.label ? C.ink : C.soft).max_h(28).overflow_hidden()
+      .child(t.label || t.text || "Added by hand"))
+    .when(people.length > 0, (el) => el.child(h_flex().flex_wrap().gap(4)
+      .children(people.slice(0, 4).map((p) => {
+        const ps = statusOf(TICKET_TINT[p.status] || "unsure");
+        return stop(h_flex().id(`ticket-${id}-${safeId(p.address)}`).h(18).px(6).gap(4).items_center().rounded(9).bg(C.card2)
+          .cursor_pointer().hover((x) => x.bg(C.hover2))
+          .tooltip(`${ps.label}${p.spaceName ? ` · ${p.spaceName}` : ""}${p.branch ? ` · ${p.branch}` : ""}`)
+          .on_click((_e, cx) => { cx.stop_propagation(); view.focusAgent(p.address, cx); })
+          .child(div().size(6).rounded(3).bg(ps.fg))
+          .child(div().text_size(9).text_color(C.ink).child(truncate(p.name || p.address, 14))));
+      }))
+      .when(people.length > 4, (e2) => e2.child(div().text_size(9).text_color(C.dim).child(`+${people.length - 4}`))))));
+}
+
+export function drawTicketsPanel(world, scene, model, view) {
+  const pane = scene.ticketsPanel;
+  const tv = model.tickets;
+  const now = Date.now();
+  const parkedOpen = shared("office.ticketsParked") === true;
+  const head = (text, n) => h_flex().w_full().pt(6).pb(2).gap(6).items_center()
+    .child(div().text_size(9).font_weight(700).text_color(C.dim).child(text))
+    .child(div().text_size(9).text_color(C.faint).child(String(n)));
+  const empty = !tv.active.length && !tv.pinned.length && !tv.parked.length;
+  const list = v_flex().id("tickets-list").flex_1().min_h(0).w_full().gap(6).overflow_y_scroll()
+    .when(empty, (el) => el.child(v_flex().pt(18).px(6).gap(6)
+      .child(div().text_size(11).text_color(C.soft).child("No tickets yet."))
+      .child(div().text_size(10).line_height(1.4).text_color(C.dim)
+        .child("Name one to an agent (\"let's work on PROJ-123\") and it shows up here, with who has it."))))
+    .when(tv.active.length > 0, (el) => el.child(head("ON IT", tv.active.length)).children(tv.active.map((t) => ticketCard(t, view, now))))
+    .when(tv.pinned.length > 0, (el) => el.child(head("PINNED", tv.pinned.length)).children(tv.pinned.map((t) => ticketCard(t, view, now))))
+    .when(tv.parked.length > 0, (el) => el
+      .child(stop(h_flex().id("tickets-parked").w_full().pt(6).pb(2).gap(6).items_center().cursor_pointer()
+        .on_click((_e, cx) => { cx.stop_propagation(); view.toggleParked(); })
+        .child(div().text_size(9).font_weight(700).text_color(C.dim).child(`${parkedOpen ? "▾" : "▸"} PARKED`))
+        .child(div().text_size(9).text_color(C.faint).child(String(tv.parked.length)))
+        .child(div().flex_1())
+        .child(div().text_size(9).text_color(C.faint).child("no agent on it"))))
+      .when(parkedOpen, (e2) => e2.children(tv.parked.map((t) => ticketCard(t, view, now)))))
+    .when(tv.doneToday > 0, (el) => el.child(div().pt(6).text_size(9).text_color(C.faint).child(`${tv.doneToday} done today`)));
+  // Under the lounge, down to the floor's bottom edge.
+  world.child(v_flex().id("tickets-panel").absolute().left(pane.x).top(pane.y).w(pane.w).bottom(12)
+    .rounded(16).bg(C.lounge).border(1).border_color(C.loungeEdge).px(10).pt(8).pb(10).gap(4)
+    .child(h_flex().w_full().gap(6).items_center()
+      .child(div().text_size(10).font_weight(700).text_color(C.dim).child("TICKETS"))
+      .child(div().text_size(10).text_color(C.faint).child(String(tv.active.length + tv.pinned.length)))
+      .child(div().flex_1())
+      .when(Object.keys(view.ticketStore().tickets || {}).length > 0, (el) => {
+        const armed = Date.now() - (view.ticketsClearArmed || 0) < 4000;
+        return el.child(pillKey("tickets-clear", armed ? "Clear all?" : "Clear", C.danger, (cx) => {
+          if (armed) view.clearTickets();
+          else { view.ticketsClearArmed = Date.now(); setTimeout(() => { view.ticketsClearArmed = 0; }, 4000); }
+          cx.notify();
+        }));
+      })
+      .child(pillKey("tickets-add", "+ Add", C.good, () => view.openTicketAdd()))
+      .child(stop(div().id("tickets-jira").h(20).px(4).flex().items_center().rounded(10)
+        .text_size(9).font_weight(700).text_color(C.faint).cursor_pointer().hover((x) => x.bg(`${C.wash}12`).text_color(C.ink))
+        .tooltip(jiraNow() ? `Jira site: ${jiraNow().site}` : "Set the Jira site")
+        .on_click((_e, cx) => { cx.stop_propagation(); openJiraEditor(); })
+        .child("JIRA")))
+      .child(stop(div().id("tickets-hide").w(20).h(20).flex().items_center().justify_center().rounded(10)
+        .text_size(11).text_color(C.dim).cursor_pointer().hover((x) => x.bg(`${C.wash}12`).text_color(C.ink))
+        .tooltip("Hide the Tickets panel")
+        .on_click((_e, cx) => { cx.stop_propagation(); view.toggleTickets(); })
+        .child("▾"))))
+    .child(list));
+}

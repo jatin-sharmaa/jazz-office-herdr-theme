@@ -1,0 +1,70 @@
+# Jazz Office for Herdr
+
+A Herdr layout that shows your coding agents as staff of a jazz-club office.
+See `RECIPE.md` for what it does and `preview.png` for how it looks.
+
+## Install
+
+**Easiest:** open this folder with Claude Code (or any agent) inside Herdr
+and say "install this Herdr layout". Herdr's own instructions tell the agent
+how: copy without overwriting, merge keys, check, switch.
+
+**By hand** (Herdr's home is `~/.config/herdr-app`):
+
+1. Copy `layouts/jazz-office.json` to `~/.config/herdr-app/layouts/`.
+2. Copy `themes/jazz.json` and `themes/jazz-light.json` to
+   `~/.config/herdr-app/themes/`.
+3. Copy `mods/jazz-office`, `mods/jazz-worktree` and `mods/office-peek` to
+   `~/.config/herdr-app/mods/`. If a folder with that name exists, stop and
+   rename first: don't overwrite someone's mod.
+4. Merge `keys.json` into `~/.config/herdr-app/keys.json` (add the
+   `layout:jazz-office` section; those keys only act in this layout).
+5. Run `herdr-app check ~/.config/herdr-app/mods/jazz-office`, then
+   `herdr-app do layout.switch --name jazz-office`
+   (or ⌘⇧L to cycle layouts).
+
+The diff window ("N changed" → View changes) needs a `git-diff` mod in
+`~/.config/herdr-app/mods/`. It is not part of this package and does not
+ship with Herdr; without it the window has no diff to show.
+
+## Optional: Claude Code extras
+
+- **Agent strip** (context, limits and cost under the header): use
+  `claude/statusline.sh` as Claude Code's status line. Copy it to
+  `~/.claude/statusline.sh` (needs `jq`) and in `~/.claude/settings.json`:
+  `"statusLine": { "type": "command", "command": "~/.claude/statusline.sh", "refreshInterval": 15 }`
+- **Tickets panel** (Jira keys your agents are working on): add the hook to
+  `~/.claude/settings.json`:
+  `"hooks": { "UserPromptSubmit": [ { "hooks": [ { "type": "command", "command": "~/.config/herdr-app/mods/jazz-office/ticket-hook.py", "timeout": 5 } ] } ] }`
+  Then set your Jira site: the small "JIRA" in the Tickets panel, or
+  "Set the Jira site" in the command palette (saved for you only).
+
+## What it runs
+
+The mods run `git` (status reads without taking locks; the worktree dialog
+also fetches, adds and removes worktrees when you ask it to), `/bin/ps` (to
+show what a desk is running), `open` (Jira links) and `sh` (to read the
+agent-strip files, and the worktree dialog asks a remote machine's shell for
+its home folder; `powershell.exe` on Windows). They read files only in
+Herdr's home (`claude-status/`, `data/office-tickets.jsonl`) and make no
+network requests of their own.
+
+## Your office's name
+
+Click the title in the header (or run "Rename the office" from the command
+palette) to set your own title and tagline. It is saved for you only, in
+`~/.config/herdr-app/data/jazz-office-brand.json`. The team default is the
+`title` / `tagline` in `office-header`'s props in the layout.
+
+## Quick actions
+
+The agent card has buttons that type a ready prompt into that agent (Run
+tests, Review changes, Commit, Open PR, Summarise). Your own list goes in
+`~/.config/herdr-app/data/jazz-office-actions.json`:
+`[{ "label": "Lint", "prompt": "Run the linter and fix what it finds." }]`
+
+## Settings
+
+Settings › Look, with Jazz Office shown: Terminal (bottom / right), Lounge,
+Tickets panel, Header (full / compact), Agent strip, Agent card (drawer /
+floating).

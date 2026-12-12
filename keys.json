@@ -1,0 +1,11 @@
+{
+  "layout:jazz-office": {
+    "cmd-shift-n": "jazz-office.hire",
+    "cmd-shift-s": "jazz-office.standup",
+    "cmd-shift-c": "jazz-office.diffFocused",
+    "cmd-shift-o": "jazz-office.floor",
+    "cmd-shift-t": "jazz-office.tickets",
+    "cmd-shift-r": "jazz-office.terminalSide",
+    "cmd-shift-i": "jazz-office.card"
+  }
+}

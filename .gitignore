@@ -1,0 +1,6 @@
+.DS_Store
+*.error
+*.reset-*
+*.corrupt-*
+gpui-kit.d.ts
+jsconfig.json

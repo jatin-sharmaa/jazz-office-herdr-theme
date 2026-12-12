@@ -1,0 +1,63 @@
+{
+  "place": "none",
+  "palette": [
+    {
+      "title": "Collapse or expand the office floor",
+      "command": "jazz-office.floor",
+      "words": "terminal hide show office"
+    },
+    {
+      "title": "Move the terminal to the right or the bottom",
+      "command": "jazz-office.terminalSide",
+      "words": "terminal right bottom side layout move dock"
+    },
+    {
+      "title": "Show or hide the lounge",
+      "command": "jazz-office.lounge",
+      "words": "lounge couch idle coffee hide show"
+    },
+    {
+      "title": "Show or hide the Tickets panel",
+      "command": "jazz-office.tickets",
+      "words": "jira ticket tickets panel lounge"
+    },
+    {
+      "title": "Clear all tickets",
+      "command": "jazz-office.ticketsClear",
+      "words": "jira ticket tickets remove delete clear bulk"
+    },
+    {
+      "title": "Hire an agent in this wing",
+      "command": "jazz-office.hire",
+      "words": "hire new agent claude start"
+    },
+    {
+      "title": "Standup: a job for everyone idle",
+      "command": "jazz-office.standup",
+      "words": "standup idle broadcast send all"
+    },
+    {
+      "title": "View changes of the focused agent",
+      "command": "jazz-office.diffFocused",
+      "words": "diff changes git review uncommitted"
+    },
+    {
+      "title": "Show the focused agent's card",
+      "command": "jazz-office.card",
+      "words": "agent card info details permissions"
+    },
+    {
+      "command": "jazz-office.rename",
+      "title": "Rename the office (title and tagline)"
+    },
+    {
+      "title": "Set the Jira site",
+      "command": "jazz-office.jira",
+      "words": "jira site url atlassian tickets browse"
+    }
+  ],
+  "cloned_from": {
+    "name": "office",
+    "version": "0.1.21"
+  }
+}

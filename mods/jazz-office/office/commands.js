@@ -1,0 +1,32 @@
+// jazz-office.<command>, from the palette, keys.json or a toast's action.
+import { spaces, demoOn } from "../source.js";
+import { setShared, focused, shared } from "herdr";
+import { openJiraEditor } from "../jira.js";
+
+export class Commands {
+  // jazz-office.<command>, from the palette, keys.json or a toast's action.
+  command(command) {
+    const active = spaces().find((s) => s.active) || null;
+    if (command === "floor") this.toggleFloor();
+    else if (command === "terminalSide") this.chooseTerminalSide(this.terminalSideNow() === "right" ? "bottom" : "right");
+    else if (command === "tickets") this.toggleTickets();
+    else if (command === "lounge") this.toggleLounge();
+    else if (command === "ticketsClear") this.clearTickets();
+    else if (command === "hire") this.openHire(active?.id || null);
+    else if (command === "standup") this.openStandup();
+    else if (command === "diffFocused") this.diffFocused();
+    // Fake office (source.js demo data) for screenshots: nothing real shows.
+    else if (command === "demo") setShared("office.demo", !demoOn());
+    else if (command === "rename") this.openBrandEditor();
+    else if (command === "jira") openJiraEditor();
+    else if (command === "card") {
+      let address = null;
+      try { address = focused()?.terminal || null; } catch { address = null; }
+      if (address) setShared("office.cardFor", { address, at: Date.now() });
+    }
+    else if (command === "diffLast") {
+      const d = shared("office.diffLast");
+      if (d && d.path) this.openDiff(d.machine ?? null, d.path, d.branch || null);
+    }
+  }
+}

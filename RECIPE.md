@@ -1,0 +1,147 @@
+# Jazz Office
+
+Your coding agents as staff of a 1920s jazz-club office. Each Herdr space is a
+coloured **wing**, each git repo a room inside it, each worktree an alcove, and
+every agent sits at a desk with a monitor that shows what it is doing. Idle
+agents go to a small lounge, agents that need you stand up and wave, and a
+Tickets panel tracks the Jira keys your agents are on. The terminal sits beside
+or below the office.
+
+![Jazz Office](preview.png)
+
+## What you see
+
+Top to bottom (terminal on the right; it can also sit at the bottom):
+
+- **Header**, `office-header`, 74px (Full) or 48px (Compact), `chrome`
+  background, 2px accent line below. Rockwell title "JAZZ INCORPORATION" in
+  `#ffd9a8` (Full adds the tagline "— CREATING PRS SINCE 2015 —" in accent,
+  letter-spaced to the title's width). Counters WORKING / IDLE / QUESTIONS
+  (tiles, or pills when compact; QUESTIONS lights up amber when >0). WINGS: a
+  pill per space (status dot, name, people, repos), `+` for a new wing. Filter
+  box (Full only), today's Claude cost, clock.
+- **Agent strip**, `office-claude`, 52px (optional): the focused Claude agent's
+  name and model, context / session / weekly rings, a turn progress bar,
+  branch, last commit, staged/modified/unpushed counts, cost and tokens.
+- **Office floor**, `office-floor`, left: a column with the **Lounge** (256px:
+  coffee machine with steam, bookshelf, couch) and the **Tickets** panel below
+  it. Right of it, one framed **wing** per space (10px padding, wing colour
+  from a six-tone club palette: felt, burgundy, brass, teal, plum, olive). Inside a
+  wing, **repo rooms** in a grid (up to 3 columns, ≥440px each, a repo spans
+  one column per worktree), all one neutral colour. Inside a repo, the main
+  checkout (open) and linked worktrees (dashed boxes), each with branch,
+  ahead/behind, a "N changed" chip, and its desks. Agents without a repo go in
+  a "NO REPO" room.
+- **Terminal**, `office-work`: the active tab's panes, radius 10, 1px border,
+  no coloured focus ring.
+- **Rail**, `office-rail`, 34px: space / tab, filter, + Hire, Standup, desk
+  count, Terminal [Bottom | Right], and (terminal at bottom) a collapse
+  chevron. With the terminal on the right it runs the full width like a
+  status bar.
+
+Themes: `jazz` (near-black green `#050805`, cream text `#d6ecd2`, orange
+accent `#ff8c1a`) and `jazz-light` (cream paper `#fbf7ef`, espresso ink,
+accent `#d9700a`), following the system's appearance.
+
+## How it behaves
+
+- **working**: at the desk typing; the monitor shows the running command
+  (`git`, `npm test`) or a waveform; green.
+- **blocked** (needs you): stands at the front of its repo room waving, a
+  speech bubble with the question; amber; its card opens with Y / N / words
+  buttons (keys Y, N, S work while the card has focus).
+- **done / idle**: walks to the lounge (couch, coffee, floor spots; small talk
+  and errands to the shelf); the desk says "☕ in the lounge" and shows Zzz.
+  With the lounge hidden they doze at their desks.
+- Click a desk: focuses that agent's pane. Double-click (or ⌘⇧I): the agent
+  card (status, clock, tab, look, hire/talk permissions, branch, changes,
+  context, End agent). The card is a drawer on the floor's right edge (the
+  floor reflows) or floating.
+- Drag a desk to another wing: its terminal moves there.
+- The card's quick actions type a ready prompt into that agent (Run tests,
+  Review changes, Commit, Open PR, Summarise; disabled while it asks you).
+- Click the title to rename the office (title and tagline, per person).
+- "N changed" chip or a worktree's ⋯ → View changes: a window with the diff
+  (Uncommitted / vs the base branch, Refresh, Close).
+- A wing's ⋯: rename, archive, delete; a repo's ⋯: worktrees, remove; a
+  worktree's ⋯: Hire here, terminal here, View changes, Remove worktree.
+- When an agent finishes with uncommitted files, a toast "Review <name>'s
+  changes" opens the diff when clicked.
+- Settings › Look options: Terminal (bottom/right), Lounge (compact/hidden),
+  Tickets panel, Header (full/compact), Agent strip, Agent card
+  (drawer/floating). The office's own buttons write the same options.
+- Keys (this layout only): ⌘⇧N Hire, ⌘⇧S Standup, ⌘⇧C view changes of the
+  focused agent, ⌘⇧O collapse floor, ⌘⇧T Tickets, ⌘⇧R terminal side, ⌘⇧I
+  agent card.
+
+## Built from
+
+- **Layout** `layouts/jazz-office.json`: root column → `office-header`
+  (block, `jazz-office` role `header`) → `office-claude` (role `claude`) →
+  `office-body` (column or row) → `office-top` (`office-floor`, the floor) |
+  `office-work-frame` (`office-work` tab block + `office-work-foot`) →
+  `office-rail` (role `rail`; inside `office-top` when the terminal is at
+  the bottom). `options` declares the six look options; `header` and
+  `agent_strip` use `set` on node sizes / visibility. `theme` is
+  `{ light: "jazz-light", dark: "jazz" }`; nodes use theme colour names.
+- **Mod `jazz-office`**: one mod, one view per `props.role` (header, claude,
+  floor, rail, pane, hire, standup, spaces, desks, roommenu, ticketmenu,
+  ticketadd, addrepo, diffbar). `main.js` holds the view class (methods grouped in `office/*.js`),
+  `place.js` lays out the floor, `draw/*.js`
+  draws it, `theme.js` maps Herdr's `theme()` colours to the palette
+  (`applyTheme`), `collapse.js` moves the terminal (`layout.set`), `wings.js`
+  / `repos.js` read git (`exec git`, never taking locks). Uses `agents()`,
+  `spaces()`, `panes()`, `terminals()`, `layout()`, `layoutOptions()`,
+  `setAgentOrder`, `setBadge`, `setWindowTitle`, `notify`, `openOverlay`,
+  commands `agent.focus`, `tab.new`, `pane.close`, `terminal.keep`,
+  `layout.set`, `layout.resize`.
+- **Mod `jazz-worktree`**: New / Remove worktree dialog; checkouts in
+  `<main checkout>/.claude/worktrees/<branch>`, fetching origin first.
+- **Mod `office-peek`**: Herdr's `peek` (Apache-2.0) with "Promote to desk".
+- **Mod `git-diff`** (not bundled, not shipped with Herdr): the View changes
+  window shows it.
+- **Programs run**: `git`, `/bin/ps` (what a desk is running), `open` (Jira
+  links). Files read: `<herdr home>/claude-status/*.json`,
+  `<herdr home>/data/office-tickets.jsonl`.
+- **Claude Code side** (optional): `claude/statusline.sh` as the status line
+  feeds the agent strip; `mods/jazz-office/ticket-hook.py` as a
+  `UserPromptSubmit` hook feeds Tickets.
+- **Art**: SVG characters (Ada, Bo, Cass, Dev, Ede, Fen, Gus × sit / type /
+  doze / hand / wave), coffee machine, shelf; desks, monitors and couch are
+  drawn from shapes.
+
+## Watch out
+
+- Every command is `jazz-office.<x>`; `office.<x>` reaches Herdr's original
+  `office` mod. Only the rail copy listens (it is on screen in every
+  arrangement).
+- Layout options are written to `settings.json` (`layouts.jazz-office`) by
+  the mod; there is no command for options.
+- The lounge is positioned up from the floor's bottom edge; the world is
+  drawn exactly `worldH` tall for that.
+- `overflow_y_scrollbar()` on the absolutely placed drawer card makes it
+  invisible; use `overflow_y_scroll()`.
+- The Jira site is per person (`data/jazz-office-jira.json`, `jira.js`);
+  with none set, opening a ticket asks for it.
+- Colours: add palette keys in `theme.js` (`JAZZ` and the derived branch),
+  never hex in `draw/*.js`. Art stays fixed.
+- Collapse only works with the terminal at the bottom.
+- The View changes window does not auto-refresh; its bar warns when files
+  changed since shown (git-diff only watches in
+  the tab on screen).
+
+## Done when
+
+- The layout switches with `layout.switch {"name":"jazz-office"}` and
+  `herdr-app status` shows no errors; `herdr-app check mods/jazz-office`
+  passes.
+- Each space shows as a coloured wing with its repos and worktrees, and each
+  agent sits at a desk in its worktree.
+- An agent that asks a question stands up waving with its question in a
+  bubble, and Y on its card answers it.
+- An idle agent walks to the lounge; with Lounge set to Hidden it dozes at
+  its desk.
+- Terminal [Right] moves the terminal beside the floor and the rail to a
+  full-width bottom bar; [Bottom] puts both back.
+- Switching the system to light mode shows Jazz Light with pale wings.
+- Clicking "N changed" opens the diff window for that worktree.

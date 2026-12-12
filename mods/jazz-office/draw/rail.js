@@ -1,0 +1,113 @@
+// The rail (Hire / Standup bar, terminal side, floor toggle) and pane headers.
+import { div, svg } from "gpui-kit";
+import { h_flex, Input } from "gpui-base";
+import { shared, run } from "herdr";
+import { archivedIds } from "../archive.js";
+import { spaces, agents, panes } from "../source.js";
+import { C, statusOf } from "../theme.js";
+import { safeId, truncate } from "../text.js";
+import { dirtBadge } from "../dirt.js";
+import { HEAD_TINT, pressure, headBadge } from "../head.js";
+import { withShells } from "../people.js";
+import { floorToggleSpec } from "../collapse.js";
+import { stop, iconOf } from "./ui.js";
+
+function spaceChips() {
+  const hidden = archivedIds(shared("office.archive"));
+  const list = spaces().filter((s) => !hidden.has(s.id));
+  const shown = list.slice(0, 4);
+  const chips = shown.map((space) => stop(div().id(`space-${safeId(space.id)}`).px(8).h(22).flex().items_center().rounded(11)
+    .bg(space.active ? C.hover : C.chip)
+    .text_size(11).font_weight(600).text_color(space.active ? C.ink : C.soft)
+    .cursor_pointer()
+    .on_click(() => run("space.select", { id: space.id }))
+    .child(truncate(space.name || "space", 16))));
+  if (list.length > shown.length) chips.push(div().text_size(11).text_color(C.dim).child(`+${list.length - shown.length}`));
+  return chips;
+}
+
+export function drawRail(view) {
+  const active = spaces().find((s) => s.active);
+  const tab = active?.tabs?.find((t) => t.active);
+  return h_flex().id("office-rail").size_full().items_center().px(10).gap(8).bg(C.header)
+    .child(div().text_size(12).text_color(C.soft).child(`${truncate(active?.name || "space", 18)}  /  ${truncate(tab?.name || "tab", 18)}`))
+    .child(Input.new(view.filterInput).id("office-filter").w(280).h(24).px(8).rounded(6).border(1).border_color(C.line).bg(C.bg).text_size(12).text_color(C.ink))
+    .child(stop(div().id("hire-btn").px(10).h(24).flex().items_center().rounded(6).bg(C.goodBg).text_size(12).font_weight(700).text_color(C.goodInk).cursor_pointer()
+      .on_click(() => view.openHire(active?.id || null))
+      .child("+ Hire")))
+    .child(stop(div().id("standup-btn").px(10).h(24).flex().items_center().rounded(6).bg(C.chip).text_size(12).font_weight(600).text_color(C.ink).cursor_pointer()
+      .on_click(() => view.openStandup())
+      .child("Standup")))
+    .child(div().flex_1())
+    .child(stop(h_flex().id("desks-switch").px(8).h(24).gap(4).items_center().rounded(6).cursor_pointer()
+      .hover((s) => s.bg(C.hover))
+      .on_click(() => view.openDesks())
+      .child(div().text_size(11).text_color(C.soft).child(`${withShells(agents(), panes(), spaces()).length} desks ▾`))))
+    .child(terminalSideSwitch(view))
+    .when(!(typeof view.terminalSideNow === "function" && view.terminalSideNow() === "right"), (el) => el.child(floorToggle(view)));
+}
+
+// Where the terminal sits: under the office floor or on its right.
+function terminalSideSwitch(view) {
+  const side = typeof view.terminalSideNow === "function" ? view.terminalSideNow() : "bottom";
+  const option = (value, label) => {
+    const on = side === value;
+    return stop(div().id(`terminal-${value}`).px(8).h(20).flex().items_center().rounded(5).cursor_pointer()
+      .bg(on ? C.accentSoft : "#00000000").text_size(11).font_weight(on ? 700 : 500).text_color(on ? C.accent : C.soft)
+      .when(!on, (el) => el.hover((s) => s.bg(C.hover)))
+      .tooltip(`Terminal ${value === "right" ? "on the right" : "at the bottom"}`)
+      .on_click(() => view.chooseTerminalSide(value))
+      .child(label));
+  };
+  return h_flex().id("terminal-side").h(24).px(2).gap(2).items_center().rounded(6).bg(C.chip)
+    .child(div().px(6).text_size(10).text_color(C.dim).child("Terminal"))
+    .child(option("bottom", "Bottom"))
+    .child(option("right", "Right"));
+}
+
+// Far right of the Hire / Standup bar. A chevron, not a word: up collapses
+// the floor, down brings it back. The hover tooltip and the screen-reader
+// label say which.
+function floorToggle(view) {
+  const collapsed = typeof view.floorIsCollapsed === "function" && view.floorIsCollapsed();
+  const spec = floorToggleSpec(collapsed);
+  const color = collapsed ? C.accent : C.ink;
+  return stop(div().id("floor-toggle").size(24).flex().items_center().justify_center().rounded(6).cursor_pointer()
+    .role("button")
+    .accessibility_label(spec.label)
+    .tooltip(spec.label)
+    .bg(collapsed ? C.accentSoft : C.chip)
+    .hover((s) => s.bg(collapsed ? C.accentHover : C.hover))
+    .on_click(() => view.toggleFloor())
+    .child(svg(spec.icon).size(14).text_color(color)));
+}
+
+export function drawPane(view) {
+  const pane = panes().find((p) => p.pane === view.paneId);
+  if (!pane) return div().id("office-pane-empty");
+  const meta = (shared("office.meta") || {})[pane.terminal] || {};
+  const st = pane.status ? statusOf(pane.status === "working" || pane.status === "blocked" || pane.status === "done" || pane.status === "idle" ? pane.status : "unsure") : null;
+  const name = pane.name || pane.program?.name || "Terminal";
+  return h_flex().id(`office-pane-${safeId(pane.pane)}`).size_full().px(10).gap(8).items_center().bg(C.card2)
+    .on_hover((on, cx) => { view.hovered = on; cx.notify(); })
+    .on_click(() => run("pane.focus", { pane: pane.pane }))
+    .when(!!pane.program, (el) => el.child(iconOf(pane.program, 14)))
+    .child(div().font_weight(700).text_size(12).text_color(C.ink).child(truncate(name, 22)))
+    .child(div().flex_1())
+    .when(!!meta.branch, (el) => el.child(div().text_size(11).text_color(C.soft).child(truncate(meta.branch, 24))))
+    .when(!!meta.dir, (el) => el.child(div().text_size(11).text_color(C.dim).child(meta.dir)))
+    .when(meta.files > 0, (el) => el.child(div().text_size(11).font_weight(700).text_color(meta.conflicts > 0 ? C.hot : C.soft).child(dirtBadge(meta.files))))
+    .when(meta.used != null, (el) => el.child(div().text_size(11).font_weight(700).text_color(HEAD_TINT[pressure(meta.used)] || C.dim).child(headBadge(meta.used))))
+    .when(!!st, (el) => el.child(div().px(6).h(18).flex().items_center().rounded(5).text_size(10).font_weight(700).text_color(st.fg).child(st.label)))
+    .when(view.hovered, (el) => el
+      .child(paneButton(`split-${safeId(pane.pane)}`, "split", () => run("pane.split", { pane: pane.pane, direction: "right" })))
+      .child(paneButton(`zoom-${safeId(pane.pane)}`, pane.zoomed ? "unzoom" : "zoom", () => run("pane.zoom", { pane: pane.pane })))
+      .child(paneButton(`close-${safeId(pane.pane)}`, "close", () => run("pane.close", { pane: pane.pane }))));
+}
+
+function paneButton(id, label, action) {
+  return stop(div().id(id).px(6).h(18).flex().items_center().rounded(4).text_size(10).text_color(C.soft).cursor_pointer()
+    .hover((s) => s.bg(C.hover))
+    .on_click((_e, cx) => { cx.stop_propagation(); action(); })
+    .child(label));
+}
