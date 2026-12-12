@@ -105,12 +105,28 @@ function drawWingHead(world, rug, scene, view) {
   const rid = safeId(rug.id);
   const n = (k, one, many) => `${k} ${k === 1 ? one : many}`;
   // The wing's frame: around its strip and all its repo rooms.
+  // During a wing drag: the wing under the pointer is where it would land.
+  const roomDrag = view.roomDrag;
+  const target = !!roomDrag && roomDrag.target === rug.space;
+  const lifted = !!roomDrag && roomDrag.id === rug.space;
   world.child(div().id(`wing-frame-${rid}`).absolute().left(rug.x).top(rug.y).right(12 + (scene.rightPad || 0))
     .when(rug.bottomRow && scene.fits, (el) => el.bottom(12)).when(!(rug.bottomRow && scene.fits), (el) => el.h(rug.frameH || rug.h))
-    .rounded(18).bg(rug.tint ? rug.tint.fill : `${C.wash}05`).border(1).border_color(rug.tint ? rug.tint.edge : C.loungeEdge));
+    .rounded(18).bg(rug.tint ? rug.tint.fill : `${C.wash}05`)
+    .border(target ? 2 : 1).border_color(target ? C.accent : (rug.tint ? rug.tint.edge : C.loungeEdge))
+    .when(lifted, (el) => el.opacity(0.55))
+    .on_hover((on, cx) => view.overRoom(rug.space, on, cx)));
   world.child(h_flex().id(`wing-head-${rid}`).absolute().left(rug.x + 14).top(rug.y + 10).right(12 + (scene.rightPad || 0) + 14).h(rug.h - 8).gap(12).items_center()
-    .child(div().font_family("Rockwell").font_weight(700).text_size(18).line_height(1).text_color(C.bubbleInk).flex_shrink_0()
-      .child(truncate(String(rug.name || "wing").toUpperCase(), 32)))
+    .on_hover((on, cx) => view.overRoom(rug.space, on, cx))
+    // The name is the wing's handle: press and drag onto another wing.
+    .child(h_flex().id(`wing-grab-${rid}`).gap(6).items_center().flex_shrink_0().px(4).rounded(6)
+      .cursor_grab().hover((st) => st.bg(`${C.wash}10`)).tooltip("Drag onto another wing to move it there")
+      .on_mouse_down("left", (e, _cx) => view.pressRoom(rug.space, e))
+      .on_mouse_up("left", (_e, cx) => view.dropDesk(cx))
+      .on_click((_e, cx) => { cx.stop_propagation(); view.consumeDragClick(); })
+      .child(div().text_size(12).text_color(C.faint).child("⠿"))
+      .child(div().font_family("Rockwell").font_weight(700).text_size(18).line_height(1).text_color(target ? C.accent : C.bubbleInk)
+        .child(truncate(String(rug.name || "wing").toUpperCase(), 32))))
+    .when(target, (el) => el.child(div().text_size(10).text_color(C.bubbleInk).flex_shrink_0().child("drop to put it here")))
     .child(div().text_size(11).text_color(C.soft).min_w(0).overflow_hidden().whitespace_nowrap().text_ellipsis()
       .child(`${n(rug.repoCount, "repo", "repos")} · ${n(rug.treeCount, "worktree", "worktrees")} · ${n(rug.peopleCount, "person", "people")}`))
     .child(div().flex_1())

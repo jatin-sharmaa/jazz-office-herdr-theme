@@ -132,6 +132,16 @@ export class Drag {
     run("space.move", { id, index: index + 1 });
   }
 
+  // Move up / Move down from a wing's ⋯ menu: one step in Herdr's order.
+  moveSpaceBy(id, step) {
+    if (checking() || demoOn()) return;
+    const all = spaces();
+    const from = all.findIndex((s) => s.id === id);
+    const to = from + step;
+    if (from < 0 || to < 0 || to >= all.length) return;
+    this.moveRoom(id, all[to].id);
+  }
+
   // A desk dropped in another wing: its terminal moves there, still running.
   // Herdr has no move-tab-to-space command, so: park it (pane away, process
   // kept), show the target wing, keep it as a new tab there, give the tab its

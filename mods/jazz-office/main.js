@@ -363,6 +363,7 @@ export default class Office extends View {
     // Each wing keeps its colour by its place in Herdr's list, so archiving one
     // does not repaint the others.
     const allSpaces = spaces();
+    const lounging = (p) => p.status === "idle" || p.status === "done";
     for (const wing of shownWings) {
       const tint = wingTint(allSpaces.findIndex((s) => s.id === wing.id));
       const mine = visible.filter((p) => p.space === wing.id);
@@ -371,7 +372,8 @@ export default class Office extends View {
         const head = wingGroups(wing, mine, repoInfo, shared("office.wingRepos"), { folded: fold, filtered: !!query || !!status, tint })[0];
         const summary = { working: 0, idle: 0, blocked: 0 };
         for (const p of mine) summary[p.status === "working" ? "working" : p.status === "blocked" ? "blocked" : "idle"] += 1;
-        groups.push({ ...head, folded: true, summary });
+        // Its desks are folded away, but idle and done people still sit in the lounge.
+        groups.push({ ...head, folded: true, summary, people: mine.filter(lounging) });
         continue;
       }
       const own = wingGroups(wing, visible.filter((p) => p.space === wing.id), repoInfo, shared("office.wingRepos"), {
@@ -386,7 +388,7 @@ export default class Office extends View {
     // A folded repo wing is one strip: its people are off the floor until it opens.
     const foldedOut = new Set(groups.filter((g) => g.kind === "repo" && g.folded).flatMap((g) => g.people.map((p) => p.address)));
     if (foldedOut.size) {
-      for (const g of groups) if (g.kind === "repo" && g.folded) { g.alcoveCount = g.alcoves.length; g.alcoves = []; g.people = []; }
+      for (const g of groups) if (g.kind === "repo" && g.folded) { g.alcoveCount = g.alcoves.length; g.alcoves = []; g.people = g.people.filter(lounging); }
     }
     if (!groups.length) groups.push({ id: "", name: "NO WINGS YET", tint: null, people: [] });
     const onFloor = new Set(groups.flatMap((g) => g.people.map((p) => p.address)));

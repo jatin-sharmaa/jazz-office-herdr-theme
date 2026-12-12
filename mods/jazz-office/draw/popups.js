@@ -114,6 +114,8 @@ export function drawRoomMenu(view) {
     .child(row("room-menu-hire", "Hire…", C.good, () => view.openHire(space.id)))
     .child(row("room-menu-add", "+ Add repo…", C.good, () => { view.closePicker(); view.openAddRepo(space.id); }))
     .child(row("room-menu-rename", "Rename…", C.ink, () => view.renameSpace(space.id), space.named ? null : "named after its folder"))
+    .when(all.indexOf(space) > 0, (el) => el.child(row("room-menu-up", "Move up", C.ink, () => { view.closePicker(); view.moveSpaceBy(space.id, -1); })))
+    .when(all.indexOf(space) < all.length - 1, (el) => el.child(row("room-menu-down", "Move down", C.ink, () => { view.closePicker(); view.moveSpaceBy(space.id, 1); })))
     .child(sep())
     .child(row("room-menu-archive", "Archive", C.soft, () => view.archiveSpace(space.id), "keeps it running"))
     .child(row("room-menu-close", "Close wing…", C.danger, () => view.deleteSpace(space.id), "ends its terminals"));
