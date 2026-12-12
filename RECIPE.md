@@ -112,6 +112,11 @@ accent `#d9700a`), following the system's appearance.
   A helper asks to go home with the label `office.done=1` (`office/home.js`):
   bubble, toast, card box with its last words (`hc read`), Send home =
   `pane.close` (or `hc kill` + `hc rm`) plus a note to its parent.
+- **Salesforce default org**: `sforg.js` (project = nearest `sfdx-project.json`
+  above the focused cwd; `target-org` from `.sf/config.json`, then
+  `~/.sf/config.json`; `sf org list --skip-connection-status --json`),
+  `office/sforg.js` (rail timer, picker steps), `draw/sforg.js` (bar item,
+  dialog role `sforg`).
 - **Claude Code side** (optional): `claude/statusline.sh` as the status line
   feeds the agent strip; `mods/jazz-office/ticket-hook.py` as a
   `UserPromptSubmit` hook feeds Tickets.

@@ -86,6 +86,17 @@ home?", a toast asks you, and its card shows what it last said with
 Nothing is closed without your press. Palette: "Answer a helper who wants to
 go home" and "Send home the helper who asked to go home".
 
+## Salesforce default org
+
+In a Salesforce project (a folder with `sfdx-project.json`), the bottom bar
+shows the default org, like VS Code's status bar: Open Default Org, then the
+org's alias. Click it (or palette "Salesforce: Set a Default Org") for VS
+Code's quick pick: type to filter, ↑/↓, Enter. Picking an org runs
+`sf config set target-org=<alias>` in that project. Authorize an Org /
+a Dev Hub, Create a Default Scratch Org and Remove Deleted and Expired Orgs
+run in a new terminal tab. Needs the Salesforce CLI (`sf`); without a
+Salesforce project nothing shows.
+
 ## Quick actions
 
 The agent card has buttons that type a ready prompt into that agent (Run

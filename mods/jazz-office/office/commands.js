@@ -26,6 +26,8 @@ export class Commands {
     }
     else if (command === "homeNext") this.homeNext();
     else if (command === "homeYes") this.homeYes();
+    else if (command === "org") this.openOrgPicker();
+    else if (command === "orgOpen") this.openDefaultOrg();
     else if (command === "diffLast") {
       const d = shared("office.diffLast");
       if (d && d.path) this.openDiff(d.machine ?? null, d.path, d.branch || null);

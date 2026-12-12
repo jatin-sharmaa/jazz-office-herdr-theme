@@ -62,6 +62,14 @@
     {
       "title": "Send home the helper who asked to go home",
       "command": "jazz-office.homeYes"
+    },
+    {
+      "title": "Salesforce: Set a Default Org",
+      "command": "jazz-office.org"
+    },
+    {
+      "title": "Salesforce: Open Default Org",
+      "command": "jazz-office.orgOpen"
     }
   ],
   "cloned_from": {
