@@ -1,0 +1,137 @@
+# Jazz Office: notes for changing the mod
+
+How the mod is put together, for people (and agents) who want to change it.
+What it looks like and what "done" means is in `RECIPE.md` at the repo root;
+installing is in `README.md`.
+
+Check every change with `herdr-app check <path to this folder>` and
+`herdr-app status` (it lists runtime errors). The check writes
+`gpui-kit.d.ts` and `jsconfig.json`; they are not part of the mod.
+
+## Roles
+
+One mod draws several parts of the layout. Each node of
+`layouts/jazz-office.json` that uses it passes `props.role`, and `render()`
+in `main.js` picks the draw function for that role:
+
+- `header`: title, tagline, counters, wing badges (`draw/header.js`).
+- `claude`: the agent strip with context and usage rings (`draw/strip.js`).
+- `floor` (the default when no role is given): the office itself (`draw/floor.js`, `draw/desk.js`,
+  `draw/card.js`, `draw/tickets-panel.js`, `draw/shutter.js`).
+- `rail`: the bottom bar (`draw/rail.js`, `draw/sforg.js`).
+- `pane`: the terminal pane's header (`drawPane` in `draw/rail.js`);
+  `foot`: the strip under the terminal.
+- dialogs (Hire, Standup, spaces, brand, Salesforce org, diff title bar):
+  `draw/popups.js`.
+
+Each role is its own copy of the Office view. They talk through shared
+state (`shared` / `setShared`). Every `jazz-office.<command>` (palette,
+keys, toast actions) is handled by the **rail** copy only, in
+`office/commands.js`, because the rail is on screen in every arrangement.
+The rail does not run `tick()`; it has its own timers.
+
+## Files
+
+- `main.js`: the `Office` view (`init`, `tick`, `floorModel`, `render`...).
+  At the end, `mix(Office, ...)` copies in the methods from `office/*.js`
+  (`office/mix.js` throws if a name is defined twice). Inside those
+  methods `this` is the Office.
+- `office/*.js`: one file per area: `commands`, `layout` (layout options,
+  floor collapse, terminal side, shutter), `tickets`, `brand`, `repos`,
+  `diff`, `drag`, `helpers`, `home`, `claude-feed`, `hire`, `spaces`,
+  `agent`, `perms`, `feeds`, `sforg`, `store`.
+- `draw/*.js`: everything drawn. `draw/ui.js` has the small shared pieces.
+- Root modules (`place.js` floor layout, `people.js`, `rooms.js` wing
+  colours, `theme.js`, `source.js` demo data, `tickets.js`, `quick.js`,
+  `jira.js`, `sforg.js`, ...) are plain helpers. Subfolders import them as
+  `../x.js`.
+
+## Layout tree
+
+`office-root` (column): `office-header` → `office-claude` (agent strip) →
+`office-body`. With the terminal at the bottom, `office-body` is a column
+of `office-top` (floor + `office-rail`) above `office-work-frame` (Herdr's
+terminal tabs). With the terminal on the right it is a row, and
+`office-rail` moves to the root as a full-width bar. `sideLayout()` in
+`collapse.js` builds both; it is applied with `layout.set`.
+
+Layout options (Settings > Look: terminal side, lounge, tickets, header,
+agent strip, card, helpers) live in `settings.json`. The office's own
+controls write them with `setLayoutOption()` in `office/layout.js`, so the
+office and Settings always agree. Don't keep these choices in shared state.
+
+## Colours
+
+`C` / `STATUS` in `theme.js` are filled by `applyTheme(theme())` at the top
+of every render. With the Jazz themes the tuned `JAZZ` table is used;
+other themes get colours derived from Herdr's named colours. **Don't add
+hex literals to `draw/*.js`**: add a key to `JAZZ` and to the derived
+branch. Don't use `"transparent"` as a colour; use
+`.when(cond, el => el.bg(...))`.
+
+Small round shapes (the rings) are SVGs (`rings/ring-<1..100>.svg`), not
+paths: `paint_path` has no anti-aliasing.
+
+## Wings, desks and the lounge
+
+- Wings are Herdr spaces, each with its own colour (`RUGS` in `rooms.js`).
+  The wing name is a drag handle (`drawWingHead` in `draw/floor.js` →
+  `pressRoom` / `overRoom` / `moveRoom` in `office/drag.js`), which runs
+  `space.move` (index is 1-based). The ⋯ menu's Move up / Move down use
+  `moveSpaceBy`.
+- A folded wing or repo keeps its idle and done people (`lounging` in
+  `main.js`), so they still sit in the lounge.
+- The lounge has no chatter. Only unread agents (Herdr status `done`) speak,
+  one at a time (`UNREAD_TURN_MS`), with the time since `agent.since`.
+  Clicking the bubble focuses that agent.
+- Desk kinds (`deskKind` in `draw/desk.js`): Claude (`agent.app ===
+  "claude-code"` or a `claude*` program) gets a terracotta trim and the
+  spark badge; a shell gets a steel front and `>_`; other agents get their
+  program icon or initial.
+
+## The shutter
+
+`draw/shutter.js`, drawn last on the floor root. Shared `office.shutter`
+true = down; it persists. The panel's `top` transitions between `-height`
+and `0`, and while down it swallows clicks and scroll. Toggles: the rail's
+Close shop / Open shop, `jazz-office.shutter` (⌘⇧K), the sign's button, a
+click on the bottom bar.
+
+The terminal pane is Herdr's, so the mod can't draw over it.
+`syncShutterTerminal` in `office/layout.js` (rail timer, 200ms) runs
+`layout.hide office-work-frame` 1150ms after closing (once the roll has
+finished) and `layout.show` at once on opening.
+
+## Other features
+
+- **Brand**: title and tagline come from `data/jazz-office-brand.json`
+  (shared `office.brand`), then the layout's props, then the defaults in
+  `draw/header.js`.
+- **Quick actions** (`quick.js`): type a prompt into an agent through
+  `deliver` in `send.js`. Overrides in `data/jazz-office-actions.json`,
+  re-read every 20s.
+- **Jira site** (`jira.js`): per person, in `data/jazz-office-jira.json`,
+  shared as `office.jira`.
+- **Helpers by default** (`applyHelperDefault` in `office/perms.js`): the
+  layout option sets how many helpers each agent may start; a change on
+  the agent's card wins.
+- **Going home** (`office/home.js`): a helper says it is finished with
+  `hc label $HC_TERMINAL_ID office.done=1`; Send home closes its terminal.
+- **Salesforce org** (`sforg.js`, `office/sforg.js`, `draw/sforg.js`): the
+  nearest `sfdx-project.json` above the focused terminal; default from
+  `.sf/config.json`; rail timer, 2s.
+- **Review toasts** (`watchFinished` in `office/diff.js`): an agent that
+  finishes with uncommitted files posts "Review <name>'s changes".
+
+## Demo mode and the preview image
+
+`jazz-office.demo` swaps in fake agents, spaces and panes from
+`source.js`. Reads of personal shared values (brand, repos, wingRepos,
+wingFold, costToday, tickets, the agent strip, the Salesforce org) go
+through `look(key)`, which returns made-up values in demo mode. **New
+display reads of personal data must use `look()`**, or they leak into
+screenshots.
+
+To remake `preview.png`: turn demo on, `herdr-app do layout.hide --id
+office-work-frame`, `herdr-app shot preview.png`, then `layout.show` the
+frame and turn demo off.

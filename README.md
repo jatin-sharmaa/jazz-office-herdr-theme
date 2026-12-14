@@ -1,7 +1,8 @@
 # Jazz Office for Herdr
 
 A Herdr layout that shows your coding agents as staff of a jazz-club office.
-See `RECIPE.md` for what it does and `preview.png` for how it looks.
+See `RECIPE.md` for what it does and `preview.png` for how it looks. To change
+the mod, start with `mods/jazz-office/NOTES.md`.
 
 ## Requirements
 
