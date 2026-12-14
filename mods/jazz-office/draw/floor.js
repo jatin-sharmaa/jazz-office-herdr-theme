@@ -7,7 +7,6 @@ import { C, statusOf } from "../theme.js";
 import { safeId, truncate } from "../text.js";
 import { layoutFloor } from "../place.js";
 import { PLAIN_RUG } from "../rooms.js";
-import { oneConversation, pickScript, chatLine } from "../chatter.js";
 import { activityOf } from "../props.js";
 import { syncWords } from "../wings.js";
 import { homeTilde, pillKey, menuDot, stop, castBody } from "./ui.js";
@@ -24,6 +23,17 @@ function dirtChip(info) {
   return div().px(6).h(16).flex().items_center().rounded(6).flex_shrink_0()
     .bg(hot ? C.hotBg : C.dirtBg).text_size(10).font_weight(700).text_color(hot ? C.hot : statusOf("blocked").fg)
     .child(hot ? `${conflicts} conflict${conflicts === 1 ? "" : "s"}` : `${files} changed`);
+}
+
+// How long each unread agent speaks before the next one takes a turn.
+const UNREAD_TURN_MS = 6000;
+
+// "Unread 12m · come look", from when it finished (since).
+function unreadLine(person, now, count) {
+  const mins = person.since ? Math.max(0, Math.round((now - person.since) / 60000)) : null;
+  const ago = mins == null ? "" : mins < 1 ? " · just now" : mins < 60 ? ` · ${mins}m` : ` · ${Math.floor(mins / 60)}h ${mins % 60}m`;
+  const more = count > 1 ? ` (${count} unread)` : "";
+  return `I'm done, you haven't looked${ago}${more}`;
 }
 
 // A repo wing: the repo's strip (name, folder, counts, + New worktree, ⋯,
@@ -293,34 +303,15 @@ export function drawFloor(model, view) {
       if (person) world.child(deskArt(desk, person, view, model.helpers ? model.helpers.get(person.address) || [] : [], rug.kind === "repo" ? person.space : rug.id, scene.spots[person.address]?.where || "desk"));
     }
   }
-  // Pairs on the couch get a script; the first talks, the second answers.
-  // Neighbours by seat number, not list order, so the pairs match who is
-  // actually sitting together.
-  // One conversation in the lounge at a time, so it can be followed: a
-  // visit if anyone is on one (the visitor talks first), else the couch pairs
-  // take turns, a different pair each round (chatter.js).
-  const visits = [];
-  const seen = new Set();
-  for (const person of model.visible) {
-    const spot = scene.spots[person.address];
-    if (!spot || !spot.talkWith || seen.has(person.address)) continue;
-    const visitor = spot.errand && spot.errand.away ? person.address : spot.talkWith;
-    const host = visitor === person.address ? spot.talkWith : person.address;
-    if (!scene.spots[visitor] || !scene.spots[host]) continue;
-    visits.push([visitor, host]);
-    seen.add(visitor);
-    seen.add(host);
-  }
-  visits.sort((p, q) => p[0].localeCompare(q[0]));
-  const couch = model.visible.filter((p) => scene.spots[p.address]?.seat === "couch" && !seen.has(p.address))
-    .sort((a, b) => scene.spots[a.address].chat - scene.spots[b.address].chat);
-  const couchPairs = [];
-  for (let i = 0; i + 1 < couch.length; i += 2) couchPairs.push([couch[i].address, couch[i + 1].address]);
-  const pair = oneConversation(visits, couchPairs, nowMs);
-  if (pair) {
-    const script = pickScript(pair[0], pair[1]);
-    scene.spots[pair[0]] = { ...scene.spots[pair[0]], talk: chatLine(script, 0) };
-    scene.spots[pair[1]] = { ...scene.spots[pair[1]], talk: chatLine(script, 1) };
+  // No small talk. The only thing said in the lounge is a reminder from an
+  // agent that finished while you were looking elsewhere (Herdr's "done":
+  // unread until you open its terminal, then it is "idle" and goes quiet).
+  // With several unread, they take turns so the bubbles never overlap.
+  const unread = model.visible.filter((p) => p.status === "done" && scene.spots[p.address] && !seated(p))
+    .sort((a, b) => (a.since || 0) - (b.since || 0));
+  if (unread.length) {
+    const who = unread[Math.floor(nowMs / UNREAD_TURN_MS) % unread.length];
+    scene.spots[who.address] = { ...scene.spots[who.address], talk: unreadLine(who, nowMs, unread.length) };
   }
   const talkers = [];
   for (const person of model.visible) {
@@ -341,12 +332,14 @@ export function drawFloor(model, view) {
     const fits = above + 28 <= loungeTop;
     const tail = div().absolute().left(0).right(0).flex().justify_center()
       .child(div().w(10).h(6).bg(color).rounded(3));
-    world.child(div().absolute().left(spot.x - 36).bottom(fits ? above : Math.max(4, spot.bottom - 26)).w(180).flex().justify_center()
-      .child(div().relative().px(8).py(3).rounded(9).bg("#f4f1ea").border(2).border_color(color)
+    world.child(div().absolute().left(spot.x - 46).bottom(fits ? above : Math.max(4, spot.bottom - 26)).w(200).flex().justify_center()
+      .child(stop(div().id(`unread-${safeId(person.address)}`).relative().px(8).py(3).rounded(9).bg("#f4f1ea").border(2).border_color(color)
+        .cursor_pointer().tooltip("Open its terminal")
+        .on_click((_e, cx) => { cx.stop_propagation(); view.focusAgent(person.address, cx); })
         .text_size(10).font_weight(600).text_color("#2a2418").whitespace_nowrap()
         .child(spot.talk)
         // The tail, part of the bubble so the two never come apart.
-        .child(fits ? tail.bottom(-6) : tail.top(-6))));
+        .child(fits ? tail.bottom(-6) : tail.top(-6)))));
   }
   // Drag handle on the lounge's right edge. Drawn last so the people at the
   // first desk, whose boxes overlap this edge, do not swallow the press.
