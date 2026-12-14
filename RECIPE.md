@@ -168,3 +168,5 @@ accent `#d9700a`), following the system's appearance.
   full-width bottom bar; [Bottom] puts both back.
 - Switching the system to light mode shows Jazz Light with pale wings.
 - Clicking "N changed" opens the diff window for that worktree.
+- Close shop (⌘⇧K) rolls the shutter down over the floor, then hides the
+  terminal pane; Open shop shows it again and rolls the shutter up.

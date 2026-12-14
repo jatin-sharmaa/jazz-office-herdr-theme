@@ -1,7 +1,7 @@
 // Layout options from the office's own controls: lounge, floor collapse,
 // terminal side.
-import { shared, appHome, readTextFile, writeTextFile, notify, layoutOptions, layout, checking, run } from "herdr";
-import { floorCollapsed, findNode, TOP_ID, terminalSide, expandPlan, rememberSplit, collapseArgs, sideLayout } from "../collapse.js";
+import { shared, setShared, appHome, readTextFile, writeTextFile, notify, layoutOptions, layout, checking, run } from "herdr";
+import { floorCollapsed, findNode, TOP_ID, WORK_ID, terminalSide, expandPlan, rememberSplit, collapseArgs, sideLayout } from "../collapse.js";
 import { readJson, FLOOR_STORE, writeJson } from "./store.js";
 
 // Set one of the shown layout's options (Settings > Look) from the office's
@@ -28,6 +28,40 @@ export async function setLayoutOption(key, value) {
 }
 
 export class LayoutOptions {
+  // The shop's shutter (draw/shutter.js): down over the floor, or up.
+  // `closed` true/false sets it; leave it out to flip it. Kept in shared
+  // state, so every copy of the mod draws the same and it survives a restart.
+  toggleShutter(closed) {
+    const now = shared("office.shutter") === true;
+    const next = typeof closed === "boolean" ? closed : !now;
+    if (next !== now) setShared("office.shutter", next);
+  }
+
+  // Rail copy, every 200ms: the terminal pane is Herdr's own and can't be
+  // drawn over, so a closed shutter hides it. Closing: the shutter rolls down
+  // over the floor first, then the terminal goes and the shutter (as wide as
+  // the floor) spreads over its place. Opening: the terminal comes back at
+  // once and the shutter rolls up.
+  syncShutterTerminal(cx) {
+    if (checking()) return;
+    const closed = shared("office.shutter") === true;
+    if (this.shutterWas === closed) return;
+    const first = this.shutterWas === undefined;
+    this.shutterWas = closed;
+    if (this.shutterTimer) { this.shutterTimer = null; }
+    if (!closed) {
+      if (!first) run("layout.show", { id: WORK_ID });
+      return;
+    }
+    // Already closed at start: hide it now, no roll to wait for.
+    if (first) { run("layout.hide", { id: WORK_ID }); return; }
+    const token = {};
+    this.shutterTimer = token;
+    cx.timer.after(1150, () => {
+      if (this.shutterTimer === token && shared("office.shutter") === true) run("layout.hide", { id: WORK_ID });
+    });
+  }
+
   toggleLounge() {
     setLayoutOption("lounge", layoutOptions().lounge === "hidden" ? "compact" : "hidden");
   }

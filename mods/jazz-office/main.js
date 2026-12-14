@@ -189,6 +189,7 @@ export default class Office extends View {
       cx.timer.every(800, () => this.syncTerminalSide());
       // The Salesforce default org of the focused project (the bar's org item).
       cx.timer.every(2000, (cx2) => this.watchSfOrg(cx2));
+      cx.timer.every(200, (cx2) => this.syncShutterTerminal(cx2));
       return;
     }
 

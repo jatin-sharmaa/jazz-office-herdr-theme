@@ -6,6 +6,7 @@
     "cmd-shift-o": "jazz-office.floor",
     "cmd-shift-t": "jazz-office.tickets",
     "cmd-shift-r": "jazz-office.terminalSide",
-    "cmd-shift-i": "jazz-office.card"
+    "cmd-shift-i": "jazz-office.card",
+    "cmd-shift-k": "jazz-office.shutter"
   }
 }

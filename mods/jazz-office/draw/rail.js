@@ -4,6 +4,7 @@ import { h_flex, Input } from "gpui-base";
 import { shared, run } from "herdr";
 import { archivedIds } from "../archive.js";
 import { sfStatus } from "./sforg.js";
+import { shutterClosed } from "./shutter.js";
 import { spaces, agents, panes } from "../source.js";
 import { C, statusOf } from "../theme.js";
 import { safeId, truncate } from "../text.js";
@@ -39,6 +40,7 @@ export function drawRail(view) {
     .child(stop(div().id("standup-btn").px(10).h(24).flex().items_center().rounded(6).bg(C.chip).text_size(12).font_weight(600).text_color(C.ink).cursor_pointer()
       .on_click(() => view.openStandup())
       .child("Standup")))
+    .child(shutterButton(view))
     .child(div().flex_1())
     .when(!!sfStatus(view), (el) => el.child(sfStatus(view)))
     .child(stop(h_flex().id("desks-switch").px(8).h(24).gap(4).items_center().rounded(6).cursor_pointer()
@@ -47,6 +49,18 @@ export function drawRail(view) {
       .child(div().text_size(11).text_color(C.soft).child(`${withShells(agents(), panes(), spaces()).length} desks ▾`))))
     .child(terminalSideSwitch(view))
     .when(!(typeof view.terminalSideNow === "function" && view.terminalSideNow() === "right"), (el) => el.child(floorToggle(view)));
+}
+
+// Close shop / Open shop: rolls the shutter (draw/shutter.js) down or up.
+function shutterButton(view) {
+  const closed = shutterClosed();
+  return stop(h_flex().id("shutter-btn").px(10).h(24).gap(6).items_center().rounded(6).cursor_pointer()
+    .bg(closed ? "#ffd27a" : C.chip).text_size(12).font_weight(600).text_color(closed ? "#3a2510" : C.ink)
+    .hover((s) => s.bg(closed ? "#ffe2a3" : C.hover))
+    .tooltip(closed ? "Roll the shutter up (⌘⇧K)" : "Roll the shutter down over the office (⌘⇧K)")
+    .on_click(() => view.toggleShutter())
+    .child(svg("mods/jazz-office/shutter.svg").size(13).text_color(closed ? "#3a2510" : C.soft))
+    .child(closed ? "Open shop" : "Close shop"));
 }
 
 // Where the terminal sits: under the office floor or on its right.

@@ -11,6 +11,7 @@ export class Commands {
     else if (command === "terminalSide") this.chooseTerminalSide(this.terminalSideNow() === "right" ? "bottom" : "right");
     else if (command === "tickets") this.toggleTickets();
     else if (command === "lounge") this.toggleLounge();
+    else if (command === "shutter") this.toggleShutter();
     else if (command === "ticketsClear") this.clearTickets();
     else if (command === "hire") this.openHire(active?.id || null, null, true);
     else if (command === "standup") this.openStandup();

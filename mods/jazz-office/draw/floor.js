@@ -12,6 +12,7 @@ import { syncWords } from "../wings.js";
 import { homeTilde, pillKey, menuDot, stop, castBody } from "./ui.js";
 import { CARD_DRAWER_W, detailCard } from "./card.js";
 import { drawTicketsPanel } from "./tickets-panel.js";
+import { drawShutter } from "./shutter.js";
 import { walkFor, personToken, deskArt } from "./desk.js";
 
 // Uncommitted files in a checkout, red when some are conflicted.
@@ -364,5 +365,7 @@ export function drawFloor(model, view) {
     .on_mouse_up("left", (_e, cx) => { view.endLoungeDrag(cx); view.dropDesk(cx); })
     .child(floorScroller(world, scene, view, k));
   if (model.selected) root.child(detailCard(model, view));
+  // Last, so when it is down it covers everything on the floor.
+  root.child(drawShutter(model, view));
   return root;
 }

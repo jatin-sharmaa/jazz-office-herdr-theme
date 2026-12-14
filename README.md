@@ -139,6 +139,15 @@ haven't looked · 12m". Click the bubble to open its terminal; once you have
 looked it goes quiet. Several unread agents take turns. Idle people of a
 folded wing still sit in the lounge.
 
+## Closing the shop
+
+Close shop in the bottom bar (or ⌘⇧K) rolls a metal shutter down over the
+floor, then hides the terminal pane so the shutter covers the whole body.
+The sign on it says how many agents are still working inside and how many
+need you. Open shop, ⌘⇧K, the sign's button or a click on the bottom bar
+brings the terminal back and rolls the shutter up. Agents keep running the
+whole time; it remembers its state across restarts.
+
 ## Quick actions
 
 The agent card has buttons that type a ready prompt into that agent (Run
