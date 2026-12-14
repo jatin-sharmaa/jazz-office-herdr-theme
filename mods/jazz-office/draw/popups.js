@@ -4,7 +4,7 @@ import { div, svg } from "gpui-kit";
 import { h_flex, v_flex, Input } from "gpui-base";
 import { shared, props } from "herdr";
 import { archiveList, archivedIds, daysLeft, ARCHIVE_DAYS } from "../archive.js";
-import { spaces, agents, panes, terminals } from "../source.js";
+import { spaces, agents, panes, terminals, look } from "../source.js";
 import { statusOf, C } from "../theme.js";
 import { safeId, truncate, dirBase } from "../text.js";
 import { castByIndex } from "../identity.js";
@@ -282,8 +282,8 @@ function hireSpaces(space, view) {
 
 // Where the hire sits: one chip per worktree the wing knows, by repo.
 function hireWhere(space, view) {
-  const repos = shared("office.repos") && typeof shared("office.repos") === "object" ? shared("office.repos") : {};
-  const trees = wingTrees(space.id, space.machine ?? null, repos, shared("office.wingRepos"));
+  const repos = look("office.repos") && typeof look("office.repos") === "object" ? look("office.repos") : {};
+  const trees = wingTrees(space.id, space.machine ?? null, repos, look("office.wingRepos"));
   const step = view.hireAsk && spaces().length > 1 ? "2 · REPO" : "REPO";
   if (!trees.length) return v_flex().gap(4).child(stepLabel(step))
     .child(div().text_size(11).text_color(C.dim).child("No repos in this space: it starts in the space's folder."));

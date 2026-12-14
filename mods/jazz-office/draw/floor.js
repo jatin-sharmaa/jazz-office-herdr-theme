@@ -30,7 +30,8 @@ const UNREAD_TURN_MS = 6000;
 
 // "Unread 12m · come look", from when it finished (since).
 function unreadLine(person, now, count) {
-  const mins = person.since ? Math.max(0, Math.round((now - person.since) / 60000)) : null;
+  const at = person.changed || person.since;
+  const mins = at ? Math.max(0, Math.round((now - at) / 60000)) : null;
   const ago = mins == null ? "" : mins < 1 ? " · just now" : mins < 60 ? ` · ${mins}m` : ` · ${Math.floor(mins / 60)}h ${mins % 60}m`;
   const more = count > 1 ? ` (${count} unread)` : "";
   return `I'm done, you haven't looked${ago}${more}`;
@@ -308,7 +309,7 @@ export function drawFloor(model, view) {
   // unread until you open its terminal, then it is "idle" and goes quiet).
   // With several unread, they take turns so the bubbles never overlap.
   const unread = model.visible.filter((p) => p.status === "done" && scene.spots[p.address] && !seated(p))
-    .sort((a, b) => (a.since || 0) - (b.since || 0));
+    .sort((a, b) => (a.changed || a.since || 0) - (b.changed || b.since || 0));
   if (unread.length) {
     const who = unread[Math.floor(nowMs / UNREAD_TURN_MS) % unread.length];
     scene.spots[who.address] = { ...scene.spots[who.address], talk: unreadLine(who, nowMs, unread.length) };
@@ -332,7 +333,9 @@ export function drawFloor(model, view) {
     const fits = above + 28 <= loungeTop;
     const tail = div().absolute().left(0).right(0).flex().justify_center()
       .child(div().w(10).h(6).bg(color).rounded(3));
-    world.child(div().absolute().left(spot.x - 46).bottom(fits ? above : Math.max(4, spot.bottom - 26)).w(200).flex().justify_center()
+    // Kept inside the lounge, so a sitter at the couch's end isn't cut off.
+    const bx = scene.lounge ? Math.max(scene.lounge.x - 8, Math.min(spot.x - 46, scene.lounge.x + scene.lounge.w - 192)) : spot.x - 46;
+    world.child(div().absolute().left(bx).bottom(fits ? above : Math.max(4, spot.bottom - 26)).w(200).flex().justify_center()
       .child(stop(div().id(`unread-${safeId(person.address)}`).relative().px(8).py(3).rounded(9).bg("#f4f1ea").border(2).border_color(color)
         .cursor_pointer().tooltip("Open its terminal")
         .on_click((_e, cx) => { cx.stop_propagation(); view.focusAgent(person.address, cx); })

@@ -1,4 +1,5 @@
 // The office-claude block (agent strip): dials, turn progress, compact and refresh.
+import { look } from "../source.js";
 import { div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { shared } from "herdr";
@@ -122,7 +123,7 @@ function turnProgress(d) {
 }
 
 export function drawClaude(view) {
-  const d = shared("office.claude");
+  const d = look("office.claude");
   const root = h_flex().id("office-claude").size_full().items_center().p(1).px(17).gap(18).bg(C.line)
     .border_b(1).border_color(C.loungeEdge).text_color(C.ink).overflow_hidden();
   const mark = div().size(30).rounded(15).flex().items_center().justify_center().flex_shrink_0().bg(C.accentSoft).border(1).border_color(C.accent)

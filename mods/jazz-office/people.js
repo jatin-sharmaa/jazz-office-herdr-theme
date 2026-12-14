@@ -164,6 +164,8 @@ export function buildPeople({ agents, spaces, panes, casts, seats, since, dirt, 
       programKey: agent.program?.key || "",
       // What the agent reports itself as (OSC 7501), e.g. "claude-code".
       app: agent.app || null,
+      // When Herdr saw its state change (for done: when it finished).
+      changed: Number.isFinite(agent.since) ? agent.since : null,
       icon: agent.program?.icon || null,
       tint: !!agent.program?.tint,
       branch: pane?.branch || null,

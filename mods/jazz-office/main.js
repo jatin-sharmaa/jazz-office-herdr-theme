@@ -1,7 +1,7 @@
 import { View, div } from "gpui-kit";
 import { K, setScale } from "./scale.js";
 import { InputState, ScrollHandle } from "gpui-base";
-import { agents, spaces, panes, terminals, DEMO_READS } from "./source.js";
+import { agents, spaces, panes, terminals, DEMO_READS, look } from "./source.js";
 import {
   props, shared, setShared, checking, nextCommand, knownAgents, setWindowTitle, setBadge, setAgentOrder, settings, layoutOptions, theme,
 } from "herdr";
@@ -251,7 +251,7 @@ export default class Office extends View {
     cx.timer.every(2000, (cx2) => this.tick(cx2));
     // Repaint each second while the banner's agent is mid-turn (its timer).
     cx.timer.every(1000, (cx2) => {
-      const d = shared("office.claude");
+      const d = look("office.claude");
       if (d && d.turnStart && !d.turnEnd) cx2.notify();
     });
     // Warm the Hire list now, and again every ten minutes for new installs.
@@ -356,9 +356,9 @@ export default class Office extends View {
     // The floor shows every wing that is not archived, in Herdr's order: each
     // wing's strip, its repos, their worktrees, and the desks in each (wings.js).
     const shownWings = spaces().filter((s) => !hidden.has(s.id));
-    const repoInfo = shared("office.repos") && typeof shared("office.repos") === "object" ? shared("office.repos") : {};
+    const repoInfo = look("office.repos") && typeof look("office.repos") === "object" ? look("office.repos") : {};
     const fold = new Set(Array.isArray(shared("office.repoFold")) ? shared("office.repoFold") : []);
-    const wingFold = new Set(Array.isArray(shared("office.wingFold")) ? shared("office.wingFold") : []);
+    const wingFold = new Set(Array.isArray(look("office.wingFold")) ? look("office.wingFold") : []);
     let groups = [];
     // Each wing keeps its colour by its place in Herdr's list, so archiving one
     // does not repaint the others.
@@ -369,14 +369,14 @@ export default class Office extends View {
       const mine = visible.filter((p) => p.space === wing.id);
       // A folded wing is only its strip, unless someone in it needs you.
       if (wingFold.has(wing.id) && !mine.some((p) => p.status === "blocked")) {
-        const head = wingGroups(wing, mine, repoInfo, shared("office.wingRepos"), { folded: fold, filtered: !!query || !!status, tint })[0];
+        const head = wingGroups(wing, mine, repoInfo, look("office.wingRepos"), { folded: fold, filtered: !!query || !!status, tint })[0];
         const summary = { working: 0, idle: 0, blocked: 0 };
         for (const p of mine) summary[p.status === "working" ? "working" : p.status === "blocked" ? "blocked" : "idle"] += 1;
         // Its desks are folded away, but idle and done people still sit in the lounge.
         groups.push({ ...head, folded: true, summary, people: mine.filter(lounging) });
         continue;
       }
-      const own = wingGroups(wing, visible.filter((p) => p.space === wing.id), repoInfo, shared("office.wingRepos"), {
+      const own = wingGroups(wing, visible.filter((p) => p.space === wing.id), repoInfo, look("office.wingRepos"), {
         folded: fold,
         filtered: !!query || !!status,
         tint,

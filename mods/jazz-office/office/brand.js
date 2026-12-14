@@ -1,5 +1,5 @@
 // The office's name and tagline (brand popup), saved per person.
-import { demoOn } from "../source.js";
+import { demoOn, look } from "../source.js";
 import { appHome, readTextFile, setShared, shared, openOverlay, writeTextFile, notify } from "herdr";
 import { TITLE, TAGLINE } from "../draw/header.js";
 
@@ -12,7 +12,7 @@ export async function loadBrand() {
   } catch { setShared("office.brand", null); }
 }
 export function brandNow(given) {
-  const b = shared("office.brand") || {}, d = shared("office.brandDefault") || {};
+  const b = look("office.brand") || {}, d = shared("office.brandDefault") || {};
   return { title: b.title || d.title || given.title || TITLE, tagline: b.tagline || d.tagline || given.tagline || TAGLINE };
 }
 

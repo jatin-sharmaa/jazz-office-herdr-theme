@@ -3,7 +3,7 @@ import { div } from "gpui-kit";
 import { h_flex, v_flex, Input } from "gpui-base";
 import { setShared, shared, window as osWindow, layoutOptions } from "herdr";
 import { archivedIds } from "../archive.js";
-import { agents, spaces, panes } from "../source.js";
+import { agents, spaces, panes, look } from "../source.js";
 import { C, statusOf, officeStatus } from "../theme.js";
 import { safeId, truncate } from "../text.js";
 import { withShells } from "../people.js";
@@ -61,7 +61,7 @@ export const TITLE = "Jazz Incorporation";
 export const TAGLINE = "Creating PRs since 2015";
 
 export function drawHeader(view) {
-  const saved = shared("office.brand") || {};
+  const saved = look("office.brand") || {};
   const title = String(saved.title || view.brand?.title || TITLE).toUpperCase();
   const tagline = String(saved.tagline || view.brand?.tagline || TAGLINE);
   // Pressing the name opens its editor.
@@ -84,14 +84,14 @@ export function drawHeader(view) {
   const wings = spaces().filter((s) => !hidden.has(s.id));
   const staff = new Map();
   for (const a of withShells(list, panes(), spaces())) staff.set(a.space, (staff.get(a.space) || 0) + 1);
-  const wingRepos = shared("office.wingRepos");
+  const wingRepos = look("office.wingRepos");
   const items = wings;
   let shown = items.slice(0, HEADER_WINGS);
   const active = items.find((it) => it.active);
   if (active && !shown.includes(active)) shown = [...shown.slice(0, HEADER_WINGS - 1), active];
   const more = items.length - shown.length;
   const filtering = typeof shared("office.filter") === "string" && shared("office.filter") !== "";
-  const ct = shared("office.costToday");
+  const ct = look("office.costToday");
   const costToday = ct && Number.isFinite(ct.total) ? ct : null;
   // Layout option `header`: "compact" is one 48px line (no tagline, pill
   // counters, no filter box: the rail has one).

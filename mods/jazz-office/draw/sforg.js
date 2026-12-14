@@ -1,5 +1,6 @@
 // The default org in the bottom bar (VS Code's status bar item: a plug and
 // the org's alias, with an Open Default Org button), and the picker.
+import { look } from "../source.js";
 import { div, svg } from "gpui-kit";
 import { h_flex, v_flex, Input } from "gpui-base";
 import { shared } from "herdr";
@@ -9,7 +10,7 @@ import { stop, homeTilde } from "./ui.js";
 import { SF_STATE, SF_ORGS } from "../office/sforg.js";
 
 export function sfStatus(view) {
-  const s = shared(SF_STATE);
+  const s = look(SF_STATE);
   if (!s) return null;
   const name = s.target ? (s.alias || s.username) : "No Default Org Set";
   const tip = s.target
@@ -30,11 +31,11 @@ export function sfStatus(view) {
 }
 
 export function drawOrgPicker(view) {
-  const s = shared(SF_STATE) || {};
+  const s = look(SF_STATE) || {};
   const items = view.sfItems();
   const sel = Math.min(view.sfSel || 0, Math.max(0, items.length - 1));
   const prompt = view.sfPrompt();
-  const cached = shared(SF_ORGS);
+  const cached = look(SF_ORGS);
   const textStep = view.sfStep && ["custom", "alias", "days"].includes(view.sfStep.stage);
   const firstOrg = items.findIndex((it) => it.id.startsWith("org:"));
   return v_flex().id("sf-picker").w_full().p(6).gap(4).rounded(8).bg(C.card).border(1).border_color(C.line)

@@ -27,27 +27,94 @@ const DEMO_SPACES = [
   },
 ];
 
-const program = (key, name) => ({ key, name, icon: null, tint: false, tile: null, color: null, shell: key === "shell", agent: key !== "shell" });
+const CLAUDE_ICON = "mods/jazz-office/icons/claude.svg";
+const program = (key, name) => ({ key, name, icon: /^claude/.test(key) ? CLAUDE_ICON : null, tint: false, tile: null, color: null, shell: key === "shell", agent: key !== "shell" });
 
 // Seven people, one per look in identity.js, so nobody is drawn twice.
-// [address, space, tab, status, program, cwd, branch]
+// [address, space, tab, status, program, cwd, branch, minutes in this state]
 const ROWS = [
-  ["d1", SPACE, "tb-api", "working", program("kiro", "Kiro"), "/demo/harbor-api", "feat/rate-limits"],
-  ["d3", SPACE, "tb-flaky", "blocked", program("codex", "Codex"), "/demo/harbor-web", "fix/flaky-login"],
-  ["d4", SPACE, "tb-docs", "idle", program("kiro", "Kiro"), "/demo/harbor-docs", "main"],
-  ["d5", SPACE, "tb-infra", "idle", program("claude", "Claude Code"), "/demo/harbor-infra", "main"],
-  ["d6", SPACE, "tb-release", "done", program("kiro", "Kiro"), "/demo/harbor-api", "release/2.4"],
-  ["d7", SPACE, "tb-sh", null, program("shell", "zsh"), "/demo/harbor-api", "main"],
-  ["d8", SPACE2, "tb-ios", "working", program("kiro", "Kiro"), "/demo/lighthouse-ios", "feat/widgets"],
+  ["d1", SPACE, "tb-api", "working", program("claude-sonnet", "Claude · Sonnet"), "/demo/harbor-api", "main", 3],
+  ["d3", SPACE, "tb-flaky", "blocked", program("codex", "Codex"), "/demo/harbor-web", "main", 1],
+  ["d4", SPACE, "tb-docs", "idle", program("claude", "Claude Code"), "/demo/harbor-web", "main", 25],
+  ["d5", SPACE, "tb-infra", "working", program("claude", "Claude Code"), "/demo/harbor-api-rate-limits", "feat/rate-limits", 6],
+  ["d6", SPACE, "tb-release", "done", program("claude-reviewer", "Claude · Reviewer"), "/demo/harbor-api-rate-limits", "feat/rate-limits", 12],
+  ["d7", SPACE, "tb-sh", null, program("shell", "zsh"), "/demo/harbor-api", "main", 0],
+  ["d8", SPACE2, "tb-ios", "working", program("claude", "Claude Code"), "/demo/lighthouse-ios-widgets", "feat/widgets", 9],
 ];
 
+// The repos and worktrees the demo wings show (office.repos, office.wingRepos).
+const checkout = (root, top, branch, extra = {}) => ({
+  key: root, name: root.split("/").pop(), root, top, linked: top !== root, branch, upstream: true, ahead: 0, behind: 0, files: 0, conflicts: 0, ...extra,
+});
+const DEMO_CHECKOUTS = [
+  checkout("/demo/harbor-api", "/demo/harbor-api", "main", { files: 4 }),
+  checkout("/demo/harbor-api", "/demo/harbor-api-rate-limits", "feat/rate-limits", { ahead: 3, files: 2 }),
+  checkout("/demo/harbor-web", "/demo/harbor-web", "main", { behind: 1, files: 2 }),
+  checkout("/demo/lighthouse-ios", "/demo/lighthouse-ios", "main"),
+  checkout("/demo/lighthouse-ios", "/demo/lighthouse-ios-widgets", "feat/widgets", { upstream: false, files: 7 }),
+];
+const treeId = (root) => JSON.stringify([null, root]);
+const DEMO_REPOS = {
+  checkouts: Object.fromEntries(DEMO_CHECKOUTS.map((c) => [`\n${c.top}`, c])),
+  trees: {
+    [treeId("/demo/harbor-api")]: [{ path: "/demo/harbor-api", branch: "main" }, { path: "/demo/harbor-api-rate-limits", branch: "feat/rate-limits" }],
+    [treeId("/demo/harbor-web")]: [{ path: "/demo/harbor-web", branch: "main" }],
+    [treeId("/demo/lighthouse-ios")]: [{ path: "/demo/lighthouse-ios", branch: "main" }, { path: "/demo/lighthouse-ios-widgets", branch: "feat/widgets" }],
+  },
+};
+const DEMO_WING_REPOS = {
+  [SPACE]: [{ machine: null, root: "/demo/harbor-api", name: "harbor-api" }, { machine: null, root: "/demo/harbor-web", name: "harbor-web" }],
+  [SPACE2]: [{ machine: null, root: "/demo/lighthouse-ios", name: "lighthouse-ios" }],
+};
+
+// Everything else the office would show from this person's own machine:
+// the office's name, today's cost, the agent strip, Jira tickets, the
+// Salesforce org. Read through look(), so the demo never shows any of it.
+function demoShared() {
+  const now = Date.now();
+  const min = 60000;
+  const ticket = (key, text, ago, address) => ({ key, label: null, text, first: now - ago * 3, last: now - ago, agents: { [address]: now - ago }, pinned: false, done: null, removed: null });
+  return {
+    "office.brand": null,
+    "office.repos": DEMO_REPOS,
+    "office.wingRepos": DEMO_WING_REPOS,
+    "office.wingFold": [],
+    "office.costToday": { total: 18.42, sessions: 5, at: now },
+    "office.tickets": { seen: 0, tickets: {
+      "HAR-214": ticket("HAR-214", "Rate limits for the public API: 429 with Retry-After", 4 * min, "d1"),
+      "HAR-198": ticket("HAR-198", "Login test fails one run in ten on CI", 9 * min, "d3"),
+      "LH-77": ticket("LH-77", "Home screen widgets for iOS 18", 15 * min, "d8"),
+    } },
+    "office.sf": { root: "/demo/harbor-crm", name: "harbor-crm", target: "acme-dev", scope: "local", alias: "acme-dev", username: "dev@acme.example" },
+    "office.claude": {
+      v: 1, updated: Math.floor(now / 1000), tasks_dir: null, model: "Sonnet 4.6", dir: "harbor-api", agent: null,
+      branch: "main", hash: "a41c9e2", msg: "Add a token bucket per API key", staged: 1, modified: 3, ahead: 1,
+      ctx_pct: 41, ctx_size: 200000, over_200k: false, five_h: 34, five_h_at: Math.floor(now / 1000) + 2 * 3600 + 900,
+      seven_d: 18, seven_d_at: Math.floor(now / 1000) + 4 * 86400, cost: 2.86, duration_ms: 47 * min,
+      in_last: 81240, in_total: 81240, out_last: 6120, out_total: 6120, address: "d1", focused: true, name: "Dev",
+      status: "working", reports: 1, parentName: null, turnStart: now - 3 * min, turnEnd: null, tasks: null,
+    },
+  };
+}
+
+// A shared value, or in the demo its made-up stand-in.
+export function look(key) {
+  if (demoOn()) {
+    const fake = demoShared();
+    if (key in fake) return fake[key];
+  }
+  return herdr.shared(key);
+}
+
 function demoAgents() {
-  return ROWS.filter((r) => r[3]).map(([address, space, tabId, status, prog]) => {
+  const now = Date.now();
+  return ROWS.filter((r) => r[3]).map(([address, space, tabId, status, prog, , , mins]) => {
     const sp = DEMO_SPACES.find((s) => s.id === space);
     const t = sp.tabs.find((x) => x.id === tabId);
     return {
       address, pane: `p-${address}`, space, space_name: sp.name, tab: tabId, tab_index: t.index, tab_name: t.name,
-      status, app: prog.key, program: prog, title: "", pane_name: null, seq: 1, pinned: false, focused: address === "d1",
+      status, app: /^claude/.test(prog.key) ? "claude-code" : prog.key, program: prog, title: "", pane_name: null, seq: 1, pinned: false, focused: address === "d1",
+      since: now - mins * 60000,
     };
   });
 }
@@ -74,15 +141,16 @@ export const DEMO_READS = {
         fp: 1,
       },
     },
+    d5: { gauge: { used: 58, model: "opus" } },
     d8: { gauge: { used: 22, model: "sonnet" } },
   },
   commands: { d1: "npm test", d8: "xcodebuild", d1s: "eslint" },
-  dirt: { "/demo/harbor-api": { files: 4, conflicts: 0 }, "/demo/harbor-web": { files: 2, conflicts: 0 }, "/demo/lighthouse-ios": { files: 7, conflicts: 0 } },
+  dirt: Object.fromEntries(DEMO_CHECKOUTS.map((c) => [c.top, { files: c.files, conflicts: 0 }])),
 };
 
 // One helper the demo api agent started with `hc run`.
 const DEMO_TERMINALS = [
-  { address: "d1s", parent: "d1", state: "live", status: null, program: program("kiro", "Kiro"), labels: {} },
+  { address: "d1s", parent: "d1", state: "live", status: null, program: program("claude", "Claude Code"), labels: {} },
 ];
 
 export const terminals = () => (demoOn() ? DEMO_TERMINALS : (typeof herdr.terminals === "function" ? herdr.terminals() : []));
