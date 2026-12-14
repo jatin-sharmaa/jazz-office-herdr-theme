@@ -3,11 +3,43 @@
 A Herdr layout that shows your coding agents as staff of a jazz-club office.
 See `RECIPE.md` for what it does and `preview.png` for how it looks.
 
+## Requirements
+
+- **Herdr** (the desktop app), with its `herdr-app` command on your PATH.
+- **git** and **python3** (the installer merges settings files with it;
+  macOS has both once the Xcode command line tools are installed).
+- Optional:
+  - `jq`, for the Claude Code agent strip.
+  - The Salesforce CLI (`sf`), for the default org in Salesforce projects.
+  - A `git-diff` mod in `~/.config/herdr-app/mods/`, for the View changes
+    window. It is not part of this package and does not ship with Herdr.
+- The header uses the Rockwell font (comes with macOS); elsewhere it falls
+  back to another serif.
+
 ## Install
 
-**Easiest:** open this folder with Claude Code (or any agent) inside Herdr
-and say "install this Herdr layout". Herdr's own instructions tell the agent
-how: copy without overwriting, merge keys, check, switch.
+```sh
+./install.sh
+```
+
+It checks the requirements, copies the layout, themes and mods into Herdr,
+adds the shortcuts to `keys.json` (a key you already use is kept), then asks
+about each optional extra: the Hire presets, the helper templates, and the
+Claude Code agent strip and Tickets hook. Last it checks the mods and offers
+to switch Herdr to the layout.
+
+It never overwrites anything of yours that differs: it says so and leaves it.
+Anything it does change is backed up first in
+`~/.config/herdr-app/backups/jazz-office-<time>/`. Running it again is safe.
+
+| Option | |
+| --- | --- |
+| `--yes` | install every extra without asking |
+| `--core` | only the layout, themes, mods and shortcuts |
+| `--update` | replace files from an older copy of this package (backed up first) |
+| `--no-switch` | don't offer to switch the layout at the end |
+
+**To update**, pull the new version and run `./install.sh --update`.
 
 **By hand** (Herdr's home is `~/.config/herdr-app`):
 
@@ -23,11 +55,9 @@ how: copy without overwriting, merge keys, check, switch.
    `herdr-app do layout.switch --name jazz-office`
    (or ⌘⇧L to cycle layouts).
 
-The diff window ("N changed" → View changes) needs a `git-diff` mod in
-`~/.config/herdr-app/mods/`. It is not part of this package and does not
-ship with Herdr; without it the window has no diff to show.
-
 ## Optional: Claude Code extras
+
+`install.sh` sets these up when you say yes; by hand:
 
 - **Agent strip** (context, limits and cost under the header): use
   `claude/statusline.sh` as Claude Code's status line. Copy it to
@@ -96,6 +126,18 @@ Code's quick pick: type to filter, ↑/↓, Enter. Picking an org runs
 a Dev Hub, Create a Default Scratch Org and Remove Deleted and Expired Orgs
 run in a new terminal tab. Needs the Salesforce CLI (`sf`); without a
 Salesforce project nothing shows.
+
+## Wings and the lounge
+
+Drag a wing by its name onto another wing to move it there, or use Move up /
+Move down in its ⋯ menu. The order is Herdr's own space order, so the sidebar
+and ⌃1–⌃9 follow it.
+
+Nobody chats in the lounge. The only one who speaks is an agent that finished
+while you were in another terminal (unread, Herdr's "done"): "I'm done, you
+haven't looked · 12m". Click the bubble to open its terminal; once you have
+looked it goes quiet. Several unread agents take turns. Idle people of a
+folded wing still sit in the lounge.
 
 ## Quick actions
 

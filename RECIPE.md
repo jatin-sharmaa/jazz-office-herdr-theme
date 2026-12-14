@@ -50,14 +50,18 @@ accent `#d9700a`), following the system's appearance.
 - **blocked** (needs you): stands at the front of its repo room waving, a
   speech bubble with the question; amber; its card opens with Y / N / words
   buttons (keys Y, N, S work while the card has focus).
-- **done / idle**: walks to the lounge (couch, coffee, floor spots; small talk
-  and errands to the shelf); the desk says "☕ in the lounge" and shows Zzz.
+- **done / idle**: walks to the lounge (couch, coffee, floor spots; silent
+  errands to the shelf); the desk says "☕ in the lounge" and shows Zzz. No
+  small talk: only a **done** (unread) agent speaks, a reminder that you
+  haven't looked yet; click it to open the terminal. Several take turns.
   With the lounge hidden they doze at their desks.
 - Click a desk: focuses that agent's pane. Double-click (or ⌘⇧I): the agent
   card (status, clock, tab, look, hire/talk permissions, branch, changes,
   context, End agent). The card is a drawer on the floor's right edge (the
   floor reflows) or floating.
 - Drag a desk to another wing: its terminal moves there.
+- Drag a wing by its name onto another wing, or Move up / Move down in its
+  ⋯: it moves in Herdr's space order (`space.move`, 1 = first).
 - The card's quick actions type a ready prompt into that agent (Run tests,
   Review changes, Commit, Open PR, Summarise; disabled while it asks you).
 - Click the title to rename the office (title and tagline, per person).
