@@ -1,6 +1,6 @@
 // People and desks on the floor: name tags, bubbles, walking, monitors,
 // helpers in front of a desk, the desk art.
-import { div, image } from "gpui-kit";
+import { div, image, svg } from "gpui-kit";
 import { v_flex } from "gpui-base";
 import { C, statusOf, officeStatus } from "../theme.js";
 import { truncate, safeId, fnv } from "../text.js";
@@ -264,6 +264,34 @@ function helperBlob(helper, i, view, more = 0) {
 // Where someone is when they are not at their desk, for its nameplate.
 const AWAY_WORDS = { lounge: "☕ in the lounge", shelf: "at the shelf" };
 
+// Claude desks, other agents and plain terminals look different: a Claude
+// desk has a warm trim and Claude's spark on its front, another agent its
+// program's icon (or initial), a plain terminal a steel front with >_.
+const CLAUDE = "#d97757";
+const STEEL = "#3b4452";
+export const isClaude = (person) => person.app === "claude-code" || /^claude/.test(person.programKey || "");
+function deskKind(person) {
+  if (isClaude(person)) return "claude";
+  if (person.status === "shell") return "shell";
+  return "agent";
+}
+function deskBadge(kind, person, id) {
+  const box = div().id(`badge-${id}`).absolute().left(68).top(53).w(20).h(16).rounded(4).flex().items_center().justify_center();
+  if (kind === "claude") {
+    return box.bg("#2a1c16").border(1).border_color(CLAUDE).tooltip("Claude Code")
+      .child(svg("mods/jazz-office/claude-mark.svg").size(10).text_color(CLAUDE));
+  }
+  if (kind === "shell") {
+    return box.bg("#1b2029").border(1).border_color("#6b7a8f").tooltip("Terminal")
+      .child(div().font_family("Geist Mono").text_size(7).font_weight(700).text_color("#9fb4c8").child(">_"));
+  }
+  const name = person.programName || person.app || "agent";
+  return box.bg("#1b2029").border(1).border_color(C.faint).tooltip(name)
+    .child(person.icon
+      ? image(person.icon).size(11)
+      : div().text_size(8).font_weight(700).text_color(C.soft).child(String(name).slice(0, 1).toUpperCase()));
+}
+
 export function deskArt(desk, person, view, helpers = [], space = null, where = "desk") {
   // Off at the lounge or shelf: the desk's nameplate says where they went,
   // so they are not read as two people.
@@ -275,6 +303,7 @@ export function deskArt(desk, person, view, helpers = [], space = null, where = 
   const color = castBody(person.cast);
   const [propA, propB] = deskProps(person.address);
   const dragging = view.deskDrag && view.deskDrag.address === person.address;
+  const kind = deskKind(person);
   return div().id(`desk-${id}`).absolute().left(desk.x + 4).top(desk.y + 4).w(164).h(128).cursor_pointer()
     // Desks slide to their new seat after a drop.
     .transition("left", { duration: 260, easing: "ease-in-out" })
@@ -291,7 +320,8 @@ export function deskArt(desk, person, view, helpers = [], space = null, where = 
     .when(person.focused || person.shown, (el) => el.child(div().absolute().left(-14).top(-18).w(192).h(148).rounded(12)
       .border(person.focused ? 2 : 1).border_color(person.focused ? C.accent : C.loungeEdge)
       .bg(person.focused ? C.accentWash : "#00000000")))
-    .child(div().absolute().left(68).top(0).w(66).h(36).rounded(3).bg(C.screen).border(2).border_color(here ? st.fg : C.faint)
+    .child(div().absolute().left(68).top(0).w(66).h(36).rounded(3).bg(C.screen).border(2)
+      .border_color(here ? st.fg : kind === "claude" ? `${CLAUDE}99` : C.faint)
       .px(3).py(3).overflow_hidden()
       .child(monitorText(person, id)))
     .child(div().absolute().left(98).top(36).w(6).h(4).bg(C.faint))
@@ -311,9 +341,10 @@ export function deskArt(desk, person, view, helpers = [], space = null, where = 
     .when(typing && person.statusMs >= 1000 && !walkingNow(view, person.address), (el) => el
       .child(div().id(`tapl-${id}`).absolute().left(12).w(9).h(5).rounded(3).bg(color).loop("top", { from: 40, to: 37, period: 260 }))
       .child(div().id(`tapr-${id}`).absolute().left(31).w(9).h(5).rounded(3).bg(color).loop("top", { from: 37, to: 40, period: 310 })))
-    .child(div().absolute().left(6).top(50).w(152).h(22).rounded(2).bg(C.deskFront))
-    .child(div().absolute().left(64).top(55).w(28).h(2).rounded(1).bg("#5a4630"))
-    .child(div().absolute().left(64).top(63).w(28).h(2).rounded(1).bg("#5a4630"))
+    .child(div().absolute().left(6).top(50).w(152).h(22).rounded(2).bg(kind === "shell" ? STEEL : C.deskFront))
+    // A Claude desk's warm edge along the top of its front.
+    .when(kind === "claude", (el) => el.child(div().absolute().left(6).top(50).w(152).h(2).rounded(1).bg(CLAUDE)))
+    .child(deskBadge(kind, person, id))
     .children(helpers.slice(0, HELPERS_SHOWN).map((helper, i) => helperBlob(helper, i, view,
       i === HELPERS_SHOWN - 1 ? Math.max(0, helpers.length - HELPERS_SHOWN) : 0)))
     // Name and tab at the bottom of the (taller) desk card.

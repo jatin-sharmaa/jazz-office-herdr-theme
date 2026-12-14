@@ -60,6 +60,9 @@ accent `#d9700a`), following the system's appearance.
   context, End agent). The card is a drawer on the floor's right edge (the
   floor reflows) or floating.
 - Drag a desk to another wing: its terminal moves there.
+- Desks show what runs there: a Claude Code desk has a terracotta trim and
+  Claude's spark on its front, a plain terminal a steel front with `>_`,
+  another agent its program's icon.
 - Drag a wing by its name onto another wing, or Move up / Move down in its
   ⋯: it moves in Herdr's space order (`space.move`, 1 = first).
 - The card's quick actions type a ready prompt into that agent (Run tests,
