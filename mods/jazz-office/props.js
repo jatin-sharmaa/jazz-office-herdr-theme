@@ -9,6 +9,7 @@
 
 import { div } from "gpui-kit";
 import { fnv } from "./text.js";
+import { pulse } from "./motion.js";
 
 const ACTIVITY_MS = 3 * 60 * 1000;
 export const ACTIVITIES = ["nap", "coffee", "book", "phone"];
@@ -42,7 +43,7 @@ export function deskProp(kind, left, bottom, key, working) {
       .child(div().absolute().left(0).top(6).w(9).h(10).rounded(2).bg(color))
       .child(div().absolute().left(8).top(8).w(4).h(5).rounded(2).border(1).border_color(color))
       .when(working, (el) => el.child(div().id(`steam-${key}`).absolute().left(1).text_size(8).text_color("#9bb7c9")
-        .loop("opacity", { from: 0.1, to: 0.8, period: 1500 }).loop("top", { from: 0, to: -5, period: 1500 }).child("~")));
+        .map(pulse("opacity", { from: 0.1, to: 0.8, period: 1500 }, { rest: 0.5 })).map(pulse("top", { from: 0, to: -5, period: 1500 }, { rest: -2 })).child("~")));
   }
   if (kind === "plant") {
     return at(14, 18)
@@ -92,13 +93,13 @@ export function activityProp(kind, key) {
       .child(div().absolute().left(2).top(2).w(12).h(12).bg("#f7f1e6"))
       .child(div().absolute().left(18).top(2).w(12).h(12).bg("#f7f1e6"))
       .child(div().id(`page-${key}`).absolute().left(17).top(2).h(12).bg("#e6dcc8")
-        .loop("width", { from: 0, to: 12, period: 2400 }));
+        .map(pulse("width", { from: 0, to: 12, period: 2400 }, { rest: 6 })));
   }
   if (kind === "phone") {
     return div().id(`phone-${key}`).absolute().left(38).top(29).w(10).h(16)
       .child(div().absolute().left(0).top(0).w(10).h(16).rounded(2).bg("#1b2230"))
       .child(div().id(`glow-${key}`).absolute().left(1).top(2).w(8).h(11).rounded(1).bg("#8ec8ff")
-        .loop("opacity", { from: 0.5, to: 1, period: 900 }));
+        .map(pulse("opacity", { from: 0.5, to: 1, period: 900 }, { rest: 0.9 })));
   }
   return null;
 }

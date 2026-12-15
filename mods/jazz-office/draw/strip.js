@@ -6,6 +6,7 @@ import { shared } from "herdr";
 import { C, statusOf } from "../theme.js";
 import { truncate } from "../text.js";
 import { stop } from "./ui.js";
+import { pulse } from "../motion.js";
 
 // Claude sub-banner (design 2, "Gauges"): the focused Claude agent, read from
 // the status-line feed (~/.claude/statusline.sh writes claude-status/<t>.json).
@@ -110,7 +111,7 @@ function turnProgress(d) {
       .transition("width", { duration: 400 }));
   } else {
     bar = track.child(div().id("turn-slide").absolute().top(0).h_full().w(SLIDER_W).rounded(2).bg(color)
-      .when(!asking, (el) => el.loop("left", { from: 0, to: TURN_W - SLIDER_W, period: 1800 }))
+      .when(!asking, (el) => el.map(pulse("left", { from: 0, to: TURN_W - SLIDER_W, period: 1800 }, { rest: Math.round((TURN_W - SLIDER_W) / 2) })))
       .when(asking, (el) => el.left(0).w(TURN_W).opacity(0.6)));
   }
   const sub = t ? [`${t.done}/${t.total} tasks`, !done && t.current ? t.current : null].filter(Boolean).join(" · ") : null;

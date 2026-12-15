@@ -127,6 +127,26 @@
           "label": "Floating"
         }
       ]
+    },
+    "animations": {
+      "kind": "choice",
+      "label": "Animations",
+      "description": "Calm saves battery: people stay still unless they need you, and desk screens change every few seconds. Full moves everything (redraws about 30 times a second). Off: nothing moves.",
+      "default": "calm",
+      "choices": [
+        {
+          "value": "full",
+          "label": "Full"
+        },
+        {
+          "value": "calm",
+          "label": "Calm"
+        },
+        {
+          "value": "off",
+          "label": "Off"
+        }
+      ]
     }
   },
   "type": "column",

@@ -165,7 +165,14 @@ tests, Review changes, Commit, Open PR, Summarise). Your own list goes in
 
 Settings › Look, with Jazz Office shown: Terminal (bottom / right), Lounge,
 Tickets panel, Header (full / compact), Agent strip, Agent card (drawer /
-floating).
+floating), Animations (full / calm / off).
+
+**Battery.** Animations is Calm by default: people stay still unless they need
+you (they still wave), and desk screens change every few seconds. Full makes
+everything bob, type and steam, but any looping animation on screen makes
+Herdr redraw the whole window about 30 times a second: on one Mac that was
+about 40% CPU for Full against about 15–20% for Calm or Off with two agents
+working. Off stops the rest, including the waving.
 
 ## Licence
 

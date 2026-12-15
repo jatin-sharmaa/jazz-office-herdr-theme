@@ -14,6 +14,7 @@ import { CARD_DRAWER_W, detailCard } from "./card.js";
 import { drawTicketsPanel } from "./tickets-panel.js";
 import { drawShutter } from "./shutter.js";
 import { walkFor, personToken, deskArt } from "./desk.js";
+import { pulse } from "../motion.js";
 
 // Uncommitted files in a checkout, red when some are conflicted.
 function dirtChip(info) {
@@ -228,11 +229,11 @@ export function drawFloor(model, view) {
     .child(image("mods/jazz-office/coffee.svg").absolute().left(scene.coffee.x).top(scene.coffee.y).w(scene.coffee.w).h(scene.coffee.h))
     // Steam off the mug: two soft wisps that rise and fade, out of step.
     .child(div().id("steam-a").absolute().left(scene.coffee.x + 12).w(3).h(7).rounded(2).bg("#9bb7c9")
-      .loop("top", { from: scene.coffee.y + 54, to: scene.coffee.y + 42, period: 2200 })
-      .loop("opacity", { from: 0.6, to: 0, period: 2200 }))
+      .map(pulse("top", { from: scene.coffee.y + 54, to: scene.coffee.y + 42, period: 2200 }, { rest: scene.coffee.y + 48 }))
+      .map(pulse("opacity", { from: 0.6, to: 0, period: 2200 }, { rest: 0.45 })))
     .child(div().id("steam-b").absolute().left(scene.coffee.x + 17).w(3).h(6).rounded(2).bg("#9bb7c9")
-      .loop("top", { from: scene.coffee.y + 52, to: scene.coffee.y + 38, period: 2900 })
-      .loop("opacity", { from: 0.5, to: 0, period: 2900 }))
+      .map(pulse("top", { from: scene.coffee.y + 52, to: scene.coffee.y + 38, period: 2900 }, { rest: scene.coffee.y + 44 }))
+      .map(pulse("opacity", { from: 0.5, to: 0, period: 2900 }, { rest: 0.3 })))
     .child(image("mods/jazz-office/shelf.svg").absolute().left(scene.shelf.x).top(scene.shelf.y).w(scene.shelf.w).h(scene.shelf.h))
     // The couch is drawn from shapes (same colors as couch.svg) so it can be
     // as wide as the lounge with one cushion under each seat: the svg keeps

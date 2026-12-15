@@ -11,6 +11,7 @@ import { div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { shared } from "herdr";
 import { brandNow } from "../office/brand.js";
+import { pulse } from "../motion.js";
 
 export const SHUTTER = "office.shutter";
 export const shutterClosed = () => shared(SHUTTER) === true;
@@ -50,7 +51,7 @@ function handle(id) {
 
 function lamp(color, on, id) {
   return div().id(id).w(8).h(8).rounded(4).bg(color).flex_shrink_0()
-    .when(on, (el) => el.loop("opacity", { from: 0.25, to: 1, period: 1100 }));
+    .when(on, (el) => el.map(pulse("opacity", { from: 0.25, to: 1, period: 1100 }, { rest: 1 })));
 }
 
 // The sign on its two strings: CLOSED, the office's name, and who is inside.

@@ -76,7 +76,8 @@ accent `#d9700a`), following the system's appearance.
   changes" opens the diff when clicked.
 - Settings › Look options: Terminal (bottom/right), Lounge (compact/hidden),
   Tickets panel, Header (full/compact), Agent strip, Agent card
-  (drawer/floating). The office's own buttons write the same options.
+  (drawer/floating), Animations (full/calm/off; calm by default, see
+  `motion.js`). The office's own buttons write the same options.
 - Keys (this layout only): ⌘⇧N Hire, ⌘⇧S Standup, ⌘⇧C view changes of the
   focused agent, ⌘⇧O collapse floor, ⌘⇧T Tickets, ⌘⇧R terminal side, ⌘⇧I
   agent card.
@@ -88,7 +89,7 @@ accent `#d9700a`), following the system's appearance.
   `office-body` (column or row) → `office-top` (`office-floor`, the floor) |
   `office-work-frame` (`office-work` tab block + `office-work-foot`) →
   `office-rail` (role `rail`; inside `office-top` when the terminal is at
-  the bottom). `options` declares the six look options; `header` and
+  the bottom). `options` declares the look options; `header` and
   `agent_strip` use `set` on node sizes / visibility. `theme` is
   `{ light: "jazz-light", dark: "jazz" }`; nodes use theme colour names.
 - **Mod `jazz-office`**: one mod, one view per `props.role` (header, claude,
@@ -146,6 +147,9 @@ accent `#d9700a`), following the system's appearance.
   invisible; use `overflow_y_scroll()`.
 - The Jira site is per person (`data/jazz-office-jira.json`, `jira.js`);
   with none set, opening a ticket asks for it.
+- Never call `.loop()` or `.frames()` directly: use `.map(pulse(...))` and
+  `.map(ticks(...))` from `motion.js`, so the Animations option governs them.
+  A loop keeps the whole window redrawing at about 30 fps while on screen.
 - Colours: add palette keys in `theme.js` (`JAZZ` and the derived branch),
   never hex in `draw/*.js`. Art stays fixed.
 - Collapse only works with the terminal at the bottom.

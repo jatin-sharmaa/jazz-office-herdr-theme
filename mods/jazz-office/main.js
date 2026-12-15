@@ -43,6 +43,7 @@ import { Helpers } from "./office/helpers.js";
 import { Spaces } from "./office/spaces.js";
 import { Commands } from "./office/commands.js";
 import { mix } from "./office/mix.js";
+import { motion } from "./motion.js";
 
 export default class Office extends View {
   init(initial, cx) {
@@ -452,7 +453,32 @@ export default class Office extends View {
         cx2.notify();
       });
     }
-    cx.notify();
+    // Redraw only when what the floor shows changed, or every 10 s for the
+    // lounge's errands and the durations (Animations: Full redraws every tick).
+    // Everything that reads in the background notifies on its own as well.
+    const sig = this.role === "floor" && motion() !== "full" ? this.floorSignature() : null;
+    if (sig === null || sig !== this.floorSig || this.ticks - (this.floorSigTick || 0) >= 5) {
+      this.floorSig = sig;
+      this.floorSigTick = this.ticks;
+      cx.notify();
+    }
+  }
+
+  // What the floor draws, minus the clock: people (without statusMs, which
+  // grows every tick) and the shared state the floor model reads.
+  floorSignature() {
+    try {
+      const people = this.peopleNow().map(({ statusMs, ...rest }) => rest);
+      return JSON.stringify([
+        people,
+        shared("office.archive"), shared("office.filter"), shared("office.status"),
+        shared("office.repoFold"), shared("office.wingRepos"), shared("office.shutter"),
+        look("office.repos"), look("office.wingFold"), look("office.claude"),
+        spaces(), layoutOptions(), this.ticketsSaved, this.selected, this.drill,
+      ]);
+    } catch {
+      return null;
+    }
   }
 
   publish() {

@@ -9,6 +9,7 @@ import { activityOf, activityProp, deskProps, deskProp } from "../props.js";
 import { castByIndex, castIndex } from "../identity.js";
 import { castBody, stop } from "./ui.js";
 import { wantsHome } from "../office/home.js";
+import { pulse, ticks } from "../motion.js";
 
 // A helper that says its work is finished: a calm green bubble, no waving.
 function homeBubble() {
@@ -64,10 +65,10 @@ function orgLine(person) {
 function wavingArm(person, id) {
   const color = castBody(person.cast);
   return div().id(`arm-${id}`).absolute().left(46).w(16).h(30)
-    .loop("top", { from: 14, to: 4, period: 360 })
+    .map(pulse("top", { from: 14, to: 4, period: 360 }, { urgent: true }))
     .child(div().absolute().left(3).top(6).w(10).h(20).rounded(5).bg(color))
     .child(div().id(`palm-${id}`).absolute().top(0).size(14).rounded(7).bg(color)
-      .loop("left", { from: -3, to: 6, period: 240 }));
+      .map(pulse("left", { from: -3, to: 6, period: 240 }, { urgent: true })));
 }
 
 export function personToken(person, spot, model, view) {
@@ -90,13 +91,13 @@ export function personToken(person, spot, model, view) {
   // monitor, the couch for a neighbour.
   const scale = seated || spot.where === "lounge" ? 0.8 : 1;
   const body = div().id(`bob-${id}`).relative().w(Math.round(72 * scale)).h(Math.round(80 * scale))
-    .loop("top", blocked
+    .map(pulse("top", blocked
       ? { from: 0, to: -10, period: 620 }
       : walking
         ? { from: 0, to: -4, period: 440 }
         : person.status === "working"
         ? { from: 0, to: 2, period: 520 }
-        : { from: 0, to: 3, period: 2800 })
+        : { from: 0, to: 3, period: 2800 }, { urgent: blocked }))
     .when(blocked, (el) => el.child(wavingArm(person, id)))
     .child(image(`mods/jazz-office/${person.cast}-${pose}.svg`).absolute().left(Math.round(2 * scale)).top(0).w(Math.round(68 * scale)).h(Math.round(80 * scale)))
     // Held in front of the body, so drawn after it.
@@ -190,23 +191,23 @@ function monitorText(person, id) {
   if (person.status === "shell") {
     return v_flex().items_start()
       .child(mono(div()).text_color(st.fg).child("$"))
-      .child(mono(div().id(`cur-${id}`)).text_color(st.fg).frames(["▌", " "], 520));
+      .child(mono(div().id(`cur-${id}`)).text_color(st.fg).map(ticks(["▌", " "], 520)));
   }
   if (person.status === "idle" || person.status === "done") {
     const rows = [];
     for (let r = 0; r < STAR_ROWS; r += 1) {
-      rows.push(mono(div().id(`star${r}-${id}`)).text_size(6).text_color("#dfe8ff").frames(starRow(r), STAR_MS));
+      rows.push(mono(div().id(`star${r}-${id}`)).text_size(6).text_color("#dfe8ff").map(ticks(starRow(r), STAR_MS)));
     }
     return v_flex().children(rows);
   }
   if (person.status === "working" && person.command) {
     return v_flex()
       .child(mono(div()).font_weight(700).text_color(C.ink).child(centered(person.command)))
-      .child(mono(div().id(`chug-${id}`)).text_color(st.fg).frames(chugFrames(), FRAME_MS));
+      .child(mono(div().id(`chug-${id}`)).text_color(st.fg).map(ticks(chugFrames(), FRAME_MS)));
   }
   return v_flex()
-    .child(mono(div().id(`scr0-${id}`)).text_color(st.fg).frames(screenRow(person.status, 0), FRAME_MS))
-    .child(mono(div().id(`scr1-${id}`)).text_color(st.fg).frames(screenRow(person.status, 1), FRAME_MS));
+    .child(mono(div().id(`scr0-${id}`)).text_color(st.fg).map(ticks(screenRow(person.status, 0), FRAME_MS)))
+    .child(mono(div().id(`scr1-${id}`)).text_color(st.fg).map(ticks(screenRow(person.status, 1), FRAME_MS)));
 }
 
 // The desk faces you and the person sits behind it on the left, like the TUI's
@@ -244,7 +245,7 @@ function helperBlob(helper, i, view, more = 0) {
     .on_click((_e, cx) => { cx.stop_propagation(); view.openHelper(helper.parent, helper.address, cx); })
     // Busy and idle are placed the same way (a loop) so they line up exactly;
     // idle just breathes slowly instead of bobbing.
-    .loop("top", busy ? { from: top, to: top - 3, period: 480 + i * 70 } : { from: top - 1, to: top - 2, period: 3200 })
+    .map(pulse("top", busy ? { from: top, to: top - 3, period: 480 + i * 70 } : { from: top - 1, to: top - 2, period: 3200 }, { urgent: st === "blocked" }))
     .child(image(`mods/jazz-office/${cast}-${pose}.svg`).w(30).h(34).opacity(busy || st === "blocked" ? 1 : 0.7))
     // A one-liner under each: what it runs, else its name.
     // Both labels stay inside the card's frame (desk-local -14..178).
@@ -328,9 +329,9 @@ export function deskArt(desk, person, view, helpers = [], space = null, where = 
     // Asleep: the Zzz floats over their empty desk, not over them in the lounge.
     .when(person.status === "idle" || person.status === "unsure", (el) => el.child(
       div().id(`zzz-${id}`).absolute().left(14).top(4).text_size(12).font_weight(700).text_color(C.dim)
-        .loop("opacity", { from: 0.3, to: 1, period: 1600 })
-        .loop("top", { from: 18, to: 6, period: 1600 })
-        .frames(["z", "z Z", "z Z z", "z Z z"], 600),
+        .map(pulse("opacity", { from: 0.3, to: 1, period: 1600 }, { rest: 0.8 }))
+        .map(pulse("top", { from: 18, to: 6, period: 1600 }, { rest: 10 }))
+        .map(ticks(["z", "z Z", "z Z z", "z Z z"], 600, { rest: "z Z z" })),
     ))
     .child(div().absolute().left(0).top(40).w(164).h(10).rounded(2).bg(C.desk))
     .child(deskProp(propA, 42, 41, `${id}-a`, typing))
@@ -339,8 +340,8 @@ export function deskArt(desk, person, view, helpers = [], space = null, where = 
     // Only once they have had time to walk over: the desk is drawn at once
     // but the person takes 900ms to get there.
     .when(typing && person.statusMs >= 1000 && !walkingNow(view, person.address), (el) => el
-      .child(div().id(`tapl-${id}`).absolute().left(12).w(9).h(5).rounded(3).bg(color).loop("top", { from: 40, to: 37, period: 260 }))
-      .child(div().id(`tapr-${id}`).absolute().left(31).w(9).h(5).rounded(3).bg(color).loop("top", { from: 37, to: 40, period: 310 })))
+      .child(div().id(`tapl-${id}`).absolute().left(12).w(9).h(5).rounded(3).bg(color).map(pulse("top", { from: 40, to: 37, period: 260 })))
+      .child(div().id(`tapr-${id}`).absolute().left(31).w(9).h(5).rounded(3).bg(color).map(pulse("top", { from: 37, to: 40, period: 310 }))))
     .child(div().absolute().left(6).top(50).w(152).h(22).rounded(2).bg(kind === "shell" ? STEEL : C.deskFront))
     // A Claude desk's warm edge along the top of its front.
     .when(kind === "claude", (el) => el.child(div().absolute().left(6).top(50).w(152).h(2).rounded(1).bg(CLAUDE)))
