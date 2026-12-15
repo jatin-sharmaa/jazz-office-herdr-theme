@@ -9,9 +9,9 @@
 2. Read its output: note every `!` line (a file left alone because theirs
    differs), every `·` line about something missing (`jq`, `sf`, `git-diff`
    mod), and whether the layout was switched.
-3. Then give them the checklist from `AFTER-INSTALL.md`, keeping only the
-   items that apply to what was installed and what the output reported, with
-   the reported problems first. Do the items you can do yourself only when
+3. Then give them the checklist from "After you install" in `GET-STARTED.md`,
+   keeping only the items that apply to what was installed and what the
+   output reported, with the reported problems first. Do the items you can do yourself only when
    they say so (for example `brew install jq`); the Jira site, the office
    name and the look are theirs to pick in Herdr.
 
