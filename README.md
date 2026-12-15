@@ -1,7 +1,7 @@
 # Jazz Office for Herdr
 
 A Herdr layout that shows your coding agents as staff of a jazz-club office.
-New here? Open `GET-STARTED.html` in a browser: the after-install checklist,
+New here? Read `GET-STARTED.md`: the after-install checklist,
 what to configure, and every feature explained. See `RECIPE.md` for what it
 does and `preview.png` for how it looks. To change
 the mod, start with `mods/jazz-office/NOTES.md`.
@@ -44,7 +44,7 @@ Anything it does change is backed up first in
 
 **To update**, pull the new version and run `./install.sh --update`.
 
-**After installing**, go through `AFTER-INSTALL.md`: the few things the
+**After installing**, go through the checklist in `GET-STARTED.md`: the few things the
 installer can't do for you (Jira site, restarting Claude Code sessions,
 files it left alone). If you install by asking Claude, it gives you that
 list, trimmed to what applies.
