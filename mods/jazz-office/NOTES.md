@@ -126,6 +126,16 @@ finished) and `layout.show` at once on opening.
 - **Salesforce org** (`sforg.js`, `office/sforg.js`, `draw/sforg.js`): the
   nearest `sfdx-project.json` above the focused terminal; default from
   `.sf/config.json`; rail timer, 2s.
+- **Prune branches** (`prune.js`, `office/prune.js`, `draw/prune.js`): the
+  rail's Prune button (off when the focused terminal isn't in a git repo;
+  rail timer, 2s), a repo's ⋯ menu and `jazz-office.prune` open the dialog
+  (role `prune`). It runs `git fetch -p` and lists branches whose upstream
+  is `[gone]` (for-each-ref, not `git branch -vv | awk`, which also matches
+  commit subjects); a failed fetch stops it. Never deleted: the current
+  branch, any worktree's, main/master/develop, one tracking a remote the
+  fetch didn't update, one that moved since the preview (checked again
+  before `git branch -D`). The result lists `git branch <name> <sha>` to
+  restore each.
 - **Review toasts** (`watchFinished` in `office/diff.js`): an agent that
   finishes with uncommitted files posts "Review <name>'s changes".
 

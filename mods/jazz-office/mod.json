@@ -75,6 +75,11 @@
   {
    "title": "Salesforce: Open Default Org",
    "command": "jazz-office.orgOpen"
+  },
+  {
+   "title": "Prune branches whose remote branch is gone (focused repo)",
+   "command": "jazz-office.prune",
+   "words": "git branch prune delete gone merged clean fetch"
   }
  ],
  "cloned_from": {

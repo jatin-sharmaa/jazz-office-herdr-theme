@@ -32,6 +32,8 @@ import { cachedCatalog, Hire } from "./office/hire.js";
 import { Home } from "./office/home.js";
 import { SfOrg } from "./office/sforg.js";
 import { drawOrgPicker } from "./draw/sforg.js";
+import { Prune } from "./office/prune.js";
+import { drawPrune } from "./draw/prune.js";
 import { Perms } from "./office/perms.js";
 import { ClaudeFeed } from "./office/claude-feed.js";
 import { Tickets } from "./office/tickets.js";
@@ -113,6 +115,7 @@ export default class Office extends View {
       });
     }
     if (this.role === "sforg") this.initOrgPicker();
+    if (this.role === "prune") this.initPrune(given, cx);
     if (this.role === "hire") {
       // Where the hire sits: a worktree's folder (an alcove's Hire here, or a pick in the dialog).
       this.hireFolder = typeof given.folder === "string" ? given.folder : null;
@@ -190,6 +193,8 @@ export default class Office extends View {
       cx.timer.every(800, () => this.syncTerminalSide());
       // The Salesforce default org of the focused project (the bar's org item).
       cx.timer.every(2000, (cx2) => this.watchSfOrg(cx2));
+      // Whether the focused terminal is in a git repo (the Prune button).
+      cx.timer.every(2000, (cx2) => this.watchPruneRepo(cx2));
       cx.timer.every(200, (cx2) => this.syncShutterTerminal(cx2));
       return;
     }
@@ -533,6 +538,7 @@ export default class Office extends View {
     if (this.role === "standup") return drawStandup(this);
     if (this.role === "spaces") return drawSpaces(this);
     if (this.role === "sforg") return drawOrgPicker(this);
+    if (this.role === "prune") return drawPrune(this);
     if (this.role === "desks") return drawDesks(this);
     if (this.role === "roommenu") return drawRoomMenu(this);
     if (this.role === "diffbar") return drawDiffBar(this);
@@ -558,4 +564,4 @@ export default class Office extends View {
 }
 
 // The Office's methods live in office/*.js, one file per area.
-mix(Office, Commands, Feeds, Tickets, Brand, LayoutOptions, Repos, Diff, Drag, Helpers, ClaudeFeed, Hire, Spaces, AgentActions, Perms, Home, SfOrg);
+mix(Office, Commands, Feeds, Tickets, Brand, LayoutOptions, Repos, Diff, Drag, Helpers, ClaudeFeed, Hire, Spaces, AgentActions, Perms, Home, SfOrg, Prune);

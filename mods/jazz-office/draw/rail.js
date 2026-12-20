@@ -4,6 +4,7 @@ import { h_flex, Input } from "gpui-base";
 import { shared, run } from "herdr";
 import { archivedIds } from "../archive.js";
 import { sfStatus } from "./sforg.js";
+import { pruneButton } from "./prune.js";
 import { shutterClosed } from "./shutter.js";
 import { spaces, agents, panes } from "../source.js";
 import { C, statusOf } from "../theme.js";
@@ -41,6 +42,7 @@ export function drawRail(view) {
       .on_click(() => view.openStandup())
       .child("Standup")))
     .child(shutterButton(view))
+    .child(pruneButton(view))
     .child(div().flex_1())
     .when(!!sfStatus(view), (el) => el.child(sfStatus(view)))
     .child(stop(h_flex().id("desks-switch").px(8).h(24).gap(4).items_center().rounded(6).cursor_pointer()

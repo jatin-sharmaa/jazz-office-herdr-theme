@@ -125,6 +125,13 @@ accent `#d9700a`), following the system's appearance.
   `~/.sf/config.json`; `sf org list --skip-connection-status --json`),
   `office/sforg.js` (rail timer, picker steps), `draw/sforg.js` (bar item,
   dialog role `sforg`).
+- **Prune branches**: the bottom bar's Prune button (dimmed outside a git
+  repo) and a repo's ⋯ menu run `git fetch -p` and list the local branches
+  whose remote branch is gone: name, short SHA, last commit subject, a
+  checkbox each, Delete all / Cancel. A warning says gone isn't merged; the
+  help says --no-track branches never show. The current branch, worktree
+  branches and main/master/develop are listed as kept. Afterwards it lists
+  `git branch <name> <sha>` for each deleted branch.
 - **Claude Code side** (optional): `claude/statusline.sh` as the status line
   feeds the agent strip; `mods/jazz-office/ticket-hook.py` as a
   `UserPromptSubmit` hook feeds Tickets and, as a `PostToolUse` hook on Bash,

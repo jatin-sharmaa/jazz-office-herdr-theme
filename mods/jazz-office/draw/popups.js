@@ -88,6 +88,7 @@ export function drawRoomMenu(view) {
         .child(div().font_family("Geist Mono").text_size(9).text_color(C.dim).child(t.n ? `${t.n} here` : "empty")))))
       .child(sep())
       .child(row("repo-menu-new", "+ New worktree…", C.good, () => view.newWorktree(p.machine, p.root)))
+      .child(row("repo-menu-prune", "Prune gone branches…", C.ink, () => view.openPrune(p.root, p.machine), "asks first"))
       .child(row("repo-menu-fold", p.folded ? "Unfold the room" : "Fold into one strip", C.ink, () => view.toggleRepoFold(p.repo)))
       .child(sep())
       .child(p.people > 0
