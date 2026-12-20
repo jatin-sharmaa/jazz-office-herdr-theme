@@ -133,6 +133,8 @@ accent `#d9700a`), following the system's appearance.
   DONE list of the week's, each with its PR link. Under the key each card
   shows the ticket's title (a name given with Rename first, else the prompt):
   the PR's title, or one set by a tickets-file line { keys, at, title }.
+  On Jira tools the same hook notes which keys are epics (issue type
+  `hierarchyLevel` 1), and the panel leaves those out.
 - **Art**: SVG characters (Ada, Bo, Cass, Dev, Ede, Fen, Gus × sit / type /
   doze / hand / wave), coffee machine, shelf; desks, monitors and couch are
   drawn from shapes.

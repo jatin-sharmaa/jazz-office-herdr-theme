@@ -16,7 +16,11 @@
 // marks the ticket done when it has none, or set by a line { keys, at, title }.
 // A line may also carry `label` ("" clears it). Such lines aren't mentions.
 //
-// Store: { seen: ms of the newest line read, tickets: { KEY: Ticket } }
+// Epics: a line { keys, at, epic: true } (the hook saw a Jira lookup say so)
+// drops those keys and keeps them out from then on: an epic is a container,
+// not a ticket someone works on. One added by hand (pinned) stays.
+//
+// Store: { seen: ms of the newest line read, tickets: { KEY: Ticket }, epics: [KEY] }
 // Ticket: { key, label, title, text, first, last, agents: { address: ms }, pinned,
 //           done, doneBy: "pr" | "hand" | null, pr: link | null, removed }
 // `done` and `removed` are times. A mention after `removed`, or after a done
@@ -53,7 +57,8 @@ export function validStore(v) {
   return v && typeof v === "object" && v.tickets && typeof v.tickets === "object" ? v : null;
 }
 
-function mention(tickets, key, at, address, text) {
+function mention(tickets, key, at, address, text, epics) {
+  if (epics && epics.has(key) && !(tickets[key] && tickets[key].pinned)) return;
   const t = { ...(tickets[key] || { key, label: null, title: null, text: "", first: at, last: 0, agents: {}, pinned: false, done: null, doneBy: null, pr: null, removed: null }) };
   if (t.removed && at > t.removed) t.removed = null;
   if (t.done && at > t.done && t.doneBy !== "pr") { t.done = null; t.doneBy = null; }
@@ -87,6 +92,7 @@ export function ingest(store, fileText) {
   const lines = String(fileText || "").split("\n");
   let seen = store.seen || 0;
   let tickets = null;
+  let epics = new Set(Array.isArray(store.epics) ? store.epics : []);
   for (const line of lines) {
     if (!line.trim()) continue;
     let row;
@@ -95,14 +101,25 @@ export function ingest(store, fileText) {
     if (at <= (store.seen || 0)) continue;
     const address = typeof row.t === "string" ? row.t : null;
     const keys = Array.isArray(row.keys) ? row.keys.filter((k) => typeof k === "string") : ticketKeys(row.text);
+    if (row.epic === true) {
+      tickets ||= { ...store.tickets };
+      epics = new Set(epics);
+      for (const key of keys) {
+        epics.add(key);
+        if (tickets[key] && !tickets[key].pinned) delete tickets[key];
+      }
+      seen = Math.max(seen, at);
+      continue;
+    }
     if (validPr(row.pr)) {
       // A PR was created: its tickets are done, and one without a title
       // takes the PR's.
       tickets ||= { ...store.tickets };
       const title = /^\$/.test(String(row.title || "").trim()) ? null : oneLine(row.title, 200);
       for (const key of keys.length ? keys : latestOf(tickets, address)) {
-        mention(tickets, key, at, address, null);
+        mention(tickets, key, at, address, null, epics);
         const t = tickets[key];
+        if (!t) continue;
         tickets[key] = { ...t, done: at, doneBy: "pr", pr: row.pr, pinned: false, title: t.title || title };
       }
       seen = Math.max(seen, at);
@@ -123,10 +140,10 @@ export function ingest(store, fileText) {
     }
     if (!keys.length) continue;
     tickets ||= { ...store.tickets };
-    for (const key of keys) mention(tickets, key, at, address, row.text);
+    for (const key of keys) mention(tickets, key, at, address, row.text, epics);
     seen = Math.max(seen, at);
   }
-  return tickets ? { seen, tickets } : store;
+  return tickets ? { ...store, seen, tickets, epics: [...epics] } : store;
 }
 
 export function addTickets(store, text, now) {

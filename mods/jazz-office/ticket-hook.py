@@ -11,8 +11,15 @@
 # where keys are the ones the command names (usually in the title), if any,
 # and title is the --title given (the panel shows it as the ticket's title
 # when the ticket has none).
-# The panel counts a ticket as done once its PR is created. Nothing is run:
-# the hook only reads what Claude Code hands it.
+# The panel counts a ticket as done once its PR is created.
+#
+# PostToolUse (Jira tools): when a Jira lookup the agent made returns epics
+# (issue type with hierarchyLevel 1, or a parent that is one), append
+#   {"t": terminal, "keys": [...], "at": ms, "epic": true}
+# and the panel leaves those keys out: an epic is a container, not a ticket
+# someone works on.
+#
+# Nothing is run: the hook only reads what Claude Code hands it.
 #
 # Lines go to ~/.config/herdr-app/data/office-tickets.jsonl. Nothing else is
 # kept, and it never blocks or changes anything: any error exits 0 with no
@@ -96,6 +103,54 @@ def pr_row(data):
     return row
 
 
+def is_epic(issuetype):
+    if not isinstance(issuetype, dict):
+        return False
+    level = issuetype.get("hierarchyLevel")
+    if isinstance(level, int):
+        return level >= 1
+    name = str(issuetype.get("name") or "").strip().lower()
+    return name in ("epic", "에픽") or "epic" in name
+
+
+def epic_keys(value, out, depth=0):
+    # Walk a Jira reply (MCP text blocks hold JSON as text) for issues whose
+    # type is an epic: { key, fields: { issuetype } }, and { key, fields: {
+    # issuetype } } nested as a parent.
+    if depth > 40:
+        return
+    if isinstance(value, str):
+        text = value.strip()
+        if text[:1] in "{[" and "issuetype" in text:
+            try:
+                epic_keys(json.loads(text), out, depth + 1)
+            except ValueError:
+                pass
+        return
+    if isinstance(value, list):
+        for item in value:
+            epic_keys(item, out, depth + 1)
+        return
+    if not isinstance(value, dict):
+        return
+    key = value.get("key")
+    fields = value.get("fields")
+    if isinstance(key, str) and isinstance(fields, dict) and is_epic(fields.get("issuetype")):
+        if key in ticket_keys(key) and key not in out:
+            out.append(key)
+    for item in value.values():
+        epic_keys(item, out, depth + 1)
+
+
+def epic_row(data):
+    name = str(data.get("tool_name") or "")
+    if not name.startswith("mcp__") or not re.search(r"atlassian|jira", name, re.I):
+        return None
+    keys = []
+    epic_keys(data.get("tool_response"), keys)
+    return {"keys": keys, "epic": True} if keys else None
+
+
 def main():
     terminal = os.environ.get("HC_TERMINAL_ID")
     if not terminal:
@@ -103,7 +158,7 @@ def main():
     data = json.load(sys.stdin)
     event = data.get("hook_event_name")
     if event == "PostToolUse":
-        row = pr_row(data)
+        row = pr_row(data) or epic_row(data)
     elif event in (None, "UserPromptSubmit"):
         row = prompt_row(data)
     else:

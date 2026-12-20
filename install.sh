@@ -242,13 +242,20 @@ path, hook = sys.argv[1], sys.argv[2]
 s = json.load(open(path)) if os.path.exists(path) else {}
 hooks = s.setdefault("hooks", {})
 # UserPromptSubmit: keys you name to an agent. PostToolUse on Bash: the PR it
-# creates, which marks the ticket done.
+# creates, which marks the ticket done; on Jira tools: which keys are epics,
+# which the panel leaves out.
+TOOLS = "Bash|mcp__.*([Aa]tlassian|[Jj]ira).*"
 added = []
-for event, extra in (("UserPromptSubmit", {}), ("PostToolUse", {"matcher": "Bash"})):
+for event, extra in (("UserPromptSubmit", {}), ("PostToolUse", {"matcher": TOOLS})):
     groups = hooks.setdefault(event, [])
-    if not any("ticket-hook.py" in (h.get("command") or "") for g in groups for h in g.get("hooks", [])):
+    mine = [g for g in groups if any("ticket-hook.py" in (h.get("command") or "") for h in g.get("hooks", []))]
+    if not mine:
         groups.append({**extra, "hooks": [{"type": "command", "command": hook, "timeout": 5}]})
         added.append(event)
+    elif event == "PostToolUse" and all(g.get("matcher") == "Bash" for g in mine):
+        for g in mine:
+            g["matcher"] = TOOLS
+        added.append(event + " on Jira tools")
 if not added:
     print("  · ticket hook (already set)")
 else:
