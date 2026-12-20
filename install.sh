@@ -286,5 +286,5 @@ else
   say "Done. In Herdr, ⌘⇧L cycles layouts to Jazz Office."
 fi
 [ "$SKIPPED" = 1 ] && say "Some files were left alone because yours differ; see the ! lines above."
-say "Next: the checklist in $HERE/AFTER-INSTALL.md (Jira site, restart Claude Code sessions, ...)."
+say "Next: the checklist in $HERE/GET-STARTED.md (Jira site, restart Claude Code sessions, ...)."
 exit 0

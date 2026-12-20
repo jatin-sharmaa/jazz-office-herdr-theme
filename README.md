@@ -45,6 +45,7 @@ Anything it does change is backed up first in
 **To update**, pull the new version and run `./install.sh --update`.
 
 **After installing**, go through `AFTER-INSTALL.md`: the few things the
+**After installing**, go through the checklist in `GET-STARTED.md`: the few things the
 installer can't do for you (Jira site, restarting Claude Code sessions,
 files it left alone). If you install by asking Claude, it gives you that
 list, trimmed to what applies.
