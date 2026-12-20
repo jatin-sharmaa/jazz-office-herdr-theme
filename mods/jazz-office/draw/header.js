@@ -1,6 +1,6 @@
 // The office-header block: name and tagline, counters, wing badges.
 import { div } from "gpui-kit";
-import { h_flex, v_flex, Input } from "gpui-base";
+import { h_flex, v_flex } from "gpui-base";
 import { setShared, shared, window as osWindow, layoutOptions } from "herdr";
 import { archivedIds } from "../archive.js";
 import { agents, spaces, panes, look } from "../source.js";
@@ -90,11 +90,10 @@ export function drawHeader(view) {
   const active = items.find((it) => it.active);
   if (active && !shown.includes(active)) shown = [...shown.slice(0, HEADER_WINGS - 1), active];
   const more = items.length - shown.length;
-  const filtering = typeof shared("office.filter") === "string" && shared("office.filter") !== "";
   const ct = look("office.costToday");
   const costToday = ct && Number.isFinite(ct.total) ? ct : null;
   // Layout option `header`: "compact" is one 48px line (no tagline, pill
-  // counters, no filter box: the rail has one).
+  // counters). The filter box is on the rail.
   const compact = layoutOptions().header === "compact";
   const ruleH = compact ? 22 : 36;
   return h_flex().id("office-header").size_full().items_center().when(!compact, (el) => el.pt(15).pb(10)).pl(16).pr(16).gap(compact ? 10 : 14).text_color(C.ink)
@@ -126,10 +125,8 @@ export function drawHeader(view) {
         .border(1).border_color(C.good).hover((s) => s.bg(C.goodHover))
         .on_click(() => view.newSpace("New wing"))
         .child(div().text_size(16).font_weight(600).text_color(C.good).child("+")))))
-    .when(!!view.filterInput && !compact, (el) => el.child(Input.new(view.filterInput).id("header-filter").w(220).h(28).px(10).rounded(14).flex_shrink_0()
-      .border(1).border_color(filtering ? C.accent : C.loungeEdge).bg(C.card2).text_size(12).text_color(C.ink)))
     .when(!!costToday, (el) => el.child(v_flex().id("cost-today").items_end().flex_shrink_0()
-      .tooltip(`${costToday.sessions} Claude session${costToday.sessions === 1 ? "" : "s"} active today (a session started earlier counts in full)`)
+      .tooltip(`Claude spend since midnight across ${costToday.sessions} session${costToday.sessions === 1 ? "" : "s"} (API list prices, as Claude Code reports them)`)
       .child(div().font_family("Geist Mono").text_size(16).font_weight(700).line_height(1).text_color(C.bubbleInk).child(`$${costToday.total.toFixed(2)}`))
       .child(div().text_size(9).font_weight(600).text_color(C.soft).child("TODAY"))))
     .child(rule(ruleH))

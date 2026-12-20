@@ -1,5 +1,6 @@
 {
   "id": "office-root",
+  "terminal_menu": "jazz-menu",
   "cloned_from": {
     "name": "office",
     "version": "0.1.21"

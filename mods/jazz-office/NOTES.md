@@ -136,6 +136,12 @@ finished) and `layout.show` at once on opening.
   fetch didn't update, one that moved since the preview (checked again
   before `git branch -D`). The result lists `git branch <name> <sha>` to
   restore each.
+- **Terminal menu**: the layout's `terminal_menu` is `mods/jazz-menu`, a copy
+  of Herdr's shipped `menu` with Copy (when there is a selection) and Paste.
+  When Herdr updates its `menu`, compare and carry the changes over.
+- **Today's cost** (`readCostToday` in `office/feeds.js`): each status file's
+  `cost` is a session total, so the header shows it minus a per-terminal
+  baseline (local storage `office.cost.v1`), not the raw totals.
 - **Review toasts** (`watchFinished` in `office/diff.js`): an agent that
   finishes with uncommitted files posts "Review <name>'s changes".
 

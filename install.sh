@@ -102,7 +102,7 @@ say "Installing into $HERDR_HOME"
 place "$HERE/layouts/jazz-office.json" "$HERDR_HOME/layouts/jazz-office.json" "layout" "layouts/jazz-office.json"
 place "$HERE/themes/jazz.json" "$HERDR_HOME/themes/jazz.json" "theme: Jazz" "themes/jazz.json"
 place "$HERE/themes/jazz-light.json" "$HERDR_HOME/themes/jazz-light.json" "theme: Jazz Light" "themes/jazz-light.json"
-for mod in jazz-office jazz-worktree office-peek; do
+for mod in jazz-office jazz-worktree office-peek jazz-menu; do
   place "$HERE/mods/$mod" "$HERDR_HOME/mods/$mod" "mod: $mod" "mods/$mod"
 done
 
@@ -268,7 +268,7 @@ else skip "ticket hook"; fi
 say ""
 say "Checking the mods"
 FAILED=0
-for mod in jazz-office jazz-worktree office-peek; do
+for mod in jazz-office jazz-worktree office-peek jazz-menu; do
   if "$HERDR" check "$HERDR_HOME/mods/$mod" >/dev/null 2>&1; then ok "$mod"; else warn "$mod failed its check: run $HERDR check $HERDR_HOME/mods/$mod"; FAILED=1; fi
 done
 [ -d "$BACKUP" ] && { say ""; say "Backups of anything changed: $BACKUP"; }

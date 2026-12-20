@@ -11,7 +11,8 @@ import { readAsk } from "../ask.js";
 import { PS_ARGS, parseProcessTable, paneProcesses } from "../ps.js";
 import { runningCommand } from "../process.js";
 import { stillSameMenu } from "../send.js";
-import { writeJson, ARCHIVE_STORE } from "./store.js";
+import { readJson, writeJson, ARCHIVE_STORE, COST_STORE } from "./store.js";
+import { dayKey } from "../punch.js";
 
 export class Feeds {
   async refreshSlow() {
@@ -168,28 +169,51 @@ export class Feeds {
 
   // Floor copy, every tick: name the hires that have shown up since; give up
   // on one after 30 seconds (the tab failed to start or was closed).
-  // What every Claude session that was active today has cost so far, from the
-  // status-line feed (claude-status/<terminal>.json, one per session). A
-  // session that began yesterday counts in full. Shared as office.costToday.
+  // What Claude has spent today, from the status-line feed
+  // (claude-status/<terminal>.json). Each file's `cost` is its session's
+  // running total since the session began, so today's share is that total
+  // minus a baseline: the cost last seen before midnight (kept in
+  // COST_STORE), 0 for a session that began today, and for one first seen
+  // today that began earlier, its total scaled by the part of its run that
+  // fell after midnight (an estimate). A cost that drops means a new session
+  // in that terminal: baseline 0. Shared as office.costToday.
   readCostToday() {
     if (this.readingCost || demoOn() || checking()) return;
     this.readingCost = true;
     const dir = `${appHome()}/claude-status`;
-    exec("/bin/sh", ["-c", 'for f in "$1"/*.json; do [ -f "$f" ] && { cat "$f"; echo; }; done', "sh", dir], { timeout: 4000 })
+    exec("/bin/sh", ["-c", 'for f in "$1"/*.json; do [ -f "$f" ] && { printf "%s\\t" "${f##*/}"; cat "$f"; echo; }; done', "sh", dir], { timeout: 4000 })
       .then((res) => {
         const start = new Date();
         start.setHours(0, 0, 0, 0);
         const since = start.getTime() / 1000;
+        const day = dayKey();
+        const book = readJson(COST_STORE) || {};
+        // A new day: yesterday's last-seen totals become today's baselines.
+        const base = book.day === day ? { ...(book.base || {}) } : { ...(book.last || {}) };
+        const last = book.day === day ? { ...(book.last || {}) } : {};
         let total = 0;
         let sessions = 0;
         for (const line of String(res?.stdout || "").split("\n")) {
-          if (!line.trim()) continue;
+          const tab = line.indexOf("\t");
+          if (tab < 0) continue;
+          const id = line.slice(0, tab);
           let d = null;
-          try { d = JSON.parse(line); } catch { continue; }
-          if (!d || !(Number(d.updated) >= since)) continue;
-          total += Number(d.cost) || 0;
-          sessions += 1;
+          try { d = JSON.parse(line.slice(tab + 1)); } catch { continue; }
+          if (!d) continue;
+          const cost = Number(d.cost) || 0;
+          const updated = Number(d.updated) || 0;
+          if (updated < since) { last[id] = cost; continue; }
+          if (!(id in base) || cost < (last[id] ?? base[id])) {
+            const began = updated - (Number(d.duration_ms) || 0) / 1000;
+            base[id] = began >= since || cost < (last[id] ?? 0) || updated <= began ? 0
+              : cost * (1 - (updated - since) / (updated - began));
+          }
+          last[id] = cost;
+          const spent = Math.max(0, cost - base[id]);
+          if (spent > 0) sessions += 1;
+          total += spent;
         }
+        writeJson(COST_STORE, { day, base, last });
         setShared("office.costToday", { total, sessions, at: Date.now() });
       })
       .catch(() => {})

@@ -54,7 +54,7 @@ list, trimmed to what applies.
 1. Copy `layouts/jazz-office.json` to `~/.config/herdr-app/layouts/`.
 2. Copy `themes/jazz.json` and `themes/jazz-light.json` to
    `~/.config/herdr-app/themes/`.
-3. Copy `mods/jazz-office`, `mods/jazz-worktree` and `mods/office-peek` to
+3. Copy `mods/jazz-office`, `mods/jazz-worktree`, `mods/office-peek` and `mods/jazz-menu` to
    `~/.config/herdr-app/mods/`. If a folder with that name exists, stop and
    rename first: don't overwrite someone's mod.
 4. Merge `keys.json` into `~/.config/herdr-app/keys.json` (add the
