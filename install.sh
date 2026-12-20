@@ -202,6 +202,29 @@ else:
     print("  ✓ status line")
 PY
   fi
+  # Projects that set their own statusLine would leave the strip empty: this
+  # SessionStart hook points them back at ours, in the git-ignored local file.
+  chmod +x "$HERE/claude/keep-statusline.sh"
+  place "$HERE/claude/keep-statusline.sh" "$CLAUDE_HOME/hooks/keep-statusline.sh" "agent strip hook (projects with their own status line)" claude/hooks/keep-statusline.sh
+  python3 - "$SETTINGS" "$CLAUDE_HOME/hooks/keep-statusline.sh" "$BACKUP/claude/settings.before-keep.json" <<'PY'
+import json, os, shutil, sys
+def save(path, data, keep):
+    if os.path.exists(path):
+        os.makedirs(os.path.dirname(keep), exist_ok=True)
+        shutil.copy2(path, keep)
+    with open(path, "w") as f:
+        json.dump(data, f, indent=2)
+        f.write("\n")
+path, hook = sys.argv[1], sys.argv[2]
+s = json.load(open(path)) if os.path.exists(path) else {}
+groups = s.setdefault("hooks", {}).setdefault("SessionStart", [])
+if any("keep-statusline.sh" in (h.get("command") or "") for g in groups for h in g.get("hooks", [])):
+    print("  · agent strip hook (already set)")
+else:
+    groups.append({"hooks": [{"type": "command", "command": hook, "timeout": 5}]})
+    save(path, s, sys.argv[3])
+    print("  ✓ agent strip hook set")
+PY
 else skip "agent strip"; fi
 
 if ask "Claude Code: fill the Tickets panel with the Jira keys your agents work on (adds a hook)?"; then
