@@ -7,15 +7,16 @@
 #
 # PostToolUse (Bash): when the agent's command was `gh pr create` and its
 # output holds the pull request's link, append
-#   {"t": terminal, "keys": [...], "at": ms, "pr": link}
-# where keys are the ones the command names (usually in the title), if any.
+#   {"t": terminal, "keys": [...], "at": ms, "pr": link, "title": its title}
+# where keys are the ones the command names (usually in the title), if any,
+# and title is the --title given (the panel takes a ticket's keyword from it).
 # The panel counts a ticket as done once its PR is created. Nothing is run:
 # the hook only reads what Claude Code hands it.
 #
 # Lines go to ~/.config/herdr-app/data/office-tickets.jsonl. Nothing else is
 # kept, and it never blocks or changes anything: any error exits 0 with no
 # output.
-import fcntl, json, os, re, sys, time
+import fcntl, json, os, re, shlex, sys, time
 
 KEY_RE = re.compile(r"\b([A-Z][A-Z0-9]{1,9})-(\d{1,7})\b")
 NOT_TICKETS = {
@@ -51,6 +52,29 @@ def prompt_row(data):
     return {"keys": keys, "text": " ".join(prompt.split())[:160]}
 
 
+def pr_title(command):
+    # The --title / -t value as the shell would read it; none for a variable.
+    words = None
+    for text in (command, command.split("\n", 1)[0]):
+        try:
+            words = shlex.split(text, posix=True)
+            break
+        except ValueError:
+            continue
+    if words is None:
+        return None
+    for i, w in enumerate(words):
+        value = None
+        if w in ("--title", "-t") and i + 1 < len(words):
+            value = words[i + 1]
+        elif w.startswith("--title="):
+            value = w[len("--title="):]
+        if value is not None:
+            value = " ".join(value.split())[:200]
+            return value if value and not value.startswith("$") else None
+    return None
+
+
 def pr_row(data):
     if data.get("tool_name") != "Bash":
         return None
@@ -61,7 +85,11 @@ def pr_row(data):
     m = PR_URL_RE.search(json.dumps(data.get("tool_response"), ensure_ascii=False).replace("\\/", "/"))
     if not m:
         return None
-    return {"keys": ticket_keys(command), "pr": m.group(0)}
+    row = {"keys": ticket_keys(command), "pr": m.group(0)}
+    title = pr_title(command)
+    if title:
+        row["title"] = title
+    return row
 
 
 def main():

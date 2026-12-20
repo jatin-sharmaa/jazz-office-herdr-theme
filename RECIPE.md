@@ -130,7 +130,9 @@ accent `#d9700a`), following the system's appearance.
   `UserPromptSubmit` hook feeds Tickets and, as a `PostToolUse` hook on Bash,
   sees `gh pr create` and marks the ticket done (keys in the command, else
   the agent's latest ticket). The panel lists open tickets, then a folded
-  DONE list of the week's, each with its PR link.
+  DONE list of the week's, each with its PR link. Each card reads
+  "KEY - keyword": the keyword is set from the ticket's menu (Keyword…), or
+  else taken once from the PR's title.
 - **Art**: SVG characters (Ada, Bo, Cass, Dev, Ede, Fen, Gus × sit / type /
   doze / hand / wave), coffee machine, shelf; desks, monitors and couch are
   drawn from shapes.

@@ -28,6 +28,8 @@ function ticketCard(t, view, now) {
         .cursor_pointer().hover((x) => x.text_color(C.bright)).tooltip("Open in Jira")
         .on_click((_e, cx) => { cx.stop_propagation(); view.openJira(t.key); })
         .child(t.key)))
+      .when(!!t.label, (el) => el.child(div().min_w(0).flex_shrink(1).overflow_hidden().whitespace_nowrap().text_ellipsis().text_size(11).font_weight(600)
+        .text_color(C.ink).child(`- ${t.label}`)))
       .when(!!t.pinned, (el) => el.child(div().text_size(9).text_color(C.dim).child("PINNED")))
       .when(!!t.done && !!t.pr, (el) => el.child(stop(div().id(`ticket-pr-${id}`).h(16).px(5).flex().items_center().rounded(8).bg(C.card2)
         .text_size(9).font_weight(700).text_color(C.good).cursor_pointer().hover((x) => x.text_color(C.bright))
@@ -38,8 +40,8 @@ function ticketCard(t, view, now) {
       .child(div().flex_1())
       .child(div().text_size(9).text_color(C.dim).flex_shrink_0().child(ago(t.done || t.last, now)))
       .child(menuDot(`ticket-menu-${id}`, () => view.openTicketMenu(t.key), "Ticket actions")))
-    .child(div().text_size(10).line_height(1.35).text_color(t.label ? C.ink : C.soft).max_h(28).overflow_hidden()
-      .child(t.label || t.text || "Added by hand"))
+    .child(div().text_size(10).line_height(1.35).text_color(C.soft).max_h(28).overflow_hidden()
+      .child(t.text || "Added by hand"))
     .when(people.length > 0, (el) => el.child(h_flex().flex_wrap().gap(4)
       .children(people.slice(0, 4).map((p) => {
         const ps = statusOf(TICKET_TINT[p.status] || "unsure");

@@ -201,16 +201,18 @@ export function drawTicketMenu(view) {
   const people = (agents() || []).filter((a) => t.agents && t.agents[a.address]);
   return box
     .child(v_flex().px(10).pt(4).pb(4).gap(2)
-      .child(div().font_family("Geist Mono").text_size(12).font_weight(700).text_color(C.bubbleInk).child(t.key))
+      .child(h_flex().gap(6).items_center()
+        .child(div().font_family("Geist Mono").text_size(12).font_weight(700).text_color(C.bubbleInk).flex_shrink_0().child(t.key))
+        .when(!!t.label, (el) => el.child(div().text_size(12).font_weight(600).text_color(C.ink).child(`- ${t.label}`))))
       .when(!!t.text, (el) => el.child(div().text_size(10).text_color(C.dim).max_h(40).overflow_hidden().child(`“${t.text}”`))))
     .when(view.ticketRenaming, (el) => el.child(v_flex().px(6).py(4).gap(6)
       .child(Input.new(view.ticketInput).h(28).px(8).rounded(6).border(1).border_color(C.line).bg(C.bg).text_size(12).text_color(C.ink))
       .child(h_flex().gap(6)
-        .child(wideKey("ticket-rename-ok", "Save name", C.good, () => view.renameTicket(t.key, view.ticketInput.value())))
-        .child(wideKey("ticket-rename-clear", "Clear name", C.soft, () => view.renameTicket(t.key, ""))))))
+        .child(wideKey("ticket-rename-ok", "Save keyword", C.good, () => view.renameTicket(t.key, view.ticketInput.value())))
+        .child(wideKey("ticket-rename-clear", "Clear keyword", C.soft, () => view.renameTicket(t.key, ""))))))
     .when(!view.ticketRenaming, (el) => el
       .child(row("ticket-jira", "Open in Jira", C.ink, () => view.openJira(t.key)))
-      .child(row("ticket-rename", "Rename…", C.ink, (cx) => { view.ticketRenaming = true; view.ticketInput.focus(); cx.notify(); }, t.label ? truncate(t.label, 16) : null))
+      .child(row("ticket-rename", "Keyword…", C.ink, (cx) => { view.ticketRenaming = true; view.ticketInput.focus(); cx.notify(); }, t.label ? truncate(t.label, 16) : null))
       .child(row("ticket-pin", t.pinned ? "Unpin" : "Pin", C.ink, () => view.setTicket(t.key, { pinned: !t.pinned }), t.pinned ? null : "keep it without an agent"))
       .when(people.length > 0, (e2) => e2.child(sep()).children(people.map((a) => row(`ticket-agent-${safeId(a.address)}`,
         `Go to ${truncate(a.pane_name || a.title || a.address, 18)}`, C.ink, (cx) => { view.closePicker(); view.focusAgent(a.address, cx); }, a.status || null))))

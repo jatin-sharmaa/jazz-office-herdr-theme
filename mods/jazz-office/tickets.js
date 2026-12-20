@@ -11,6 +11,10 @@
 // Done means a PR was created: a PR line marks the keys it names done, or,
 // naming none, the ticket that agent was given most recently.
 //
+// Keyword: `label`, shown after the key ("KPI-543 - SharePoint"). Set by
+// Rename, or else taken once from the PR's title (keywordOf). A line
+// { keys, at, label } sets it on tickets that have none; it is not a mention.
+//
 // Store: { seen: ms of the newest line read, tickets: { KEY: Ticket } }
 // Ticket: { key, label, text, first, last, agents: { address: ms }, pinned,
 //           done, doneBy: "pr" | "hand" | null, pr: link | null, removed }
@@ -74,6 +78,32 @@ function latestOf(tickets, address) {
 }
 
 const validPr = (v) => typeof v === "string" && /^https?:\/\/\S+\/pull\/\d+$/.test(v);
+const KEY_ONLY = /^[A-Z][A-Z0-9]{1,9}-\d{1,7}$/;
+
+// A short keyword from a PR title: "Jatin[KPI-561] - feat(access-management):
+// add admin API" -> "Access management". The conventional-commit scope when
+// it isn't a key, else the subject, cut at a word near 28 characters.
+export function keywordOf(title) {
+  let s = String(title || "").replace(/\s+/g, " ").trim();
+  if (!s || /^\$/.test(s)) return null; // a shell variable, not a title
+  s = s.replace(/^[^[\]]{0,20}\[[A-Z][A-Z0-9]{1,9}-\d{1,7}\]\s*[-:–]?\s*/, "");
+  s = s.replace(/^[A-Z][A-Z0-9]{1,9}-\d{1,7}\s*[-:–]\s*/, "");
+  const cc = /^[a-z]+(?:\(([^)]*)\))?!?:\s*(.*)$/.exec(s);
+  if (cc) {
+    const scope = cc[1] && !KEY_ONLY.test(cc[1].trim()) ? cc[1].replace(/[-_/]+/g, " ").trim() : "";
+    s = scope || cc[2];
+  }
+  s = s.replace(/^\[[^\]]*\]\s*/, "").trim();
+  if (s.length > 28) {
+    s = s.slice(0, 28);
+    const cut = s.lastIndexOf(" ");
+    if (cut > 12) s = s.slice(0, cut);
+    s = `${s.replace(/[\s,.;:-]+$/, "")}…`;
+  }
+  return s ? s[0].toUpperCase() + s.slice(1) : null;
+}
+
+const cleanLabel = (v) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, 40) : "") || null;
 
 // The hook file's lines newer than store.seen, folded in. Returns a new store,
 // or the same one when nothing changed.
@@ -90,12 +120,23 @@ export function ingest(store, fileText) {
     const address = typeof row.t === "string" ? row.t : null;
     const keys = Array.isArray(row.keys) ? row.keys.filter((k) => typeof k === "string") : ticketKeys(row.text);
     if (validPr(row.pr)) {
-      // A PR was created: its tickets are done.
+      // A PR was created: its tickets are done, and one without a keyword
+      // takes it from the PR's title.
       tickets ||= { ...store.tickets };
+      const word = keywordOf(row.title);
       for (const key of keys.length ? keys : latestOf(tickets, address)) {
         mention(tickets, key, at, address, null);
-        tickets[key] = { ...tickets[key], done: at, doneBy: "pr", pr: row.pr, pinned: false };
+        const t = tickets[key];
+        tickets[key] = { ...t, done: at, doneBy: "pr", pr: row.pr, pinned: false, label: t.label || word || null };
       }
+      seen = Math.max(seen, at);
+      continue;
+    }
+    const label = cleanLabel(row.label);
+    if (label && !row.text) {
+      // Only a keyword: for tickets that have none. Not a mention.
+      tickets ||= { ...store.tickets };
+      for (const key of keys) if (tickets[key] && !tickets[key].label) tickets[key] = { ...tickets[key], label };
       seen = Math.max(seen, at);
       continue;
     }
