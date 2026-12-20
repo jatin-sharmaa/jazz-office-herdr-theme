@@ -25,7 +25,10 @@ NOT_TICKETS = {
     "PR", "TODO", "FIXME", "OPUS", "SONNET", "HAIKU", "CLAUDE", "V", "P", "Q", "H",
 }
 KEEP = 400
-PR_CREATE_RE = re.compile(r"\bgh\s+pr\s+create\b")
+# `gh pr create` run as a command: at the start of the command or a line, or
+# after ; & | ( { && || then do, maybe after VAR=value. Not when it is only
+# text inside the command (an echo, a quoted string, a test).
+PR_CREATE_RE = re.compile(r"(?:^|[;&|({]|\bthen\b|\bdo\b)\s*(?:[A-Za-z_][A-Za-z0-9_]*=\S*\s+)*gh\s+pr\s+create\b", re.M)
 PR_URL_RE = re.compile(r"https?://[^\s\"'<>\\]+/pull/\d+")
 
 
