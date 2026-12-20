@@ -10,7 +10,8 @@ import { stop, menuDot, pillKey } from "./ui.js";
 
 // The Tickets panel: a lounge-like column on the right. Each card is a Jira
 // key the person named to an agent (tickets.js), with who has it and how they
-// are doing. Active first (an agent still has it), then pinned, then parked.
+// are doing. Active first (an agent still has it), then pinned, then parked;
+// last, folded, the ones done this week (a PR was created, or marked by hand).
 const TICKET_TINT = { blocked: "blocked", working: "working", done: "done", idle: "idle", shell: "idle", unsure: "unsure" };
 
 function ticketCard(t, view, now) {
@@ -28,8 +29,14 @@ function ticketCard(t, view, now) {
         .on_click((_e, cx) => { cx.stop_propagation(); view.openJira(t.key); })
         .child(t.key)))
       .when(!!t.pinned, (el) => el.child(div().text_size(9).text_color(C.dim).child("PINNED")))
+      .when(!!t.done && !!t.pr, (el) => el.child(stop(div().id(`ticket-pr-${id}`).h(16).px(5).flex().items_center().rounded(8).bg(C.card2)
+        .text_size(9).font_weight(700).text_color(C.good).cursor_pointer().hover((x) => x.text_color(C.bright))
+        .tooltip(t.pr)
+        .on_click((_e, cx) => { cx.stop_propagation(); view.openPr(t.pr); })
+        .child(`PR${t.pr.split("/pull/")[1] ? ` #${t.pr.split("/pull/")[1]}` : ""}`))))
+      .when(!!t.done && !t.pr, (el) => el.child(div().text_size(9).text_color(C.dim).child("DONE")))
       .child(div().flex_1())
-      .child(div().text_size(9).text_color(C.dim).flex_shrink_0().child(ago(t.last, now)))
+      .child(div().text_size(9).text_color(C.dim).flex_shrink_0().child(ago(t.done || t.last, now)))
       .child(menuDot(`ticket-menu-${id}`, () => view.openTicketMenu(t.key), "Ticket actions")))
     .child(div().text_size(10).line_height(1.35).text_color(t.label ? C.ink : C.soft).max_h(28).overflow_hidden()
       .child(t.label || t.text || "Added by hand"))
@@ -51,10 +58,12 @@ export function drawTicketsPanel(world, scene, model, view) {
   const tv = model.tickets;
   const now = Date.now();
   const parkedOpen = shared("office.ticketsParked") === true;
+  const doneOpen = shared("office.ticketsDone") === true;
+  const doneList = tv.done || [];
   const head = (text, n) => h_flex().w_full().pt(6).pb(2).gap(6).items_center()
     .child(div().text_size(9).font_weight(700).text_color(C.dim).child(text))
     .child(div().text_size(9).text_color(C.faint).child(String(n)));
-  const empty = !tv.active.length && !tv.pinned.length && !tv.parked.length;
+  const empty = !tv.active.length && !tv.pinned.length && !tv.parked.length && !doneList.length;
   const list = v_flex().id("tickets-list").flex_1().min_h(0).w_full().gap(6).overflow_y_scroll()
     .when(empty, (el) => el.child(v_flex().pt(18).px(6).gap(6)
       .child(div().text_size(11).text_color(C.soft).child("No tickets yet."))
@@ -70,7 +79,14 @@ export function drawTicketsPanel(world, scene, model, view) {
         .child(div().flex_1())
         .child(div().text_size(9).text_color(C.faint).child("no agent on it"))))
       .when(parkedOpen, (e2) => e2.children(tv.parked.map((t) => ticketCard(t, view, now)))))
-    .when(tv.doneToday > 0, (el) => el.child(div().pt(6).text_size(9).text_color(C.faint).child(`${tv.doneToday} done today`)));
+    .when(doneList.length > 0, (el) => el
+      .child(stop(h_flex().id("tickets-done").w_full().pt(6).pb(2).gap(6).items_center().cursor_pointer()
+        .on_click((_e, cx) => { cx.stop_propagation(); view.toggleDoneList(); })
+        .child(div().text_size(9).font_weight(700).text_color(C.dim).child(`${doneOpen ? "▾" : "▸"} DONE`))
+        .child(div().text_size(9).text_color(C.faint).child(String(doneList.length)))
+        .child(div().flex_1())
+        .when(tv.doneToday > 0, (e2) => e2.child(div().text_size(9).text_color(C.faint).child(`${tv.doneToday} today`)))))
+      .when(doneOpen, (e2) => e2.children(doneList.map((t) => ticketCard(t, view, now)))));
   // Under the lounge, down to the floor's bottom edge.
   world.child(v_flex().id("tickets-panel").absolute().left(pane.x).top(pane.y).w(pane.w).bottom(12)
     .rounded(16).bg(C.lounge).border(1).border_color(C.loungeEdge).px(10).pt(8).pb(10).gap(4)

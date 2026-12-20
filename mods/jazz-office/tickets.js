@@ -1,14 +1,22 @@
 // The Tickets panel: Jira keys the person has mentioned to an agent.
 //
-// No Jira access. A Claude Code hook (ticket-hook.py, UserPromptSubmit) sees
-// each prompt typed to an agent running in Herdr and, when it names a key
-// like PROJ-123, appends { t: terminal, keys, at, text } to TICKET_FILE. The
-// floor folds those lines into one store, kept in shared "office.tickets"
-// (so the ⋯ popup can change it) and in local storage.
+// No Jira access. A Claude Code hook (ticket-hook.py) appends lines to
+// TICKET_FILE: on UserPromptSubmit, when a prompt typed to an agent running
+// in Herdr names a key like PROJ-123, { t: terminal, keys, at, text }; on
+// PostToolUse, when that agent creates a pull request (`gh pr create`),
+// { t, keys, at, pr: link }. The floor folds those lines into one store,
+// kept in shared "office.tickets" (so the ⋯ popup can change it) and in
+// local storage.
+//
+// Done means a PR was created: a PR line marks the keys it names done, or,
+// naming none, the ticket that agent was given most recently.
 //
 // Store: { seen: ms of the newest line read, tickets: { KEY: Ticket } }
-// Ticket: { key, label, text, first, last, agents: { address: ms }, pinned, done, removed }
-// `done` and `removed` are times; a mention after them brings the ticket back.
+// Ticket: { key, label, text, first, last, agents: { address: ms }, pinned,
+//           done, doneBy: "pr" | "hand" | null, pr: link | null, removed }
+// `done` and `removed` are times. A mention after `removed`, or after a done
+// marked by hand, brings the ticket back; one done by a PR stays done (review
+// fixes still mention it) until reopened from its menu.
 
 export const TICKET_STORE = "office.tickets.v1";
 const PARKED_DAYS = 7;
@@ -41,9 +49,9 @@ export function validStore(v) {
 }
 
 function mention(tickets, key, at, address, text) {
-  const t = tickets[key] || { key, label: null, text: "", first: at, last: 0, agents: {}, pinned: false, done: null, removed: null };
+  const t = { ...(tickets[key] || { key, label: null, text: "", first: at, last: 0, agents: {}, pinned: false, done: null, doneBy: null, pr: null, removed: null }) };
   if (t.removed && at > t.removed) t.removed = null;
-  if (t.done && at > t.done) t.done = null;
+  if (t.done && at > t.done && t.doneBy !== "pr") { t.done = null; t.doneBy = null; }
   if (address) t.agents = { ...t.agents, [address]: Math.max(at, t.agents[address] || 0) };
   if (at >= t.last) {
     t.last = at;
@@ -52,6 +60,20 @@ function mention(tickets, key, at, address, text) {
   t.first = Math.min(t.first || at, at);
   tickets[key] = t;
 }
+
+// The open ticket an agent was given most recently, as a one-key list (or none).
+function latestOf(tickets, address) {
+  if (!address) return [];
+  let best = null;
+  for (const t of Object.values(tickets)) {
+    const at = t.agents && t.agents[address];
+    if (!at || t.removed || t.done) continue;
+    if (!best || at > best.at) best = { key: t.key, at };
+  }
+  return best ? [best.key] : [];
+}
+
+const validPr = (v) => typeof v === "string" && /^https?:\/\/\S+\/pull\/\d+$/.test(v);
 
 // The hook file's lines newer than store.seen, folded in. Returns a new store,
 // or the same one when nothing changed.
@@ -65,10 +87,21 @@ export function ingest(store, fileText) {
     try { row = JSON.parse(line); } catch { continue; }
     const at = Number(row.at) || 0;
     if (at <= (store.seen || 0)) continue;
+    const address = typeof row.t === "string" ? row.t : null;
     const keys = Array.isArray(row.keys) ? row.keys.filter((k) => typeof k === "string") : ticketKeys(row.text);
+    if (validPr(row.pr)) {
+      // A PR was created: its tickets are done.
+      tickets ||= { ...store.tickets };
+      for (const key of keys.length ? keys : latestOf(tickets, address)) {
+        mention(tickets, key, at, address, null);
+        tickets[key] = { ...tickets[key], done: at, doneBy: "pr", pr: row.pr, pinned: false };
+      }
+      seen = Math.max(seen, at);
+      continue;
+    }
     if (!keys.length) continue;
     tickets ||= { ...store.tickets };
-    for (const key of keys) mention(tickets, key, at, typeof row.t === "string" ? row.t : null, row.text);
+    for (const key of keys) mention(tickets, key, at, address, row.text);
     seen = Math.max(seen, at);
   }
   return tickets ? { seen, tickets } : store;
@@ -94,18 +127,21 @@ const URGENT = { blocked: 5, working: 4, done: 3, idle: 2, shell: 1, unsure: 1 }
 
 // What the panel shows. `people`: the floor's people (address, name, status,
 // space, branch). A ticket is active while an agent it was given to is still
-// around; pinned ones stay without one; the rest are parked for a week.
+// around; pinned ones stay without one; the rest are parked for a week. Done
+// ones are listed for a week too, newest first.
 export function ticketView(store, people, now) {
   const byAddress = new Map((people || []).map((p) => [p.address, p]));
   const active = [];
   const pinned = [];
   const parked = [];
+  const done = [];
   let doneToday = 0;
   const today = new Date(now).toDateString();
   for (const t of Object.values(store.tickets || {})) {
     if (t.removed) continue;
     if (t.done) {
       if (new Date(t.done).toDateString() === today) doneToday += 1;
+      if (now - t.done < PARKED_DAYS * DAY) done.push({ ...t, live: [], status: null });
       continue;
     }
     const live = Object.keys(t.agents || {}).map((a) => byAddress.get(a)).filter(Boolean)
@@ -119,7 +155,8 @@ export function ticketView(store, people, now) {
   active.sort((a, b) => (URGENT[b.status] || 0) - (URGENT[a.status] || 0) || b.last - a.last);
   pinned.sort((a, b) => b.last - a.last);
   parked.sort((a, b) => b.last - a.last);
-  return { active, pinned, parked, doneToday };
+  done.sort((a, b) => b.done - a.done);
+  return { active, pinned, parked, done, doneToday };
 }
 
 export function ago(ms, now) {

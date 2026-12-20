@@ -1,12 +1,20 @@
 #!/usr/bin/env python3
-# Claude Code UserPromptSubmit hook for the office's Tickets panel.
+# Claude Code hook for the office's Tickets panel. Two events, one file:
 #
-# When a prompt typed to an agent running in Herdr ($HC_TERMINAL_ID is set)
-# names a Jira key like PROJ-123, append one line to
-# ~/.config/herdr-app/data/office-tickets.jsonl:
+# UserPromptSubmit: when a prompt typed to an agent running in Herdr
+# ($HC_TERMINAL_ID is set) names a Jira key like PROJ-123, append
 #   {"t": terminal, "keys": [...], "at": ms, "text": first 160 chars}
-# Nothing else is kept, and it never blocks or changes the prompt: any error
-# exits 0 with no output.
+#
+# PostToolUse (Bash): when the agent's command was `gh pr create` and its
+# output holds the pull request's link, append
+#   {"t": terminal, "keys": [...], "at": ms, "pr": link}
+# where keys are the ones the command names (usually in the title), if any.
+# The panel counts a ticket as done once its PR is created. Nothing is run:
+# the hook only reads what Claude Code hands it.
+#
+# Lines go to ~/.config/herdr-app/data/office-tickets.jsonl. Nothing else is
+# kept, and it never blocks or changes anything: any error exits 0 with no
+# output.
 import fcntl, json, os, re, sys, time
 
 KEY_RE = re.compile(r"\b([A-Z][A-Z0-9]{1,9})-(\d{1,7})\b")
@@ -16,6 +24,44 @@ NOT_TICKETS = {
     "PR", "TODO", "FIXME", "OPUS", "SONNET", "HAIKU", "CLAUDE", "V", "P", "Q", "H",
 }
 KEEP = 400
+PR_CREATE_RE = re.compile(r"\bgh\s+pr\s+create\b")
+PR_URL_RE = re.compile(r"https?://[^\s\"'<>\\]+/pull/\d+")
+
+
+def ticket_keys(text):
+    keys = []
+    for m in KEY_RE.finditer(text):
+        if m.group(1) in NOT_TICKETS:
+            continue
+        key = f"{m.group(1)}-{m.group(2)}"
+        if key not in keys:
+            keys.append(key)
+    return keys
+
+
+def prompt_row(data):
+    prompt = str(data.get("prompt") or "")
+    # Messages between agents (hc send pastes them as <hc from="...">) are
+    # reports, not a person naming the ticket they work on.
+    if "<hc from=" in prompt:
+        return None
+    keys = ticket_keys(prompt)
+    if not keys:
+        return None
+    return {"keys": keys, "text": " ".join(prompt.split())[:160]}
+
+
+def pr_row(data):
+    if data.get("tool_name") != "Bash":
+        return None
+    command = str((data.get("tool_input") or {}).get("command") or "")
+    if not PR_CREATE_RE.search(command):
+        return None
+    # The link gh prints; also when the PR already existed ("... already exists: <link>").
+    m = PR_URL_RE.search(json.dumps(data.get("tool_response"), ensure_ascii=False).replace("\\/", "/"))
+    if not m:
+        return None
+    return {"keys": ticket_keys(command), "pr": m.group(0)}
 
 
 def main():
@@ -23,25 +69,20 @@ def main():
     if not terminal:
         return
     data = json.load(sys.stdin)
-    prompt = str(data.get("prompt") or "")
-    # Messages between agents (hc send pastes them as <hc from="...">) are
-    # reports, not a person naming the ticket they work on.
-    if "<hc from=" in prompt:
+    event = data.get("hook_event_name")
+    if event == "PostToolUse":
+        row = pr_row(data)
+    elif event in (None, "UserPromptSubmit"):
+        row = prompt_row(data)
+    else:
+        row = None
+    if not row:
         return
-    keys = []
-    for m in KEY_RE.finditer(prompt):
-        if m.group(1) in NOT_TICKETS:
-            continue
-        key = f"{m.group(1)}-{m.group(2)}"
-        if key not in keys:
-            keys.append(key)
-    if not keys:
-        return
+    row = {"t": terminal, **row, "at": int(time.time() * 1000)}
     home = os.environ.get("HERDR_APP_HOME") or os.path.expanduser("~/.config/herdr-app")
     folder = os.path.join(home, "data")
     os.makedirs(folder, exist_ok=True)
     path = os.path.join(folder, "office-tickets.jsonl")
-    row = {"t": terminal, "keys": keys, "at": int(time.time() * 1000), "text": " ".join(prompt.split())[:160]}
     with open(path, "a+", encoding="utf-8") as f:
         fcntl.flock(f, fcntl.LOCK_EX)
         f.seek(0)

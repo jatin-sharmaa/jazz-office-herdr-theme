@@ -227,7 +227,7 @@ else:
 PY
 else skip "agent strip"; fi
 
-if ask "Claude Code: fill the Tickets panel with the Jira keys your agents work on (adds a hook)?"; then
+if ask "Claude Code: fill the Tickets panel with the Jira keys your agents work on, done once a PR is created (adds a hook)?"; then
   mkdir -p "$CLAUDE_HOME"
   python3 - "$SETTINGS" "$HERDR_HOME/mods/jazz-office/ticket-hook.py" "$BACKUP/claude/settings.before-hook.json" <<'PY'
 import json, os, shutil, sys
@@ -240,13 +240,20 @@ def save(path, data, keep):
         f.write("\n")
 path, hook = sys.argv[1], sys.argv[2]
 s = json.load(open(path)) if os.path.exists(path) else {}
-groups = s.setdefault("hooks", {}).setdefault("UserPromptSubmit", [])
-if any("ticket-hook.py" in (h.get("command") or "") for g in groups for h in g.get("hooks", [])):
+hooks = s.setdefault("hooks", {})
+# UserPromptSubmit: keys you name to an agent. PostToolUse on Bash: the PR it
+# creates, which marks the ticket done.
+added = []
+for event, extra in (("UserPromptSubmit", {}), ("PostToolUse", {"matcher": "Bash"})):
+    groups = hooks.setdefault(event, [])
+    if not any("ticket-hook.py" in (h.get("command") or "") for g in groups for h in g.get("hooks", [])):
+        groups.append({**extra, "hooks": [{"type": "command", "command": hook, "timeout": 5}]})
+        added.append(event)
+if not added:
     print("  · ticket hook (already set)")
 else:
-    groups.append({"hooks": [{"type": "command", "command": hook, "timeout": 5}]})
     save(path, s, sys.argv[3])
-    print("  ✓ ticket hook (set your Jira site from the Tickets panel's JIRA)")
+    print("  ✓ ticket hook (" + ", ".join(added) + "; set your Jira site from the Tickets panel's JIRA)")
 PY
 else skip "ticket hook"; fi
 

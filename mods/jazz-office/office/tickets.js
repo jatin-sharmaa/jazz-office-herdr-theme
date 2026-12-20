@@ -1,6 +1,6 @@
 // Tickets: the store, the ticket menu and add popup, Jira, panel toggles.
 import { demoOn, look } from "../source.js";
-import { shared, setShared, checking, readTextFile, appHome, openOverlay, notify, layoutOptions } from "herdr";
+import { shared, setShared, checking, readTextFile, appHome, openOverlay, notify, layoutOptions, exec } from "herdr";
 import { validStore, emptyStore, TICKET_STORE, ingest, addTickets, changeTicket, ticketKeys } from "../tickets.js";
 import { jiraNow, loadJira, openJiraUrl, openJiraEditor } from "../jira.js";
 import { readJson, writeJson } from "./store.js";
@@ -103,5 +103,17 @@ export class Tickets {
 
   toggleParked() {
     setShared("office.ticketsParked", shared("office.ticketsParked") !== true);
+  }
+
+  // The DONE list under the open tickets, folded by default.
+  toggleDoneList() {
+    setShared("office.ticketsDone", shared("office.ticketsDone") !== true);
+  }
+
+  // The pull request that marked a ticket done.
+  openPr(url) {
+    this.closePicker();
+    if (demoOn() || typeof url !== "string" || !/^https?:\/\/\S+\/pull\/\d+$/.test(url)) return;
+    exec("open", [url]).catch(() => {});
   }
 }

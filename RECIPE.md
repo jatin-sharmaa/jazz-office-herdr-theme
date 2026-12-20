@@ -4,7 +4,7 @@ Your coding agents as staff of a 1920s jazz-club office. Each Herdr space is a
 coloured **wing**, each git repo a room inside it, each worktree an alcove, and
 every agent sits at a desk with a monitor that shows what it is doing. Idle
 agents go to a small lounge, agents that need you stand up and wave, and a
-Tickets panel tracks the Jira keys your agents are on. The terminal sits beside
+Tickets panel tracks the Jira keys your agents are on, open until a PR is created. The terminal sits beside
 or below the office.
 
 ![Jazz Office](preview.png)
@@ -127,7 +127,10 @@ accent `#d9700a`), following the system's appearance.
   dialog role `sforg`).
 - **Claude Code side** (optional): `claude/statusline.sh` as the status line
   feeds the agent strip; `mods/jazz-office/ticket-hook.py` as a
-  `UserPromptSubmit` hook feeds Tickets.
+  `UserPromptSubmit` hook feeds Tickets and, as a `PostToolUse` hook on Bash,
+  sees `gh pr create` and marks the ticket done (keys in the command, else
+  the agent's latest ticket). The panel lists open tickets, then a folded
+  DONE list of the week's, each with its PR link.
 - **Art**: SVG characters (Ada, Bo, Cass, Dev, Ede, Fen, Gus × sit / type /
   doze / hand / wave), coffee machine, shelf; desks, monitors and couch are
   drawn from shapes.

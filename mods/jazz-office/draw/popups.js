@@ -215,7 +215,10 @@ export function drawTicketMenu(view) {
       .when(people.length > 0, (e2) => e2.child(sep()).children(people.map((a) => row(`ticket-agent-${safeId(a.address)}`,
         `Go to ${truncate(a.pane_name || a.title || a.address, 18)}`, C.ink, (cx) => { view.closePicker(); view.focusAgent(a.address, cx); }, a.status || null))))
       .child(sep())
-      .child(row("ticket-done", "Mark done", C.good, () => view.setTicket(t.key, { done: Date.now(), pinned: false }), "hides it"))
+      .when(!!t.pr, (e2) => e2.child(row("ticket-pr", "Open PR", C.ink, () => view.openPr(t.pr), t.pr.split("/pull/")[1] ? `#${t.pr.split("/pull/")[1]}` : null)))
+      .child(t.done
+        ? row("ticket-reopen", "Reopen", C.good, () => view.setTicket(t.key, { done: null, doneBy: null }), "back to open")
+        : row("ticket-done", "Mark done", C.good, () => view.setTicket(t.key, { done: Date.now(), doneBy: "hand", pinned: false }), "a PR does it too"))
       .child(row("ticket-remove", "Remove", C.danger, () => view.setTicket(t.key, { removed: Date.now(), pinned: false }), "back if mentioned again")));
 }
 
