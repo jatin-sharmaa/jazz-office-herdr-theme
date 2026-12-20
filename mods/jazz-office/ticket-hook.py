@@ -9,7 +9,8 @@
 # output holds the pull request's link, append
 #   {"t": terminal, "keys": [...], "at": ms, "pr": link, "title": its title}
 # where keys are the ones the command names (usually in the title), if any,
-# and title is the --title given (the panel takes a ticket's keyword from it).
+# and title is the --title given (the panel shows it as the ticket's title
+# when the ticket has none).
 # The panel counts a ticket as done once its PR is created. Nothing is run:
 # the hook only reads what Claude Code hands it.
 #
