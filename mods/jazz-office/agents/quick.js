@@ -11,10 +11,10 @@
 import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { shared, setShared, readTextFile, appHome, hc, checking } from "herdr";
-import { C } from "./theme.js";
-import { demoOn } from "./source.js";
+import { C } from "../core/theme.js";
+import { demoOn } from "../core/source.js";
 import { answerText, deliver } from "./send.js";
-import { truncate } from "./text.js";
+import { truncate } from "../core/text.js";
 
 export const DEFAULT_ACTIONS = [
   { label: "Run tests", prompt: "Run the project's tests and tell me what fails, with the likely cause. Don't change code yet." },

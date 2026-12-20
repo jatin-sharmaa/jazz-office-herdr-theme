@@ -1,7 +1,7 @@
 // The agent strip's feed: the focused Claude agent's status-line figures.
-import { demoOn, agents } from "../source.js";
+import { demoOn, agents } from "../core/source.js";
 import { readTextFile, checking, focused, appHome, shared, run, hc, setShared, layoutOptions } from "herdr";
-import { deliverCompact } from "../send.js";
+import { deliverCompact } from "../agents/send.js";
 
 // The agent's Claude Code task list, as "done of total" and the task in hand.
 // Tasks are numbered files 1..N in tasks_dir, N in .highwatermark; deleted

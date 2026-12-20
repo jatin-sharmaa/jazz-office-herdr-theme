@@ -1,20 +1,20 @@
 // The office floor: wings, repo rooms, lounge, scrolling, and the card drawer.
-import { K, MIN_K, setScale } from "../scale.js";
+import { K, MIN_K, setScale } from "../core/scale.js";
 import { div, svg, image } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { shared, layoutOptions } from "herdr";
-import { C, statusOf } from "../theme.js";
-import { safeId, truncate } from "../text.js";
-import { layoutFloor } from "../place.js";
-import { PLAIN_RUG } from "../rooms.js";
-import { activityOf } from "../props.js";
-import { syncWords } from "../wings.js";
+import { C, statusOf } from "../core/theme.js";
+import { safeId, truncate } from "../core/text.js";
+import { layoutFloor } from "../floor/place.js";
+import { PLAIN_RUG } from "../floor/rooms.js";
+import { activityOf } from "../floor/props.js";
+import { syncWords } from "../floor/wings.js";
 import { homeTilde, pillKey, menuDot, stop, castBody } from "./ui.js";
 import { CARD_DRAWER_W, detailCard } from "./card.js";
 import { drawTicketsPanel } from "./tickets-panel.js";
 import { drawShutter } from "./shutter.js";
 import { walkFor, personToken, deskArt } from "./desk.js";
-import { pulse } from "../motion.js";
+import { pulse } from "../core/motion.js";
 
 // Uncommitted files in a checkout, red when some are conflicted.
 function dirtChip(info) {
@@ -57,7 +57,7 @@ function drawRepoRug(world, rug, scene, view, drag, roomDrag) {
     .rounded(16).bg(tint.fill).border(1).border_color(tint.edge));
   const people = sum.working + sum.idle + sum.blocked;
   world.child(h_flex().id(`repo-head-${rid}`).absolute().left(rug.x + 10).top(rug.y + 8).w(rug.w - 20).h(26).gap(8).items_center()
-    .child(svg("mods/jazz-office/repo.svg").size(13).flex_shrink_0().text_color(C.soft))
+    .child(svg("mods/jazz-office/assets/ui/repo.svg").size(13).flex_shrink_0().text_color(C.soft))
     .child(div().text_size(11).font_weight(700).text_color(C.ink).flex_shrink_0().child(truncate(String(rug.name || "repo").toUpperCase(), 28)))
     .child(div().text_size(10).text_color(C.dim).min_w(0).overflow_hidden().whitespace_nowrap().text_ellipsis()
       .child(`${rug.root ? `${homeTilde(rug.root)} · ` : ""}${rug.count} worktree${rug.count === 1 ? "" : "s"} · ${people} ${people === 1 ? "person" : "people"}`))
@@ -72,7 +72,7 @@ function drawRepoRug(world, rug, scene, view, drag, roomDrag) {
       .border(1).border_color(tint.edge).cursor_pointer().hover((st) => st.bg(`${C.wash}12`))
       .tooltip(rug.folded ? "Unfold" : "Fold into one strip")
       .on_click((_e, cx) => { cx.stop_propagation(); view.toggleRepoFold(rug.key); })
-      .child(svg(rug.folded ? "mods/jazz-office/chevron-down.svg" : "mods/jazz-office/chevron-up.svg").size(11).text_color(C.soft)))));
+      .child(svg(rug.folded ? "mods/jazz-office/assets/ui/chevron-down.svg" : "mods/jazz-office/assets/ui/chevron-up.svg").size(11).text_color(C.soft)))));
   for (const a of rug.alcoves) {
     const aid = safeId(a.id);
     const it = a.info || {};
@@ -90,7 +90,7 @@ function drawRepoRug(world, rug, scene, view, drag, roomDrag) {
       .on_mouse_up("left", (_e, cx) => view.dropDesk(cx))
       .on_click((_e, cx) => { cx.stop_propagation(); view.consumeDragClick(); })
       .child(h_flex().gap(6).items_center().h(18)
-        .child(svg("mods/jazz-office/branch.svg").size(12).flex_shrink_0().text_color(C.soft))
+        .child(svg("mods/jazz-office/assets/ui/branch.svg").size(12).flex_shrink_0().text_color(C.soft))
         .child(div().min_w(0).flex_shrink(1).overflow_hidden().whitespace_nowrap().text_ellipsis().text_size(11).font_weight(700)
           .text_color(target ? C.accent : C.ink).child(title))
         .when(!it.linked, (el) => el.child(div().px(4).rounded(4).bg(C.soft).text_size(8).font_weight(800).text_color(C.floor).flex_shrink_0().child("MAIN")))
@@ -153,7 +153,7 @@ function drawWingHead(world, rug, scene, view) {
       .border(1).border_color(rug.tint ? rug.tint.edge : C.loungeEdge).cursor_pointer().hover((st) => st.bg(`${C.wash}12`))
       .tooltip(rug.folded ? "Unfold this wing" : "Fold this wing")
       .on_click((_e, cx) => { cx.stop_propagation(); view.toggleWingFold(rug.space); })
-      .child(svg(rug.folded ? "mods/jazz-office/chevron-down.svg" : "mods/jazz-office/chevron-up.svg").size(11).text_color(C.soft)))));
+      .child(svg(rug.folded ? "mods/jazz-office/assets/ui/chevron-down.svg" : "mods/jazz-office/assets/ui/chevron-up.svg").size(11).text_color(C.soft)))));
 }
 
 // The floor's scroll area. Behind the world, one see-through marker per wing,
@@ -226,7 +226,7 @@ export function drawFloor(model, view) {
     .child(div().absolute().left(scene.coffee.x - 6).top(scene.coffee.y + scene.coffee.h - 6).w(scene.coffee.w + 12).h(7).rounded(2).bg(C.desk))
     .child(div().absolute().left(scene.coffee.x - 2).top(scene.coffee.y + scene.coffee.h + 1).w(5).h(26).bg(C.deskFront))
     .child(div().absolute().left(scene.coffee.x + scene.coffee.w - 3).top(scene.coffee.y + scene.coffee.h + 1).w(5).h(26).bg(C.deskFront))
-    .child(image("mods/jazz-office/coffee.svg").absolute().left(scene.coffee.x).top(scene.coffee.y).w(scene.coffee.w).h(scene.coffee.h))
+    .child(image("mods/jazz-office/assets/furniture/coffee.svg").absolute().left(scene.coffee.x).top(scene.coffee.y).w(scene.coffee.w).h(scene.coffee.h))
     // Steam off the mug: two soft wisps that rise and fade, out of step.
     .child(div().id("steam-a").absolute().left(scene.coffee.x + 12).w(3).h(7).rounded(2).bg("#9bb7c9")
       .map(pulse("top", { from: scene.coffee.y + 54, to: scene.coffee.y + 42, period: 2200 }, { rest: scene.coffee.y + 48 }))
@@ -234,7 +234,7 @@ export function drawFloor(model, view) {
     .child(div().id("steam-b").absolute().left(scene.coffee.x + 17).w(3).h(6).rounded(2).bg("#9bb7c9")
       .map(pulse("top", { from: scene.coffee.y + 52, to: scene.coffee.y + 38, period: 2900 }, { rest: scene.coffee.y + 44 }))
       .map(pulse("opacity", { from: 0.5, to: 0, period: 2900 }, { rest: 0.3 })))
-    .child(image("mods/jazz-office/shelf.svg").absolute().left(scene.shelf.x).top(scene.shelf.y).w(scene.shelf.w).h(scene.shelf.h))
+    .child(image("mods/jazz-office/assets/furniture/shelf.svg").absolute().left(scene.shelf.x).top(scene.shelf.y).w(scene.shelf.w).h(scene.shelf.h))
     // The couch is drawn from shapes (same colors as couch.svg) so it can be
     // as wide as the lounge with one cushion under each seat: the svg keeps
     // its shape and its two cushions, so wider seats missed them.

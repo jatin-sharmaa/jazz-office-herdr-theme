@@ -11,7 +11,7 @@ import { div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { shared } from "herdr";
 import { brandNow } from "../office/brand.js";
-import { pulse } from "../motion.js";
+import { pulse } from "../core/motion.js";
 
 export const SHUTTER = "office.shutter";
 export const shutterClosed = () => shared(SHUTTER) === true;

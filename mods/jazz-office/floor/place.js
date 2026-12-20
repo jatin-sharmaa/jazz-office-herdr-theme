@@ -5,7 +5,7 @@
 // with a raised hand. Unsure ones stand by the bookshelf. The desk stays put.
 
 import { errands, ROUND_MS } from "./wander.js";
-import { fnv } from "./text.js";
+import { fnv } from "../core/text.js";
 
 const GAP = 12;
 // Centre-to-centre distance between people on the couch.

@@ -1,7 +1,7 @@
 // Office colors: Jazz Incorporation palette (themes/jazz.json). Status hues stay on labels and rings. Body colors live in
 // identity.js and are chosen to sit apart from these.
 //
-import { RUGS, REPO_RUG, PLAIN_RUG } from "./rooms.js";
+import { RUGS, REPO_RUG, PLAIN_RUG } from "../floor/rooms.js";
 
 // Ported palette from herdr-office src/theme.mjs (MIT), retuned for a dark GUI
 // floor. The status names and hues match that plugin.

@@ -77,7 +77,7 @@ accent `#d9700a`), following the system's appearance.
 - Settings › Look options: Terminal (bottom/right), Lounge (compact/hidden),
   Tickets panel, Header (full/compact), Agent strip, Agent card
   (drawer/floating), Animations (full/calm/off; calm by default, see
-  `motion.js`). The office's own buttons write the same options.
+  `core/motion.js`). The office's own buttons write the same options.
 - Keys (this layout only): ⌘⇧N Hire, ⌘⇧S Standup, ⌘⇧C view changes of the
   focused agent, ⌘⇧O collapse floor, ⌘⇧T Tickets, ⌘⇧R terminal side, ⌘⇧I
   agent card.
@@ -95,10 +95,10 @@ accent `#d9700a`), following the system's appearance.
 - **Mod `jazz-office`**: one mod, one view per `props.role` (header, claude,
   floor, rail, pane, hire, standup, spaces, desks, roommenu, ticketmenu,
   ticketadd, addrepo, diffbar). `main.js` holds the view class (methods grouped in `office/*.js`),
-  `place.js` lays out the floor, `draw/*.js`
-  draws it, `theme.js` maps Herdr's `theme()` colours to the palette
-  (`applyTheme`), `collapse.js` moves the terminal (`layout.set`), `wings.js`
-  / `repos.js` read git (`exec git`, never taking locks). Uses `agents()`,
+  `floor/place.js` lays out the floor, `draw/*.js`
+  draws it, `core/theme.js` maps Herdr's `theme()` colours to the palette
+  (`applyTheme`), `core/collapse.js` moves the terminal (`layout.set`), `floor/wings.js`
+  / `floor/repos.js` read git (`exec git`, never taking locks). Uses `agents()`,
   `spaces()`, `panes()`, `terminals()`, `layout()`, `layoutOptions()`,
   `setAgentOrder`, `setBadge`, `setWindowTitle`, `notify`, `openOverlay`,
   commands `agent.focus`, `tab.new`, `pane.close`, `terminal.keep`,
@@ -120,7 +120,7 @@ accent `#d9700a`), following the system's appearance.
   A helper asks to go home with the label `office.done=1` (`office/home.js`):
   bubble, toast, card box with its last words (`hc read`), Send home =
   `pane.close` (or `hc kill` + `hc rm`) plus a note to its parent.
-- **Salesforce default org**: `sforg.js` (project = nearest `sfdx-project.json`
+- **Salesforce default org**: `integrations/sforg.js` (project = nearest `sfdx-project.json`
   above the focused cwd; `target-org` from `.sf/config.json`, then
   `~/.sf/config.json`; `sf org list --skip-connection-status --json`),
   `office/sforg.js` (rail timer, picker steps), `draw/sforg.js` (bar item,
@@ -154,17 +154,17 @@ accent `#d9700a`), following the system's appearance.
 - Layout options are written to `settings.json` (`layouts.jazz-office`) by
   the mod; there is no command for options.
 - The last row of rooms stretches to the floor's bottom edge, except a
-  folded wing (`place.js`, `bottomRow`).
+  folded wing (`floor/place.js`, `bottomRow`).
 - The lounge is positioned up from the floor's bottom edge; the world is
   drawn exactly `worldH` tall for that.
 - `overflow_y_scrollbar()` on the absolutely placed drawer card makes it
   invisible; use `overflow_y_scroll()`.
-- The Jira site is per person (`data/jazz-office-jira.json`, `jira.js`);
+- The Jira site is per person (`data/jazz-office-jira.json`, `integrations/jira.js`);
   with none set, opening a ticket asks for it.
 - Never call `.loop()` or `.frames()` directly: use `.map(pulse(...))` and
-  `.map(ticks(...))` from `motion.js`, so the Animations option governs them.
+  `.map(ticks(...))` from `core/motion.js`, so the Animations option governs them.
   A loop keeps the whole window redrawing at about 30 fps while on screen.
-- Colours: add palette keys in `theme.js` (`JAZZ` and the derived branch),
+- Colours: add palette keys in `core/theme.js` (`JAZZ` and the derived branch),
   never hex in `draw/*.js`. Art stays fixed.
 - Collapse only works with the terminal at the bottom.
 - The View changes window does not auto-refresh; its bar warns when files

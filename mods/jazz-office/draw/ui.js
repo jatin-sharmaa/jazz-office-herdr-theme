@@ -3,9 +3,9 @@
 import { svg, image, div } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { run } from "herdr";
-import { C } from "../theme.js";
-import { truncate } from "../text.js";
-import { CAST } from "../identity.js";
+import { C } from "../core/theme.js";
+import { truncate } from "../core/text.js";
+import { CAST } from "../floor/identity.js";
 
 export const castBody = (id) => CAST.find((c) => c.id === id)?.body || "#c8cdd8";
 

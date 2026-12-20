@@ -1,18 +1,18 @@
 // Background reads: slow refresh, blocked questions, running commands,
 // today's cost, archive sweep.
-import { demoOn, agents, terminals, panes, spaces } from "../source.js";
+import { demoOn, agents, terminals, panes, spaces } from "../core/source.js";
 import { exec, hc, checking, shared, run, notify, setShared, appHome } from "herdr";
-import { archiveList, sweep, ARCHIVE_DAYS } from "../archive.js";
-import { officeStatus } from "../theme.js";
-import { cwdKey, helpersByParent } from "../people.js";
-import { dirtArgs, countDirt } from "../dirt.js";
-import { parseGauge } from "../head.js";
-import { readAsk } from "../ask.js";
-import { PS_ARGS, parseProcessTable, paneProcesses } from "../ps.js";
-import { runningCommand } from "../process.js";
-import { stillSameMenu } from "../send.js";
+import { archiveList, sweep, ARCHIVE_DAYS } from "../floor/archive.js";
+import { officeStatus } from "../core/theme.js";
+import { cwdKey, helpersByParent } from "../floor/people.js";
+import { dirtArgs, countDirt } from "../agents/dirt.js";
+import { parseGauge } from "../agents/head.js";
+import { readAsk } from "../agents/ask.js";
+import { PS_ARGS, parseProcessTable, paneProcesses } from "../agents/ps.js";
+import { runningCommand } from "../agents/process.js";
+import { stillSameMenu } from "../agents/send.js";
 import { readJson, writeJson, ARCHIVE_STORE, COST_STORE } from "./store.js";
-import { dayKey } from "../punch.js";
+import { dayKey } from "../floor/punch.js";
 
 export class Feeds {
   async refreshSlow() {

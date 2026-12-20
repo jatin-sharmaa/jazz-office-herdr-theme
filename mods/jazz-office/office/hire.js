@@ -1,8 +1,8 @@
 // Hire, Standup and the desks picker.
-import { demoOn, spaces, panes, agents } from "../source.js";
+import { demoOn, spaces, panes, agents } from "../core/source.js";
 import { shared, openOverlay, props, run, closeOverlay, setShared, hc } from "herdr";
-import { newHirePane } from "../people.js";
-import { answerText, deliver } from "../send.js";
+import { newHirePane } from "../floor/people.js";
+import { answerText, deliver } from "../agents/send.js";
 import { readJson, CATALOG_STORE } from "./store.js";
 
 // The installed-agent list is slow to build (knownAgents() probes every program),

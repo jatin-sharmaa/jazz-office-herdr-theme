@@ -7,7 +7,7 @@
 import { div } from "gpui-kit";
 import { h_flex, v_flex, Input, InputState } from "gpui-base";
 import { shared, setShared, readTextFile, writeTextFile, appHome, exec, notify, openOverlay } from "herdr";
-import { C } from "./theme.js";
+import { C } from "../core/theme.js";
 
 export const JIRA_FILE = () => `${appHome()}/data/jazz-office-jira.json`;
 export const JIRA_HINT = "Your team's name (acme), acme.atlassian.net, or a full URL like https://jira.acme.com.";

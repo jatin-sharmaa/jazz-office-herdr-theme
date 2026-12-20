@@ -1,8 +1,8 @@
 // Spaces (wings): picker, rename, archive, restore, delete, new, names.
-import { spaces, demoOn } from "../source.js";
+import { spaces, demoOn } from "../core/source.js";
 import { props, openOverlay, closeOverlay, shared, notify, run, setShared } from "herdr";
-import { archivedIds, withArchived, without } from "../archive.js";
-import { unnamedSpaces, randomSpaceName } from "../spacenames.js";
+import { archivedIds, withArchived, without } from "../floor/archive.js";
+import { unnamedSpaces, randomSpaceName } from "../floor/spacenames.js";
 
 export class Spaces {
   // The header's space picker. The header block's `spaceFolder` prop, when

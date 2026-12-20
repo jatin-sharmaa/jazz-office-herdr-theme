@@ -11,7 +11,7 @@
 // and anything unrecognised falls back to enter / esc. The card shows the
 // resolved keys before anything is sent, so a wrong read is visible.
 
-import { sanitize, stripAnsi, fnv } from "./text.js";
+import { sanitize, stripAnsi, fnv } from "../core/text.js";
 
 const CHROME_ONLY = /^[\s─━│┃╭╮╯╰┌┐└┘═║╔╗╚╝▀▄█░▒▓▪▫•·◦∙◐◑◒◓✳✶✻*_=~+\-.]+$/u;
 const GUTTER = /^\s*[│┃|>»⏵]\s?/u;

@@ -2,17 +2,17 @@
 import { div, svg } from "gpui-kit";
 import { h_flex, Input } from "gpui-base";
 import { shared, run } from "herdr";
-import { archivedIds } from "../archive.js";
+import { archivedIds } from "../floor/archive.js";
 import { sfStatus } from "./sforg.js";
 import { pruneButton } from "./prune.js";
 import { shutterClosed } from "./shutter.js";
-import { spaces, agents, panes } from "../source.js";
-import { C, statusOf } from "../theme.js";
-import { safeId, truncate } from "../text.js";
-import { dirtBadge } from "../dirt.js";
-import { HEAD_TINT, pressure, headBadge } from "../head.js";
-import { withShells } from "../people.js";
-import { floorToggleSpec } from "../collapse.js";
+import { spaces, agents, panes } from "../core/source.js";
+import { C, statusOf } from "../core/theme.js";
+import { safeId, truncate } from "../core/text.js";
+import { dirtBadge } from "../agents/dirt.js";
+import { HEAD_TINT, pressure, headBadge } from "../agents/head.js";
+import { withShells } from "../floor/people.js";
+import { floorToggleSpec } from "../core/collapse.js";
 import { stop, iconOf } from "./ui.js";
 
 function spaceChips() {
@@ -61,7 +61,7 @@ function shutterButton(view) {
     .hover((s) => s.bg(closed ? "#ffe2a3" : C.hover))
     .tooltip(closed ? "Roll the shutter up (⌘⇧K)" : "Roll the shutter down over the office (⌘⇧K)")
     .on_click(() => view.toggleShutter())
-    .child(svg("mods/jazz-office/shutter.svg").size(13).text_color(closed ? "#3a2510" : C.soft))
+    .child(svg("mods/jazz-office/assets/ui/shutter.svg").size(13).text_color(closed ? "#3a2510" : C.soft))
     .child(closed ? "Open shop" : "Close shop"));
 }
 

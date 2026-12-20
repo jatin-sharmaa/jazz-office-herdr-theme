@@ -1,7 +1,7 @@
 // jazz-office.<command>, from the palette, keys.json or a toast's action.
-import { spaces, demoOn } from "../source.js";
+import { spaces, demoOn } from "../core/source.js";
 import { setShared, focused, shared } from "herdr";
-import { openJiraEditor } from "../jira.js";
+import { openJiraEditor } from "../integrations/jira.js";
 
 export class Commands {
   // jazz-office.<command>, from the palette, keys.json or a toast's action.

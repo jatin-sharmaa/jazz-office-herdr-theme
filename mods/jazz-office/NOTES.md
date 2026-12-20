@@ -47,10 +47,29 @@ The rail does not run `tick()`; it has its own timers.
   `diff`, `drag`, `helpers`, `home`, `claude-feed`, `hire`, `spaces`,
   `agent`, `perms`, `feeds`, `sforg`, `store`.
 - `draw/*.js`: everything drawn. `draw/ui.js` has the small shared pieces.
-- Root modules (`place.js` floor layout, `people.js`, `rooms.js` wing
-  colours, `theme.js`, `source.js` demo data, `tickets.js`, `quick.js`,
-  `jira.js`, `sforg.js`, ...) are plain helpers. Subfolders import them as
-  `../x.js`.
+- Plain helpers (no `this`), by concern:
+  - `core/`: what everything else leans on: `source.js` (Herdr's data, or
+    demo data, and `look()`), `theme.js` colours, `text.js`, `scale.js`
+    (imported first by `main.js`), `motion.js` (the Animations option),
+    `collapse.js` (the layout tree and terminal side).
+  - `floor/`: the office model: `people.js` (agents to people), `place.js`
+    (where everybody stands), `seats.js`, `wander.js`, `chatter.js`,
+    `props.js`, `screens.js`, `identity.js`, `rooms.js` / `wings.js` /
+    `repos.js` (wings and repos), `filter.js`, `notices.js`, `archive.js`,
+    `spacenames.js`, `punch.js`.
+  - `agents/`: reading and typing into agents' terminals: `ask.js`,
+    `head.js`, `dirt.js`, `ps.js`, `process.js`, `send.js` (the only path
+    that types), `quick.js`, `permissions.js`.
+  - `integrations/`: outside tools: `jira.js`, `tickets.js`, `sforg.js`
+    (Salesforce), `prune.js` (git branches).
+  A helper imports others by relative path (`../core/text.js`); keep
+  `office/` and `draw/` out of these folders' imports.
+- `assets/`: `people/` (each cast member's poses, `<cast>-<pose>.svg`),
+  `furniture/`, `ui/` (small icons), `rings/`. Referenced by full path,
+  `mods/jazz-office/assets/...`.
+- Kept at the root because paths outside the mod point at them:
+  `icons/claude.svg` (`programs.json`), `ticket-hook.py` (the Claude Code
+  hook in people's `~/.claude/settings.json`).
 
 ## Layout tree
 
@@ -59,7 +78,7 @@ The rail does not run `tick()`; it has its own timers.
 of `office-top` (floor + `office-rail`) above `office-work-frame` (Herdr's
 terminal tabs). With the terminal on the right it is a row, and
 `office-rail` moves to the root as a full-width bar. `sideLayout()` in
-`collapse.js` builds both; it is applied with `layout.set`.
+`core/collapse.js` builds both; it is applied with `layout.set`.
 
 Layout options (Settings > Look: terminal side, lounge, tickets, header,
 agent strip, card, helpers) live in `settings.json`. The office's own
@@ -68,19 +87,19 @@ office and Settings always agree. Don't keep these choices in shared state.
 
 ## Colours
 
-`C` / `STATUS` in `theme.js` are filled by `applyTheme(theme())` at the top
+`C` / `STATUS` in `core/theme.js` are filled by `applyTheme(theme())` at the top
 of every render. With the Jazz themes the tuned `JAZZ` table is used;
 other themes get colours derived from Herdr's named colours. **Don't add
 hex literals to `draw/*.js`**: add a key to `JAZZ` and to the derived
 branch. Don't use `"transparent"` as a colour; use
 `.when(cond, el => el.bg(...))`.
 
-Small round shapes (the rings) are SVGs (`rings/ring-<1..100>.svg`), not
+Small round shapes (the rings) are SVGs (`assets/rings/ring-<1..100>.svg`), not
 paths: `paint_path` has no anti-aliasing.
 
 ## Wings, desks and the lounge
 
-- Wings are Herdr spaces, each with its own colour (`RUGS` in `rooms.js`).
+- Wings are Herdr spaces, each with its own colour (`RUGS` in `floor/rooms.js`).
   The wing name is a drag handle (`drawWingHead` in `draw/floor.js` →
   `pressRoom` / `overRoom` / `moveRoom` in `office/drag.js`), which runs
   `space.move` (index is 1-based). The ⋯ menu's Move up / Move down use
@@ -113,20 +132,20 @@ finished) and `layout.show` at once on opening.
 - **Brand**: title and tagline come from `data/jazz-office-brand.json`
   (shared `office.brand`), then the layout's props, then the defaults in
   `draw/header.js`.
-- **Quick actions** (`quick.js`): type a prompt into an agent through
-  `deliver` in `send.js`. Overrides in `data/jazz-office-actions.json`,
+- **Quick actions** (`agents/quick.js`): type a prompt into an agent through
+  `deliver` in `agents/send.js`. Overrides in `data/jazz-office-actions.json`,
   re-read every 20s.
-- **Jira site** (`jira.js`): per person, in `data/jazz-office-jira.json`,
+- **Jira site** (`integrations/jira.js`): per person, in `data/jazz-office-jira.json`,
   shared as `office.jira`.
 - **Helpers by default** (`applyHelperDefault` in `office/perms.js`): the
   layout option sets how many helpers each agent may start; a change on
   the agent's card wins.
 - **Going home** (`office/home.js`): a helper says it is finished with
   `hc label $HC_TERMINAL_ID office.done=1`; Send home closes its terminal.
-- **Salesforce org** (`sforg.js`, `office/sforg.js`, `draw/sforg.js`): the
+- **Salesforce org** (`integrations/sforg.js`, `office/sforg.js`, `draw/sforg.js`): the
   nearest `sfdx-project.json` above the focused terminal; default from
   `.sf/config.json`; rail timer, 2s.
-- **Prune branches** (`prune.js`, `office/prune.js`, `draw/prune.js`): the
+- **Prune branches** (`integrations/prune.js`, `office/prune.js`, `draw/prune.js`): the
   rail's Prune button (off when the focused terminal isn't in a git repo;
   rail timer, 2s), a repo's ⋯ menu and `jazz-office.prune` open the dialog
   (role `prune`). It runs `git fetch -p` and lists branches whose upstream
@@ -148,7 +167,7 @@ finished) and `layout.show` at once on opening.
 ## Demo mode and the preview image
 
 `jazz-office.demo` swaps in fake agents, spaces and panes from
-`source.js`. Reads of personal shared values (brand, repos, wingRepos,
+`core/source.js`. Reads of personal shared values (brand, repos, wingRepos,
 wingFold, costToday, tickets, the agent strip, the Salesforce org) go
 through `look(key)`, which returns made-up values in demo mode. **New
 display reads of personal data must use `look()`**, or they leak into

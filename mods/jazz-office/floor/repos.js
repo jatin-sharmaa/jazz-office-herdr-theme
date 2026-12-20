@@ -7,7 +7,7 @@
 // ref-only plus one lock-free status (dirt.js), so the floor never takes a
 // lock in somebody's repository.
 
-import { dirtArgs, countDirt } from "./dirt.js";
+import { dirtArgs, countDirt } from "../agents/dirt.js";
 
 export function spacePlace(space, ps) {
   if (!space) return null;

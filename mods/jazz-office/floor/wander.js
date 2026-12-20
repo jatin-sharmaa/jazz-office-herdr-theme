@@ -8,7 +8,7 @@
 // always gives the same answer and nobody jumps. Each person's rounds start
 // at their own offset, so people do not all get up at once.
 
-import { fnv } from "./text.js";
+import { fnv } from "../core/text.js";
 
 export const ROUND_MS = 60000;
 // Out on the errand for this long, from the start of a round (the walk there

@@ -1,9 +1,9 @@
 // Helpers (sub-agents): the card's drill-in, end, promote, peek, allow.
-import { terminals, panes, spaces, demoOn } from "../source.js";
+import { terminals, panes, spaces, demoOn } from "../core/source.js";
 import { hc, run, checking, shared, openOverlay, setShared } from "herdr";
-import { officeStatus } from "../theme.js";
-import { castByIndex, helperCast } from "../identity.js";
-import { helpersByParent, parentMap } from "../people.js";
+import { officeStatus } from "../core/theme.js";
+import { castByIndex, helperCast } from "../floor/identity.js";
+import { helpersByParent, parentMap } from "../floor/people.js";
 
 // The wing a helper's desk belongs in: the one holding its nearest ancestor
 // that has a pane. Null when none has one.
@@ -18,7 +18,7 @@ function homeSpace(address, parents, tabOf, spaceOfTab) {
   }
   return null;
 }
-import { LABEL, seedGrants, pruneGrants, violations } from "../permissions.js";
+import { LABEL, seedGrants, pruneGrants, violations } from "../agents/permissions.js";
 import { cardGrants, saveGrants } from "./perms.js";
 
 export class Helpers {

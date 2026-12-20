@@ -75,7 +75,7 @@ function patch(proto, done) {
 
 {
   const done = new Set();
-  for (const make of [() => div(), () => h_flex(), () => v_flex(), () => image("mods/jazz-office/coffee.svg"), () => svg("mods/jazz-office/coffee.svg")]) {
+  for (const make of [() => div(), () => h_flex(), () => v_flex(), () => image("mods/jazz-office/assets/furniture/coffee.svg"), () => svg("mods/jazz-office/assets/furniture/coffee.svg")]) {
     try {
       patch(Object.getPrototypeOf(make()), done);
     } catch {

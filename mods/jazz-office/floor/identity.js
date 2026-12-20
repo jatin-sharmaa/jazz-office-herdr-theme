@@ -6,7 +6,7 @@
 // choice is remembered. A new agent does not repaint the people already here.
 // After seven agents, looks are reused and the tab name tells them apart.
 
-import { fnv } from "./text.js";
+import { fnv } from "../core/text.js";
 
 export const CAST = [
   { id: "ada", name: "Ada", body: "#F3B7C4" },

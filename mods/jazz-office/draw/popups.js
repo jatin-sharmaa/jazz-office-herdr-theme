@@ -3,13 +3,13 @@
 import { div, svg } from "gpui-kit";
 import { h_flex, v_flex, Input } from "gpui-base";
 import { shared, props } from "herdr";
-import { archiveList, archivedIds, daysLeft, ARCHIVE_DAYS } from "../archive.js";
-import { spaces, agents, panes, terminals, look } from "../source.js";
-import { statusOf, C } from "../theme.js";
-import { safeId, truncate, dirBase } from "../text.js";
-import { castByIndex } from "../identity.js";
-import { withShells, parentMap, treeOrder, personName } from "../people.js";
-import { wingTrees, otherWingRepos } from "../wings.js";
+import { archiveList, archivedIds, daysLeft, ARCHIVE_DAYS } from "../floor/archive.js";
+import { spaces, agents, panes, terminals, look } from "../core/source.js";
+import { statusOf, C } from "../core/theme.js";
+import { safeId, truncate, dirBase } from "../core/text.js";
+import { castByIndex } from "../floor/identity.js";
+import { withShells, parentMap, treeOrder, personName } from "../floor/people.js";
+import { wingTrees, otherWingRepos } from "../floor/wings.js";
 import { stop, smallKey, homeTilde, wideKey, iconOf } from "./ui.js";
 
 export function drawSpaces(view) {
@@ -82,7 +82,7 @@ export function drawRoomMenu(view) {
       .children(trees.map((t, i) => stop(h_flex().id(`repo-tree-${i}`).h(28).px(10).gap(8).items_center().rounded(6).cursor_pointer()
         .hover((x) => x.bg(C.raised))
         .on_click((_e, cx) => { cx.stop_propagation(); view.openHire(p.space, t.path); })
-        .child(svg("mods/jazz-office/branch.svg").size(11).flex_shrink_0().text_color(C.soft))
+        .child(svg("mods/jazz-office/assets/ui/branch.svg").size(11).flex_shrink_0().text_color(C.soft))
         .child(div().flex_1().min_w(0).overflow_hidden().whitespace_nowrap().text_ellipsis().text_size(12).text_color(C.ink).child(t.branch || "worktree"))
         .when(!!t.main, (el) => el.child(div().text_size(9).font_weight(800).text_color(C.soft).child("MAIN")))
         .child(div().font_family("Geist Mono").text_size(9).text_color(C.dim).child(t.n ? `${t.n} here` : "empty")))))
@@ -166,7 +166,7 @@ export function drawDiffBar(view) {
     .bg(C.chip).text_size(11).font_weight(600).text_color(C.ink).hover((s) => s.bg(C.hover))
     .tooltip(tip).on_click(() => action()).child(label));
   return h_flex().id("diff-bar").size_full().px(12).gap(10).items_center().bg(C.header).border_b(1).border_color(C.line)
-    .child(svg("mods/jazz-office/branch.svg").size(13).flex_shrink_0().text_color(C.soft))
+    .child(svg("mods/jazz-office/assets/ui/branch.svg").size(13).flex_shrink_0().text_color(C.soft))
     .child(div().text_size(12).font_weight(700).text_color(C.ink).flex_shrink_0().child(d.branch || "detached"))
     .child(div().min_w(0).flex_shrink(1).overflow_hidden().whitespace_nowrap().text_ellipsis().text_size(10).text_color(C.dim)
       .child(d.root ? homeTilde(d.root) : ""))

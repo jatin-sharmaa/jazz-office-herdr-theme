@@ -8,8 +8,8 @@
 // phone's glow and the book's page move.
 
 import { div } from "gpui-kit";
-import { fnv } from "./text.js";
-import { pulse } from "./motion.js";
+import { fnv } from "../core/text.js";
+import { pulse } from "../core/motion.js";
 
 const ACTIVITY_MS = 3 * 60 * 1000;
 export const ACTIVITIES = ["nap", "coffee", "book", "phone"];

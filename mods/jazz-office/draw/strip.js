@@ -1,12 +1,12 @@
 // The office-claude block (agent strip): dials, turn progress, compact and refresh.
-import { look } from "../source.js";
+import { look } from "../core/source.js";
 import { div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { shared } from "herdr";
-import { C, statusOf } from "../theme.js";
-import { truncate } from "../text.js";
+import { C, statusOf } from "../core/theme.js";
+import { truncate } from "../core/text.js";
 import { stop } from "./ui.js";
-import { pulse } from "../motion.js";
+import { pulse } from "../core/motion.js";
 
 // Claude sub-banner (design 2, "Gauges"): the focused Claude agent, read from
 // the status-line feed (~/.claude/statusline.sh writes claude-status/<t>.json).
@@ -20,7 +20,7 @@ function dial(id, pct, color, label, sub) {
     // Track: a bordered circle; arc: rings/ring-<n>.svg tinted. Both are
     // anti-aliased (paint_path is not, which drew jagged octagons).
     .child(div().absolute().top(2).left(2).size(30).rounded_full().border(4).border_color(C.chip))
-    .when(p != null && Math.round(p) > 0, (el) => el.child(layer(svg(`mods/jazz-office/rings/ring-${Math.round(p)}.svg`).text_color(color))))
+    .when(p != null && Math.round(p) > 0, (el) => el.child(layer(svg(`mods/jazz-office/assets/rings/ring-${Math.round(p)}.svg`).text_color(color))))
     .child(layer(div().flex().items_center().justify_center().font_family("Geist Mono").text_size(8).font_weight(700).text_color(p == null ? C.dim : color)
       .child(p == null ? "--" : `${Math.round(p)}`)));
   return h_flex().gap(8).items_center().flex_shrink_0()
@@ -83,7 +83,7 @@ function refreshButton(d, view) {
     .border(1).border_color(busy ? C.accent : C.loungeEdge)
     .hover((s) => s.bg(`${C.wash}12`))
     .on_click((_e, cx) => view.refreshClaude(cx))
-    .child(svg("mods/jazz-office/refresh.svg").size(13).text_color(busy ? C.accent : C.soft))
+    .child(svg("mods/jazz-office/assets/ui/refresh.svg").size(13).text_color(busy ? C.accent : C.soft))
     .when(!!ageText, (el) => el.child(div().text_size(8).text_color(C.soft).child(ageText))));
 }
 
@@ -128,7 +128,7 @@ export function drawClaude(view) {
   const root = h_flex().id("office-claude").size_full().items_center().p(1).px(17).gap(18).bg(C.line)
     .border_b(1).border_color(C.loungeEdge).text_color(C.ink).overflow_hidden();
   const mark = div().size(30).rounded(15).flex().items_center().justify_center().flex_shrink_0().bg(C.accentSoft).border(1).border_color(C.accent)
-    .child(svg("mods/jazz-office/claude-mark.svg").size(15).text_color(C.accent));
+    .child(svg("mods/jazz-office/assets/ui/claude-mark.svg").size(15).text_color(C.accent));
   if (!d || d.empty) {
     return root.child(mark.opacity(0.5)).child(div().text_size(11).text_color(C.soft)
       .child("No Claude agent running. Start Claude Code at a desk and its session shows here."))
@@ -178,7 +178,7 @@ export function drawClaude(view) {
     .when(!!turnProgress(d), (el) => el.child(bannerRule()).child(turnProgress(d)))
     .when(!!d.branch, (el) => el.child(bannerRule()).child(v_flex().min_w(0).flex_shrink(1).overflow_hidden()
       .child(h_flex().gap(6).items_center()
-        .child(svg("mods/jazz-office/branch.svg").size(13).flex_shrink_0().text_color(C.soft))
+        .child(svg("mods/jazz-office/assets/ui/branch.svg").size(13).flex_shrink_0().text_color(C.soft))
         .child(div().text_size(10).font_weight(700).text_color(C.ink).child(truncate(d.branch, 24)))
         .when(!!d.hash, (row) => row.child(div().font_family("Geist Mono").text_size(9).text_color(C.soft).child(d.hash)))
         .when(!!d.msg, (row) => row.child(div().text_size(10).text_color(C.soft).whitespace_nowrap().text_ellipsis().child(d.msg))))

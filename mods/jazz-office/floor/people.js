@@ -2,8 +2,8 @@
 // `cwd` and `machine` stay on the object for git and for notice grouping.
 // Draw code uses `dir`, the last segment, and must not print `cwd`.
 
-import { officeStatus, clockStatus } from "./theme.js";
-import { dirBase, sanitize } from "./text.js";
+import { officeStatus, clockStatus } from "../core/theme.js";
+import { dirBase, sanitize } from "../core/text.js";
 import { castByIndex } from "./identity.js";
 
 // What a person is called: the pane name someone gave them (`pane.rename`,

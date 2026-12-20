@@ -2,12 +2,12 @@
 import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { setShared, shared, window as osWindow, layoutOptions } from "herdr";
-import { archivedIds } from "../archive.js";
-import { agents, spaces, panes, look } from "../source.js";
-import { C, statusOf, officeStatus } from "../theme.js";
-import { safeId, truncate } from "../text.js";
-import { withShells } from "../people.js";
-import { wingReposOf } from "../wings.js";
+import { archivedIds } from "../floor/archive.js";
+import { agents, spaces, panes, look } from "../core/source.js";
+import { C, statusOf, officeStatus } from "../core/theme.js";
+import { safeId, truncate } from "../core/text.js";
+import { withShells } from "../floor/people.js";
+import { wingReposOf } from "../floor/wings.js";
 import { stop, rule, windowButtons } from "./ui.js";
 
 // Header (design A, "Marquee"): office name and tagline, three counters that

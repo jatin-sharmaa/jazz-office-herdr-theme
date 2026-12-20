@@ -1,8 +1,8 @@
 // Acting on one agent: focus, keys, card answers, rename, look, end, trust.
-import { demoOn, spaces } from "../source.js";
+import { demoOn, spaces } from "../core/source.js";
 import { run, openOverlay, shared, hc } from "herdr";
-import { pickCast } from "../identity.js";
-import { answerText, deliver, deliverKeys } from "../send.js";
+import { pickCast } from "../floor/identity.js";
+import { answerText, deliver, deliverKeys } from "../agents/send.js";
 import { writeJson, CAST_STORE } from "./store.js";
 
 export class AgentActions {

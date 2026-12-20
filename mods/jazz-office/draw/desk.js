@@ -2,14 +2,14 @@
 // helpers in front of a desk, the desk art.
 import { div, image, svg } from "gpui-kit";
 import { v_flex } from "gpui-base";
-import { C, statusOf, officeStatus } from "../theme.js";
-import { truncate, safeId, fnv } from "../text.js";
-import { SCREEN_W, STAR_ROWS, starRow, STAR_MS, FRAME_MS, screenRow } from "../screens.js";
-import { activityOf, activityProp, deskProps, deskProp } from "../props.js";
-import { castByIndex, castIndex } from "../identity.js";
+import { C, statusOf, officeStatus } from "../core/theme.js";
+import { truncate, safeId, fnv } from "../core/text.js";
+import { SCREEN_W, STAR_ROWS, starRow, STAR_MS, FRAME_MS, screenRow } from "../floor/screens.js";
+import { activityOf, activityProp, deskProps, deskProp } from "../floor/props.js";
+import { castByIndex, castIndex } from "../floor/identity.js";
 import { castBody, stop } from "./ui.js";
 import { wantsHome } from "../office/home.js";
-import { pulse, ticks } from "../motion.js";
+import { pulse, ticks } from "../core/motion.js";
 
 // A helper that says its work is finished: a calm green bubble, no waving.
 function homeBubble() {
@@ -99,7 +99,7 @@ export function personToken(person, spot, model, view) {
         ? { from: 0, to: 2, period: 520 }
         : { from: 0, to: 3, period: 2800 }, { urgent: blocked }))
     .when(blocked, (el) => el.child(wavingArm(person, id)))
-    .child(image(`mods/jazz-office/${person.cast}-${pose}.svg`).absolute().left(Math.round(2 * scale)).top(0).w(Math.round(68 * scale)).h(Math.round(80 * scale)))
+    .child(image(`mods/jazz-office/assets/people/${person.cast}-${pose}.svg`).absolute().left(Math.round(2 * scale)).top(0).w(Math.round(68 * scale)).h(Math.round(80 * scale)))
     // Held in front of the body, so drawn after it.
     .when(!!activity && activity !== "nap", (el) => el.child(activityProp(activity, id)));
   // A walk: as long as the distance needs at a stroll, after a small delay
@@ -246,7 +246,7 @@ function helperBlob(helper, i, view, more = 0) {
     // Busy and idle are placed the same way (a loop) so they line up exactly;
     // idle just breathes slowly instead of bobbing.
     .map(pulse("top", busy ? { from: top, to: top - 3, period: 480 + i * 70 } : { from: top - 1, to: top - 2, period: 3200 }, { urgent: st === "blocked" }))
-    .child(image(`mods/jazz-office/${cast}-${pose}.svg`).w(30).h(34).opacity(busy || st === "blocked" ? 1 : 0.7))
+    .child(image(`mods/jazz-office/assets/people/${cast}-${pose}.svg`).w(30).h(34).opacity(busy || st === "blocked" ? 1 : 0.7))
     // A one-liner under each: what it runs, else its name.
     // Both labels stay inside the card's frame (desk-local -14..178).
     .when(!!label, (el) => el.child(div().absolute().top(33).left(-15).w(60).flex().justify_center()
@@ -280,7 +280,7 @@ function deskBadge(kind, person, id) {
   const box = div().id(`badge-${id}`).absolute().left(68).top(53).w(20).h(16).rounded(4).flex().items_center().justify_center();
   if (kind === "claude") {
     return box.bg("#2a1c16").border(1).border_color(CLAUDE).tooltip("Claude Code")
-      .child(svg("mods/jazz-office/claude-mark.svg").size(10).text_color(CLAUDE));
+      .child(svg("mods/jazz-office/assets/ui/claude-mark.svg").size(10).text_color(CLAUDE));
   }
   if (kind === "shell") {
     return box.bg("#1b2029").border(1).border_color("#6b7a8f").tooltip("Terminal")

@@ -1,8 +1,8 @@
 // Prune branches: the rail button and the dialog (office/prune.js).
 import { div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { C } from "../theme.js";
-import { truncate } from "../text.js";
+import { C } from "../core/theme.js";
+import { truncate } from "../core/text.js";
 import { stop, homeTilde } from "./ui.js";
 
 export function pruneButton(view) {
@@ -13,7 +13,7 @@ export function pruneButton(view) {
     .tooltip(repo
       ? `Delete local branches whose remote branch is gone, in ${homeTilde(repo.root)}. Shows the list first.`
       : "Prune branches: the focused terminal isn't in a git repository")
-    .child(svg("mods/jazz-office/branch.svg").size(12).text_color(repo ? C.soft : C.faint))
+    .child(svg("mods/jazz-office/assets/ui/branch.svg").size(12).text_color(repo ? C.soft : C.faint))
     .child("Prune"));
 }
 
@@ -31,7 +31,7 @@ export function drawPrune(view) {
   const where = homeTilde(p.root || p.folder || "");
   const box = v_flex().id("prune-dialog").size_full().p(14).gap(10).rounded(10).bg(C.card).border(1).border_color(C.line)
     .child(h_flex().gap(8).items_center()
-      .child(svg("mods/jazz-office/branch.svg").size(14).text_color(C.soft))
+      .child(svg("mods/jazz-office/assets/ui/branch.svg").size(14).text_color(C.soft))
       .child(div().text_size(14).font_weight(700).text_color(C.ink).child("Prune branches"))
       .child(div().flex_1().min_w(0).overflow_hidden().whitespace_nowrap().text_ellipsis().text_size(11).text_color(C.dim).child(where)));
   const close = (label = "Close") => h_flex().gap(8).child(div().flex_1()).child(button("prune-close", label, C.chip, C.ink, () => view.pruneClose()));

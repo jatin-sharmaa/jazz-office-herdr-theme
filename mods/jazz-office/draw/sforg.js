@@ -1,11 +1,11 @@
 // The default org in the bottom bar (VS Code's status bar item: a plug and
 // the org's alias, with an Open Default Org button), and the picker.
-import { look } from "../source.js";
+import { look } from "../core/source.js";
 import { div, svg } from "gpui-kit";
 import { h_flex, v_flex, Input } from "gpui-base";
 import { shared } from "herdr";
-import { C } from "../theme.js";
-import { truncate } from "../text.js";
+import { C } from "../core/theme.js";
+import { truncate } from "../core/text.js";
 import { stop, homeTilde } from "./ui.js";
 import { SF_STATE, SF_ORGS } from "../office/sforg.js";
 
@@ -21,12 +21,12 @@ export function sfStatus(view) {
       .hover((x) => x.bg(C.hover))
       .tooltip("Open Default Org")
       .on_click(() => view.openDefaultOrg())
-      .child(svg("mods/jazz-office/browser.svg").size(13).text_color(C.soft)))))
+      .child(svg("mods/jazz-office/assets/ui/browser.svg").size(13).text_color(C.soft)))))
     .child(stop(h_flex().id("sf-org").h(22).px(6).gap(5).items_center().rounded(4).cursor_pointer()
       .hover((x) => x.bg(C.hover))
       .tooltip(tip)
       .on_click(() => view.openOrgPicker())
-      .child(svg("mods/jazz-office/plug.svg").size(13).text_color(s.target ? C.soft : C.dim))
+      .child(svg("mods/jazz-office/assets/ui/plug.svg").size(13).text_color(s.target ? C.soft : C.dim))
       .child(div().text_size(11).text_color(s.target ? C.ink : C.dim).child(truncate(name, 28)))));
 }
 

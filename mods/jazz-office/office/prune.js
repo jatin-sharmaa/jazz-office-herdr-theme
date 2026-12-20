@@ -2,8 +2,8 @@
 // focused terminal's repo, a repo's ⋯ menu item, and the dialog (role
 // "prune"): fetch and preview, pick, delete, then what was deleted.
 import { focused, openOverlay, closeOverlay, props, checking } from "herdr";
-import { spaces, demoOn } from "../source.js";
-import { repoRoot, preview, prune } from "../prune.js";
+import { spaces, demoOn } from "../core/source.js";
+import { repoRoot, preview, prune } from "../integrations/prune.js";
 
 export class Prune {
   // Rail only, every 2 s: is the focused terminal in a git repo? The button

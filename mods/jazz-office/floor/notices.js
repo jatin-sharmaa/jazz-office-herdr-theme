@@ -7,7 +7,7 @@
 // A notice states a fact. It does not give an instruction. Only the last
 // segment of a path is drawn. Nothing here can act.
 
-import { dirBase, formatDuration } from "./text.js";
+import { dirBase, formatDuration } from "../core/text.js";
 
 export const STALL_MS = 900000;
 export const FULL_HEAD = 90;

@@ -1,9 +1,9 @@
 // Dragging desks, rooms and the lounge edge.
-import { K } from "../scale.js";
-import { demoOn, spaces, agents, panes } from "../source.js";
+import { K } from "../core/scale.js";
+import { demoOn, spaces, agents, panes } from "../core/source.js";
 import { checking, run, notify } from "herdr";
-import { moveSeat, swallowsClick } from "../seats.js";
-import { withShells } from "../people.js";
+import { moveSeat, swallowsClick } from "../floor/seats.js";
+import { withShells } from "../floor/people.js";
 import { writeJson, SEAT_STORE, LOUNGE_STORE } from "./store.js";
 
 export class Drag {

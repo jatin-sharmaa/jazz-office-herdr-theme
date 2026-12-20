@@ -4,7 +4,7 @@
 // out from the clock at render time: no timer of its own. The script changes
 // every few minutes.
 
-import { fnv } from "./text.js";
+import { fnv } from "../core/text.js";
 
 export const CHAT_MS = 1900;
 // Frames per cycle: four lines, then quiet for the rest of it.

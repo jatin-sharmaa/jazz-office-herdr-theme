@@ -1,8 +1,8 @@
 // Tickets: the store, the ticket menu and add popup, Jira, panel toggles.
-import { demoOn, look } from "../source.js";
+import { demoOn, look } from "../core/source.js";
 import { shared, setShared, checking, readTextFile, appHome, openOverlay, notify, layoutOptions, exec } from "herdr";
-import { validStore, emptyStore, TICKET_STORE, ingest, addTickets, changeTicket, ticketKeys } from "../tickets.js";
-import { jiraNow, loadJira, openJiraUrl, openJiraEditor } from "../jira.js";
+import { validStore, emptyStore, TICKET_STORE, ingest, addTickets, changeTicket, ticketKeys } from "../integrations/tickets.js";
+import { jiraNow, loadJira, openJiraUrl, openJiraEditor } from "../integrations/jira.js";
 import { readJson, writeJson } from "./store.js";
 import { setLayoutOption } from "./layout.js";
 

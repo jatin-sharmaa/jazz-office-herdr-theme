@@ -2,13 +2,13 @@
 import { div, image } from "gpui-kit";
 import { v_flex, h_flex, Input } from "gpui-base";
 import { layoutOptions } from "herdr";
-import { C, statusOf } from "../theme.js";
-import { safeId, truncate, formatDuration } from "../text.js";
-import { dirtWords } from "../dirt.js";
-import { headWords } from "../head.js";
-import { CAST } from "../identity.js";
-import { HIRE, MAX_LIMIT, TALK, TALK_WORDS, inForce } from "../permissions.js";
-import { quickBlock } from "../quick.js";
+import { C, statusOf } from "../core/theme.js";
+import { safeId, truncate, formatDuration } from "../core/text.js";
+import { dirtWords } from "../agents/dirt.js";
+import { headWords } from "../agents/head.js";
+import { CAST } from "../floor/identity.js";
+import { HIRE, MAX_LIMIT, TALK, TALK_WORDS, inForce } from "../agents/permissions.js";
+import { quickBlock } from "../agents/quick.js";
 import { stop, line, wideKey, keyWords } from "./ui.js";
 import { wantsHome } from "../office/home.js";
 
@@ -39,7 +39,7 @@ function helperRows(helpers, view) {
     .children(helpers.map((h) => stop(h_flex().id(`hrow-${safeId(h.address)}`).h(30).px(4).gap(8).items_center().rounded(6).cursor_pointer()
       .hover((s) => s.bg(C.chip))
       .on_click((_e, cx) => { cx.stop_propagation(); view.openHelper(h.parent, h.address, cx); })
-      .child(image(`mods/jazz-office/${h.cast}-${helperPose(h)}.svg`).w(18).h(22))
+      .child(image(`mods/jazz-office/assets/people/${h.cast}-${helperPose(h)}.svg`).w(18).h(22))
       .child(v_flex().flex_1()
         .child(div().text_size(11).font_weight(700).text_color(C.ink).child(truncate(h.name, 20)))
         .child(div().font_family("Geist Mono").text_size(9).text_color(C.soft).child(h.command ? truncate(h.command, 22) : "—")))
@@ -69,7 +69,7 @@ function helperCard(parent, h, model, view) {
   return cardShell(view)
     .child(h_flex().items_center().gap(8)
       .child(stop(div().id("detail-back").px(4).cursor_pointer().text_color(C.soft).on_click((_e, cx) => { cx.stop_propagation(); view.back(cx); }).child("←")))
-      .child(image(`mods/jazz-office/${h.cast}-${helperPose(h)}.svg`).w(30).h(36))
+      .child(image(`mods/jazz-office/assets/people/${h.cast}-${helperPose(h)}.svg`).w(30).h(36))
       .child(v_flex().flex_1().gap(1)
         .child(div().text_size(14).font_weight(800).text_color(C.ink).child(truncate(h.name, 18)))
         .child(div().text_size(11).font_weight(700).text_color(helperColor(h)).child(helperWord(h))))
@@ -109,7 +109,7 @@ export function detailCard(model, view) {
   // (cardShell). Pressing a person reopens it on release, so that still works.
   return cardShell(view)
     .child(h_flex().items_center().gap(8)
-      .child(image(`mods/jazz-office/${person.cast}-${person.status === "blocked" ? "hand" : person.status === "idle" || person.status === "unsure" ? "doze" : "sit"}.svg`).w(36).h(42))
+      .child(image(`mods/jazz-office/assets/people/${person.cast}-${person.status === "blocked" ? "hand" : person.status === "idle" || person.status === "unsure" ? "doze" : "sit"}.svg`).w(36).h(42))
       .child(v_flex().flex_1().gap(1)
         .child(div().text_size(14).font_weight(800).text_color(C.ink).child(`${truncate(person.name, 20)}  ${person.programName}`))
         .child(div().text_size(11).font_weight(700).text_color(st.fg).child(st.label)))
@@ -239,7 +239,7 @@ function lookRow(person, view) {
         .border(on ? 2 : 1).border_color(on ? C.ink : "#00000000")
         .hover((s2) => s2.bg(C.chip))
         .on_click((_e, cx) => { cx.stop_propagation(); view.pickLook(person.address, i, cx); })
-        .child(image(`mods/jazz-office/${cast.id}-sit.svg`).w(20).h(23).ml(1)));
+        .child(image(`mods/jazz-office/assets/people/${cast.id}-sit.svg`).w(20).h(23).ml(1)));
     })));
 }
 

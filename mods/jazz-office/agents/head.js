@@ -7,7 +7,7 @@
 // The line itself is dropped by the caller. An unrecognised model is null,
 // not a token scraped out of the bar.
 
-import { stripAnsi } from "./text.js";
+import { stripAnsi } from "../core/text.js";
 
 const TAIL = 16;
 const STATUS_BAR = /[|·]/;

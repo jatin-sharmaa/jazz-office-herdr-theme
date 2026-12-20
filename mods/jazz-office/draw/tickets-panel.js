@@ -2,10 +2,10 @@
 import { div } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { shared } from "herdr";
-import { statusOf, C } from "../theme.js";
-import { safeId, truncate } from "../text.js";
-import { ago } from "../tickets.js";
-import { jiraNow, openJiraEditor } from "../jira.js";
+import { statusOf, C } from "../core/theme.js";
+import { safeId, truncate } from "../core/text.js";
+import { ago } from "../integrations/tickets.js";
+import { jiraNow, openJiraEditor } from "../integrations/jira.js";
 import { stop, menuDot, pillKey } from "./ui.js";
 
 // The Tickets panel: a lounge-like column on the right. Each card is a Jira

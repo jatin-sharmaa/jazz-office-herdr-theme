@@ -1,24 +1,24 @@
 import { View, div } from "gpui-kit";
-import { K, setScale } from "./scale.js";
+import { K, setScale } from "./core/scale.js";
 import { InputState, ScrollHandle } from "gpui-base";
-import { agents, spaces, panes, terminals, DEMO_READS, look } from "./source.js";
+import { agents, spaces, panes, terminals, DEMO_READS, look } from "./core/source.js";
 import {
   props, shared, setShared, checking, nextCommand, knownAgents, setWindowTitle, setBadge, setAgentOrder, settings, layoutOptions, theme,
 } from "herdr";
-import { archiveList, archivedIds } from "./archive.js";
-import { officeStatus, applyTheme, C } from "./theme.js";
-import { assignCasts } from "./identity.js";
-import { assignSeats } from "./seats.js";
-import { wingTint, REPO_RUG } from "./rooms.js";
-import { buildPeople, cwdKey, withShells, parentMap } from "./people.js";
-import { spacePlace } from "./repos.js";
-import { WING_REPOS_STORE, wingGroups } from "./wings.js";
-import { ticketView } from "./tickets.js";
-import { loadJira, initJiraEditor, drawJiraEditor } from "./jira.js";
-import { notices } from "./notices.js";
-import { Clocks, dayKey } from "./punch.js";
-import { matches } from "./filter.js";
-import { startQuickActions } from "./quick.js";
+import { archiveList, archivedIds } from "./floor/archive.js";
+import { officeStatus, applyTheme, C } from "./core/theme.js";
+import { assignCasts } from "./floor/identity.js";
+import { assignSeats } from "./floor/seats.js";
+import { wingTint, REPO_RUG } from "./floor/rooms.js";
+import { buildPeople, cwdKey, withShells, parentMap } from "./floor/people.js";
+import { spacePlace } from "./floor/repos.js";
+import { WING_REPOS_STORE, wingGroups } from "./floor/wings.js";
+import { ticketView } from "./integrations/tickets.js";
+import { loadJira, initJiraEditor, drawJiraEditor } from "./integrations/jira.js";
+import { notices } from "./floor/notices.js";
+import { Clocks, dayKey } from "./floor/punch.js";
+import { matches } from "./floor/filter.js";
+import { startQuickActions } from "./agents/quick.js";
 import { TITLE, TAGLINE, drawHeader } from "./draw/header.js";
 import { drawClaude } from "./draw/strip.js";
 import { drawHire, drawStandup, drawSpaces, drawDesks, drawRoomMenu, drawDiffBar, drawTicketMenu, drawTicketAdd, drawBrandEditor, drawAddRepo } from "./draw/popups.js";
@@ -45,7 +45,7 @@ import { Helpers } from "./office/helpers.js";
 import { Spaces } from "./office/spaces.js";
 import { Commands } from "./office/commands.js";
 import { mix } from "./office/mix.js";
-import { motion } from "./motion.js";
+import { motion } from "./core/motion.js";
 
 export default class Office extends View {
   init(initial, cx) {

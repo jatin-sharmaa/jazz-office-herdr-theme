@@ -1,9 +1,9 @@
 // Repos and worktrees in wings: reading checkouts, room menus, add/remove.
-import { demoOn, spaces } from "../source.js";
+import { demoOn, spaces } from "../core/source.js";
 import { checking, shared, exec, setShared, openOverlay, props, run, pickFolder, notify, home } from "herdr";
-import { cwdKey } from "../people.js";
-import { readCheckout } from "../repos.js";
-import { repoId, withWingRepo, parseWorktrees, pruneWingRepos, otherWingRepos, withoutWingRepo } from "../wings.js";
+import { cwdKey } from "../floor/people.js";
+import { readCheckout } from "../floor/repos.js";
+import { repoId, withWingRepo, parseWorktrees, pruneWingRepos, otherWingRepos, withoutWingRepo } from "../floor/wings.js";
 
 export class Repos {
   // Every folder an agent is in and every repo a wing holds: which repo and
