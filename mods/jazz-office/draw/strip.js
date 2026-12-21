@@ -141,9 +141,13 @@ export function drawClaude(view) {
     .child(div().text_size(11).font_weight(700).text_color(C.bubbleInk).child(truncate(d.name || "", 18)))
     .when(!!d.model, (el) => el.child(div().text_size(11).text_color(C.ink).child(`· ${d.model}`)))
     .when(d.focused === false, (el) => el.child(div().ml(4).px(5).rounded(4).bg(C.chip).text_size(8).font_weight(700).text_color(C.soft).child("LAST FOCUSED"))));
-  if (d.waiting) {
-    return root.child(mark).child(v_flex().child(nameButton)
-      .child(div().text_size(9).text_color(C.soft).child("Waiting for its status line: it writes after the next reply.")))
+  if (d.waiting || d.nofeed) {
+    const words = d.nofeed
+      ? "No figures: this project uses its own status line, or ours is not set up."
+      : "Waiting for its status line: it writes after the next reply.";
+    const note = div().id("strip-nofeed").text_size(9).text_color(C.soft).child(words)
+      .when(!!d.nofeed, (el) => el.tooltip("The strip reads what claude/statusline.sh writes. A project whose .claude/settings.json sets its own statusLine keeps it, so its agents show no figures here and are not in ALL AGENTS TODAY. install.sh sets ours up."));
+    return root.child(mark).child(v_flex().child(nameButton).child(note))
       .when(!!turnProgress(d), (el) => el.child(bannerRule()).child(turnProgress(d)))
       .child(div().flex_1()).child(refreshButton(null, view));
   }

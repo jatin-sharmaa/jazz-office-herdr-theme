@@ -95,7 +95,11 @@ export class ClaudeFeed {
         turnEnd: turn ? turn.end : null,
         tasks,
       };
-      this.setClaude(data && typeof data === "object" ? { ...data, ...who } : { ...who, waiting: true });
+      // No file yet: wait for the first reply. A reply has finished and still
+      // none: the figures are not coming (the project has its own status
+      // line, or ours is not set up).
+      const missing = turn && turn.end ? { nofeed: true } : { waiting: true };
+      this.setClaude(data && typeof data === "object" ? { ...data, ...who } : { ...who, ...missing });
       cx2.notify();
     });
   }
