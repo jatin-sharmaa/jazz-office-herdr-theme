@@ -11,8 +11,11 @@ Check every change with `herdr-app check <path to this folder>` and
 ## Roles
 
 One mod draws several parts of the layout. Each node of
-`layouts/jazz-office.json` that uses it passes `props.role`, and `render()`
-in `main.js` picks the draw function for that role:
+`layouts/jazz-office.json` that uses it passes `props.role`. The table in
+`roles/index.js` gives each role its `setup` (fields and inputs; runs under
+`herdr-app check` too), `start` (timers and reads; skipped under check) and
+`draw`. The code for each lives in `roles/floor.js`, `roles/bars.js`
+(header, strip, rail) and `roles/dialogs.js`. A new role is a row there:
 
 - `header`: title, tagline, counters, wing badges (`draw/header.js`).
 - `claude`: the agent strip with context and usage rings (`draw/strip.js`).
@@ -29,8 +32,11 @@ in `main.js` picks the draw function for that role:
 - `rail`: the bottom bar (`draw/rail.js`, `draw/sforg.js`).
 - `pane`: the terminal pane's header (`drawPane` in `draw/rail.js`);
   `foot`: the strip under the terminal.
-- dialogs (Hire, Standup, spaces, brand, Salesforce org, diff title bar):
-  `draw/popups.js`.
+- popups: the ⋯ menus, spaces and desks pickers (`draw/menus.js`), Hire and
+  Standup (`draw/hire.js`), office name, new ticket and + Add repo
+  (`draw/editors.js`), the diff window's bar (`draw/diffbar.js`), the
+  Salesforce org picker (`draw/sforg.js`), Prune (`draw/prune.js`) and the
+  Jira site editor (`integrations/jira.js`).
 
 Each role is its own copy of the Office view. They talk through shared
 state (`shared` / `setShared`). Every `jazz-office.<command>` (palette,
@@ -41,6 +47,8 @@ The rail does not run `tick()`; it has its own timers.
 ## Files
 
 - `main.js`: the `Office` view (`init`, `tick`, `floorModel`, `render`...).
+  `init` sets the fields every copy has, then runs its role's `setup` and
+  `start` from `roles/`.
   At the end, `mix(Office, ...)` copies in the methods from `office/*.js`
   (`office/mix.js` throws if a name is defined twice). Inside those
   methods `this` is the Office.

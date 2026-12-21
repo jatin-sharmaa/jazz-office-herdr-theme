@@ -95,7 +95,7 @@ accent `#d9700a`), following the system's appearance.
   `{ light: "jazz-light", dark: "jazz" }`; nodes use theme colour names.
 - **Mod `jazz-office`**: one mod, one view per `props.role` (header, claude,
   floor, rail, pane, hire, standup, spaces, desks, roommenu, ticketmenu,
-  ticketadd, addrepo, diffbar). `main.js` holds the view class (methods grouped in `office/*.js`),
+  ticketadd, addrepo, diffbar, ...; the table is `roles/index.js`). `main.js` holds the view class (methods grouped in `office/*.js`),
   `floor/place.js` lays out the floor, `draw/*.js`
   draws it, `core/theme.js` maps Herdr's `theme()` colours to the palette
   (`applyTheme`), `core/collapse.js` moves the terminal (`layout.set`), `floor/wings.js`
