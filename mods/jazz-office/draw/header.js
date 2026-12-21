@@ -15,27 +15,23 @@ import { stop, rule, windowButtons } from "./ui.js";
 const HEADER_WINGS = 3;
 const URGENCY = { blocked: 4, done: 3, working: 2, idle: 1 };
 
-// One counter tile: big number over a small caps word; a press filters the floor.
-function counterTile(id, n, word, color, status, active, alert, compact = false) {
-  const lit = alert && n > 0;
+// One counter tile: big number over a small caps word; a press filters the
+// floor to that status. `lit`: the colour it lights up in while non-zero
+// (states that want you), else null.
+function counterTile(id, n, word, color, status, active, lit, tip, compact = false) {
+  const on = !!lit && n > 0;
+  const tile = (el) => stop(el.id(id).cursor_pointer().flex_shrink_0()
+    .bg(active ? C.hover : on ? C.accentSoft : C.card2)
+    .when(on || active, (e) => e.border(1).border_color(on ? lit : C.loungeEdge))
+    .hover((st) => st.bg(on ? C.accentHover : C.chip))
+    .tooltip(active ? "Show everyone again" : tip)
+    .on_click(() => setShared("office.status", active ? "" : status)));
+  const number = div().font_family("Geist Mono").font_weight(700).line_height(1).text_color(n > 0 ? color : C.faint).child(String(n));
+  // Nothing there: number and word both dim, so live counts stand out.
+  const label = div().text_size(10).font_weight(600).text_color(on ? C.bubbleInk : n > 0 ? C.soft : C.faint).child(word);
   // Compact header: one pill, number beside the word.
-  if (compact) {
-    return stop(h_flex().id(id).h(28).px(10).gap(6).items_center().rounded(14).cursor_pointer().flex_shrink_0()
-      .bg(active ? C.hover : lit ? C.accentSoft : C.card2)
-      .when(lit || active, (el) => el.border(1).border_color(lit ? statusOf("blocked").fg : C.loungeEdge))
-      .hover((s) => s.bg(lit ? C.accentHover : C.chip))
-      .on_click(() => setShared("office.status", active ? "" : status))
-      .child(div().font_family("Geist Mono").font_weight(700).text_size(14).line_height(1).text_color(n > 0 ? color : C.faint).child(String(n)))
-      .child(div().text_size(10).font_weight(600).text_color(lit ? C.bubbleInk : n > 0 ? C.soft : C.faint).child(word)));
-  }
-  return stop(v_flex().id(id).min_w(76).px(12).py(6).rounded(8).cursor_pointer()
-    .bg(active ? C.hover : lit ? C.accentSoft : C.card2)
-    .when(lit || active, (el) => el.border(1).border_color(lit ? statusOf("blocked").fg : C.loungeEdge))
-    .hover((s) => s.bg(lit ? C.accentHover : C.chip))
-    .on_click(() => setShared("office.status", active ? "" : status))
-    // Nothing there: number and word both dim, so live counts stand out.
-    .child(div().font_family("Geist Mono").font_weight(700).text_size(20).line_height(1).text_color(n > 0 ? color : C.faint).child(String(n)))
-    .child(div().text_size(10).font_weight(600).text_color(lit ? C.bubbleInk : n > 0 ? C.soft : C.faint).child(word)));
+  if (compact) return tile(h_flex().h(28).px(10).gap(6).items_center().rounded(14)).child(number.text_size(14)).child(label);
+  return tile(v_flex().min_w(76).px(12).py(6).rounded(8)).child(number.text_size(20)).child(label);
 }
 
 // A wing badge: status dot (its most urgent agent), name, head count, and
@@ -67,7 +63,7 @@ export function drawHeader(view) {
   // Pressing the name opens its editor.
   const named = (el) => stop(el.id("office-name").cursor_pointer().rounded(4).on_click((_e, cx) => { cx.stop_propagation(); view.openBrandEditor(); }));
   const list = agents();
-  const counts = { working: 0, blocked: 0, idle: 0 };
+  const counts = { working: 0, blocked: 0, idle: 0, done: 0 };
   for (const agent of list) if (agent.status in counts) counts[agent.status] += 1;
   const status = typeof shared("office.status") === "string" ? shared("office.status") : "";
   const os = osWindow();
@@ -109,9 +105,16 @@ export function drawHeader(view) {
         .children([...`— ${tagline.toUpperCase()} —`].map((ch) => div().child(ch === " " ? "\xa0" : ch))))))
     .child(rule(ruleH))
     .child(h_flex().gap(6).flex_shrink_0()
-      .child(counterTile("count-working", counts.working, "WORKING", statusOf("working").fg, "working", status === "working", false, compact))
-      .child(counterTile("count-idle", counts.idle, "IDLE", C.idleTile, "idle", status === "idle", false, compact))
-      .child(counterTile("count-questions", counts.blocked, "QUESTIONS", statusOf("blocked").fg, "blocked", status === "blocked", true, compact)))
+      // The two that want you first: waiting on a question, then finished
+      // and not looked at yet (Herdr's "done", until you open the terminal).
+      .child(counterTile("count-questions", counts.blocked, "QUESTIONS", statusOf("blocked").fg, "blocked", status === "blocked", statusOf("blocked").fg,
+        "Agents waiting on a question: click to show only them", compact))
+      .child(counterTile("count-unread", counts.done, "UNREAD", statusOf("done").fg, "done", status === "done", statusOf("done").fg,
+        "Agents that finished and you haven't looked at yet: click to show only them", compact))
+      .child(counterTile("count-working", counts.working, "WORKING", statusOf("working").fg, "working", status === "working", null,
+        "Click to show only working agents", compact))
+      .child(counterTile("count-idle", counts.idle, "IDLE", C.idleTile, "idle", status === "idle", null,
+        "Click to show only idle agents", compact)))
     .child(rule(ruleH))
     .child(h_flex().id("wings-area").flex_1().min_w(0).gap(6).items_center()
       .child(h_flex().id("wings").flex_shrink(1).min_w(0).gap(6).items_center().overflow_hidden()
@@ -128,7 +131,7 @@ export function drawHeader(view) {
     .when(!!costToday, (el) => el.child(v_flex().id("cost-today").items_end().flex_shrink_0()
       .tooltip(`Claude spend since midnight across ${costToday.sessions} session${costToday.sessions === 1 ? "" : "s"} (API list prices, as Claude Code reports them)`)
       .child(div().font_family("Geist Mono").text_size(16).font_weight(700).line_height(1).text_color(C.bubbleInk).child(`$${costToday.total.toFixed(2)}`))
-      .child(div().text_size(9).font_weight(600).text_color(C.soft).child("TODAY"))))
+      .child(div().text_size(9).font_weight(600).text_color(C.soft).child("ALL AGENTS TODAY"))))
     .child(rule(ruleH))
     .child(div().font_family("Geist Mono").font_weight(800).text_size(13).text_color(C.ink).pl(4).flex_shrink_0().whitespace_nowrap().child(hm))
     .when(!!os?.buttons, (el) => el.child(windowButtons(os)));

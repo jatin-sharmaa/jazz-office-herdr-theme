@@ -189,9 +189,12 @@ export function drawClaude(view) {
           .child(div().text_color(color).child(text)))))))
     .child(div().flex_1())
     .child(h_flex().gap(18).items_center().flex_shrink_0()
-      .child(v_flex().items_end()
+      // This agent's whole session, which can be older than today: the
+      // header's TODAY is every agent's spend since midnight.
+      .child(v_flex().id("session-cost").items_end()
+        .tooltip("This agent's spend since its session started (API list prices). The header's TODAY counts every agent since midnight.")
         .child(div().font_family("Geist Mono").text_size(16).font_weight(700).text_color(C.bubbleInk).child(`$${(Number(d.cost) || 0).toFixed(2)}`))
-        .child(div().text_size(8).text_color(C.soft).child("this session")))
+        .child(div().text_size(9).text_color(C.soft).child("whole session")))
       // Tokens: the last turn and the whole session, in and out.
       .child(h_flex().id("token-table").gap(8).font_family("Geist Mono").text_size(9).text_color(C.soft)
         .tooltip("Tokens sent to (in) and written by (out) the model: the last turn, and the whole session")

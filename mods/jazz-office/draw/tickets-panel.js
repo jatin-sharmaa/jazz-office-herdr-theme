@@ -64,7 +64,7 @@ export function drawTicketsPanel(world, scene, model, view) {
     .child(div().text_size(9).font_weight(700).text_color(C.dim).child(text))
     .child(div().text_size(9).text_color(C.faint).child(String(n)));
   const empty = !tv.active.length && !tv.pinned.length && !tv.parked.length && !doneList.length;
-  const list = v_flex().id("tickets-list").flex_1().min_h(0).w_full().gap(6).overflow_y_scroll()
+  const list = v_flex().id("tickets-list").flex_1().min_h(0).w_full().gap(6).overflow_y_scrollbar()
     .when(empty, (el) => el.child(v_flex().pt(18).px(6).gap(6)
       .child(div().text_size(11).text_color(C.soft).child("No tickets yet."))
       .child(div().text_size(10).line_height(1.4).text_color(C.dim)

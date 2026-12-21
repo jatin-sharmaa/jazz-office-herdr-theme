@@ -114,6 +114,8 @@ export function detailCard(model, view) {
         .child(div().text_size(14).font_weight(800).text_color(C.ink).child(`${truncate(person.name, 20)}  ${person.programName}`))
         .child(div().text_size(11).font_weight(700).text_color(st.fg).child(st.label)))
       .child(stop(div().id("detail-close").px(6).cursor_pointer().text_color(C.dim).on_click((_e, cx) => view.clear(cx)).child("×"))))
+    // Waiting on you: the question and its answers come first.
+    .when(person.status === "blocked", (el) => el.child(askBlock(person, model, view, id)))
     .child(renameRow("name", person.name === person.castName ? person.name : `${person.name} (${person.castName})`, `rename-agent-${id}`,
       () => view.renameAgent(person.address)))
     .child(line("status", `${st.label} for ${person.assumed ? "~" : ""}${formatDuration(person.statusMs) || "0s"}`))
@@ -128,7 +130,6 @@ export function detailCard(model, view) {
     .child(line("context", headWords(person.head) || "not read yet"))
     .when(!!person.model, (el) => el.child(line("model", person.model)))
     .when(wantsHome(person.address), (el) => el.child(homeBlock(person.address, view, id)))
-    .when(person.status === "blocked", (el) => el.child(askBlock(person, model, view, id)))
     .when(view.replyFor === person.address && !!view.replyInput, (el) => el.child(
       v_flex().gap(6).mt(4)
         .child(Input.new(view.replyInput).h(30).px(8).rounded(6).border(1).border_color(C.line).bg(C.bg).text_size(12).text_color(C.ink))

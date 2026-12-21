@@ -64,6 +64,8 @@ const JAZZ = {
   desk: "#6e5438",
   deskFront: "#4a3824",
   screen: "#050805",
+  // Text on a desk monitor: the screen is art and stays dark in every theme.
+  screenInk: "#d6ecd2",
 };
 
 const JAZZ_STATUS = { working: "#5ce08a", blocked: "#ffc14d", idle: "#8b97aa", done: "#4fd6e8", unsure: "#c48bff", shell: "#9fb4c8" };
@@ -194,6 +196,7 @@ export function applyTheme(t) {
       desk: JAZZ.desk,
       deskFront: JAZZ.deskFront,
       screen: JAZZ.screen,
+      screenInk: JAZZ.screenInk,
     });
     STATUS.working.fg = t.working || JAZZ_STATUS.working;
     STATUS.blocked.fg = t.blocked || JAZZ_STATUS.blocked;

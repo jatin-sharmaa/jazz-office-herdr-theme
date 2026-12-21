@@ -33,22 +33,24 @@ function bubble(person) {
 // the status is still there at a glance without a separate label.
 
 
-// A small mark after the name for what the agent may do: + hire, ⇄ talk,
-// and ? when its labels give it more than the card set.
-function permMarks(view, address) {
-  if (!view || typeof view.permsOf !== "function") return "";
-  const p = view.permsOf(address);
-  const outside = typeof view.permsOutside === "function" && view.permsOutside(address).length > 0;
-  return `${p.hire !== "off" ? " +" : ""}${p.talk !== "off" ? " ⇄" : ""}${outside ? " ?" : ""}`;
-}
+// A mark before the name for the two states that want you, so they don't
+// rest on the border colour alone: ! waiting on a question, ✓ finished and
+// not looked at yet. (What an agent may do is on its card.)
+const NAME_MARK = { blocked: "! ", done: "✓ " };
 
-function nameTag(person, selected, view) {
+function nameTag(person, selected) {
   const st = statusOf(person.status);
+  const mark = NAME_MARK[person.status] || "";
   return div().px(8).h(18).flex().items_center().rounded(9).bg(person.focused ? C.accentSoft : selected ? C.chip : C.card2)
     .border(person.focused ? 2 : 1).border_color(person.focused ? C.accent : st.fg)
     .text_size(11).font_weight(700).text_color(selected ? C.ink : C.soft)
-    .child(truncate(person.name, 16) + permMarks(view, person.address));
+    .when(!!mark, (el) => el.child(div().text_color(st.fg).child(mark)))
+    .child(truncate(person.name, 16));
 }
+
+// Herdr names a tab by its number until someone names it; a lone "2" under a
+// desk says nothing, so only real names are shown.
+const tabLabel = (name) => (name && !/^\d+$/.test(String(name).trim()) ? name : "");
 
 // Under the name tag: who this desk reports to (a promoted helper) or how many
 // report to it, else its tab, so the hierarchy reads off the floor.
@@ -58,8 +60,9 @@ function orgLine(person) {
     return div().text_size(9).font_weight(700).text_color(C.accent)
       .child(truncate(`${"↳".repeat(Math.min(person.depth || 1, 3))} ${person.parentName}${reports ? ` · leads ${reports}` : ""}`, 24));
   }
-  if (reports) return div().text_size(9).font_weight(700).text_color(C.accent).child(truncate(`leads ${reports} · ${person.tabName || ""}`, 24));
-  return div().text_size(9).text_color(C.dim).child(truncate(person.tabName || "", 20));
+  const tab = tabLabel(person.tabName);
+  if (reports) return div().text_size(9).font_weight(700).text_color(C.accent).child(truncate(`leads ${reports}${tab ? ` · ${tab}` : ""}`, 24));
+  return div().text_size(9).text_color(C.dim).child(truncate(tab, 20));
 }
 
 function wavingArm(person, id) {
@@ -118,7 +121,7 @@ export function personToken(person, spot, model, view) {
     // Just the name off the desk: the tab name is already under their desk
     // (deskArt), and seated people have both there instead.
     .when(!seated, (el) => el
-      .child(nameTag(person, model.selected?.address === person.address, view)));
+      .child(nameTag(person, model.selected?.address === person.address)));
   // Lounge spots are measured up from the floor's bottom. "bottom" cannot be
   // animated, so the token sits on the bottom edge and is lifted by a
   // relative top offset, which can.
@@ -202,7 +205,7 @@ function monitorText(person, id) {
   }
   if (person.status === "working" && person.command) {
     return v_flex()
-      .child(mono(div()).font_weight(700).text_color(C.ink).child(centered(person.command)))
+      .child(mono(div()).font_weight(700).text_color(C.screenInk).child(centered(person.command)))
       .child(mono(div().id(`chug-${id}`)).text_color(st.fg).map(ticks(chugFrames(), FRAME_MS)));
   }
   return v_flex()
@@ -318,7 +321,7 @@ export function deskArt(desk, person, view, helpers = [], space = null, where = 
     .on_click((e, cx) => { cx.stop_propagation(); if (view.consumeDragClick()) return; view.focusAgent(person.address, cx, (e && e.click_count >= 2) === true); })
     // Their pane has the keyboard: Herdr's own focus color, as on the pane
     // border below. On screen but not focused (a split tab): a faint outline.
-    .when(person.focused || person.shown, (el) => el.child(div().absolute().left(-14).top(-18).w(192).h(148).rounded(12)
+    .when(person.focused || person.shown, (el) => el.child(div().absolute().left(-14).top(-8).w(192).h(138).rounded(12)
       .border(person.focused ? 2 : 1).border_color(person.focused ? C.accent : C.loungeEdge)
       .bg(person.focused ? C.accentWash : "#00000000")))
     .child(div().absolute().left(68).top(0).w(66).h(36).rounded(3).bg(C.screen).border(2)
@@ -350,6 +353,6 @@ export function deskArt(desk, person, view, helpers = [], space = null, where = 
       i === HELPERS_SHOWN - 1 ? Math.max(0, helpers.length - HELPERS_SHOWN) : 0)))
     // Name and tab at the bottom of the (taller) desk card.
     .child(v_flex().absolute().left(0).top(93).w(164).items_center().pb(4)
-      .child(nameTag(person, false, view))
+      .child(nameTag(person, false))
       .child(away ? div().text_size(9).text_color(C.soft).child(away) : orgLine(person)));
 }
