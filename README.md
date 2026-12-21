@@ -195,4 +195,5 @@ MIT, see `LICENSE`, except these parts from Herdr, under the Apache License
 - `mods/office-peek`: Herdr's `peek` mod with Promote to desk (its `LICENSE`);
 - `mods/jazz-menu`: Herdr's `menu` mod with Copy and Paste (its `LICENSE` and
   `NOTICE`);
-- `mods/jazz-office/icons/claude.svg` (see its `NOTICE`).
+- `mods/jazz-office`: began as Herdr's `office` mod (its `LICENSE` and
+  `NOTICE`), including `icons/claude.svg` (see its `NOTICE`).

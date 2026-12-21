@@ -1,0 +1,9 @@
+jazz-office began as a copy of the "office" mod (version 0.1.21) that ships
+with Herdr, licensed under the Apache License 2.0 (see LICENSE in this folder).
+
+Changed: files sorted into folders; Jira tickets, Salesforce orgs, branch
+pruning, the Claude Code status strip, Hire and Standup, the lounge, the
+shutter, the Jazz theme, header counters and many smaller changes. See
+NOTES.md and RECIPE.md for what the mod does now.
+
+icons/claude.svg comes from Herdr's "agents" mod (see icons/NOTICE).
