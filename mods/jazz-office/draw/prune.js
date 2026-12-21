@@ -49,7 +49,7 @@ export function drawPrune(view) {
     .child(div().text_size(10).font_weight(700).text_color(C.dim).child("KEPT"))
     .children(skipped.map((b, i) => h_flex().id(`prune-skip-${i}`).gap(8).items_center()
       .child(div().text_size(12).text_color(C.dim).child(truncate(b.name, 40)))
-      .child(div().text_size(10).text_color(C.faint).child(b.skip))));
+      .child(div().text_size(10).text_color(C.dim).child(b.skip))));
   if (p.phase === "empty") {
     return box.child(div().text_size(13).text_color(C.ink).child("No branches to prune"))
       .when(skipped.length > 0, (el) => el.child(skippedList()))

@@ -28,7 +28,7 @@ function counterTile(id, n, word, color, status, active, lit, tip, compact = fal
     .on_click(() => setShared("office.status", active ? "" : status)));
   const number = div().font_family("Geist Mono").font_weight(700).line_height(1).text_color(n > 0 ? color : C.faint).child(String(n));
   // Nothing there: number and word both dim, so live counts stand out.
-  const label = div().text_size(10).font_weight(600).text_color(on ? C.bubbleInk : n > 0 ? C.soft : C.faint).child(word);
+  const label = div().text_size(10).font_weight(600).text_color(on ? C.bubbleInk : n > 0 ? C.soft : C.dim).child(word);
   // Compact header: one pill, number beside the word.
   if (compact) return tile(h_flex().h(28).px(10).gap(6).items_center().rounded(14)).child(number.text_size(14)).child(label);
   return tile(v_flex().min_w(76).px(12).py(6).rounded(8)).child(number.text_size(20)).child(label);

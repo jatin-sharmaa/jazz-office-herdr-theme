@@ -17,7 +17,7 @@ const JAZZ = {
   loungeEdge: "#4a4a5e",
   ink: "#d6ecd2",
   soft: "#a8c4a2",
-  dim: "#7a8a78",
+  dim: "#8fa08d",
   faint: "#4a5448",
   line: "#3a3a4a",
   chip: "#2c2c38",
@@ -168,6 +168,18 @@ const DARK_RUGS = RUGS.map((r) => ({ ...r }));
 const DARK_REPO = { ...REPO_RUG };
 const DARK_PLAIN = { ...PLAIN_RUG };
 
+// Text colours must read on every surface they sit on: at least 4.5:1, the
+// WCAG level for small text. Moves c towards fg until it does.
+export function contrast(a, b) {
+  const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p);
+  return (x + 0.05) / (y + 0.05);
+}
+function legible(c, fg, backs, min = 4.5) {
+  let out = c;
+  for (let t = 0.05; t <= 1 && backs.some((b) => contrast(out, b) < min); t += 0.05) out = mix(c, fg, t);
+  return out;
+}
+
 let applied = "";
 
 // Point the palette at the current theme. Cheap when nothing changed; call
@@ -188,6 +200,8 @@ export function applyTheme(t) {
     const accent = t.accent || JAZZ.accent;
     const good = (dark ? t.ansi10 : t.ansi2) || t.working || "#3cb371";
     const red = (dark ? t.ansi9 : t.ansi1) || "#d04040";
+    // Where small text sits: the canvas, bars, cards and chips.
+    const surfaces = [canvas, t.chrome, t.surface, t.raised, t.background].filter(Boolean);
     Object.assign(C, {
       bg: canvas,
       header: t.chrome || canvas,
@@ -195,8 +209,8 @@ export function applyTheme(t) {
       lounge: t.surface || canvas,
       loungeEdge: t.border || mix(canvas, fg, 0.3),
       ink: fg,
-      soft: t.muted || mix(fg, canvas, 0.25),
-      dim: t.dim || mix(fg, canvas, 0.45),
+      soft: legible(t.muted || mix(fg, canvas, 0.25), fg, surfaces),
+      dim: legible(t.dim || mix(fg, canvas, 0.45), fg, surfaces),
       faint: mix(t.dim || fg, canvas, 0.5),
       line: mix(t.border || fg, canvas, 0.3),
       chip: t.raised || mix(canvas, fg, 0.12),

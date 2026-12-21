@@ -62,7 +62,7 @@ export function drawTicketsPanel(world, scene, model, view) {
   const doneList = tv.done || [];
   const head = (text, n) => h_flex().w_full().pt(6).pb(2).gap(6).items_center()
     .child(div().text_size(9).font_weight(700).text_color(C.dim).child(text))
-    .child(div().text_size(9).text_color(C.faint).child(String(n)));
+    .child(div().text_size(9).text_color(C.dim).child(String(n)));
   const empty = !tv.active.length && !tv.pinned.length && !tv.parked.length && !doneList.length;
   const list = v_flex().id("tickets-list").flex_1().min_h(0).w_full().gap(6).overflow_y_scrollbar()
     .when(empty, (el) => el.child(v_flex().pt(18).px(6).gap(6)
@@ -75,24 +75,24 @@ export function drawTicketsPanel(world, scene, model, view) {
       .child(stop(h_flex().id("tickets-parked").w_full().pt(6).pb(2).gap(6).items_center().rounded(4).cursor_pointer().hover((s) => s.bg(C.hover2))
         .on_click((_e, cx) => { cx.stop_propagation(); view.toggleParked(); })
         .child(div().text_size(9).font_weight(700).text_color(C.dim).child(`${parkedOpen ? "▾" : "▸"} PARKED`))
-        .child(div().text_size(9).text_color(C.faint).child(String(tv.parked.length)))
+        .child(div().text_size(9).text_color(C.dim).child(String(tv.parked.length)))
         .child(div().flex_1())
-        .child(div().text_size(9).text_color(C.faint).child("no agent on it"))))
+        .child(div().text_size(9).text_color(C.dim).child("no agent on it"))))
       .when(parkedOpen, (e2) => e2.children(tv.parked.map((t) => ticketCard(t, view, now)))))
     .when(doneList.length > 0, (el) => el
       .child(stop(h_flex().id("tickets-done").w_full().pt(6).pb(2).gap(6).items_center().rounded(4).cursor_pointer().hover((s) => s.bg(C.hover2))
         .on_click((_e, cx) => { cx.stop_propagation(); view.toggleDoneList(); })
         .child(div().text_size(9).font_weight(700).text_color(C.dim).child(`${doneOpen ? "▾" : "▸"} DONE`))
-        .child(div().text_size(9).text_color(C.faint).child(String(doneList.length)))
+        .child(div().text_size(9).text_color(C.dim).child(String(doneList.length)))
         .child(div().flex_1())
-        .when(tv.doneToday > 0, (e2) => e2.child(div().text_size(9).text_color(C.faint).child(`${tv.doneToday} today`)))))
+        .when(tv.doneToday > 0, (e2) => e2.child(div().text_size(9).text_color(C.dim).child(`${tv.doneToday} today`)))))
       .when(doneOpen, (e2) => e2.children(doneList.map((t) => ticketCard(t, view, now)))));
   // Under the lounge, down to the floor's bottom edge.
   world.child(v_flex().id("tickets-panel").absolute().left(pane.x).top(pane.y).w(pane.w).bottom(12)
     .rounded(16).bg(C.lounge).border(1).border_color(C.loungeEdge).px(10).pt(8).pb(10).gap(4)
     .child(h_flex().w_full().gap(6).items_center()
       .child(div().text_size(10).font_weight(700).text_color(C.dim).child("TICKETS"))
-      .child(div().text_size(10).text_color(C.faint).child(String(tv.active.length + tv.pinned.length)))
+      .child(div().text_size(10).text_color(C.dim).child(String(tv.active.length + tv.pinned.length)))
       .child(div().flex_1())
       .when(Object.keys(view.ticketStore().tickets || {}).length > 0, (el) => {
         const armed = Date.now() - (view.ticketsClearArmed || 0) < 4000;
@@ -104,7 +104,7 @@ export function drawTicketsPanel(world, scene, model, view) {
       })
       .child(pillKey("tickets-add", "+ Add", C.good, () => view.openTicketAdd()))
       .child(stop(div().id("tickets-jira").h(20).px(4).flex().items_center().rounded(10)
-        .text_size(9).font_weight(700).text_color(C.faint).cursor_pointer().hover((x) => x.bg(`${C.wash}12`).text_color(C.ink))
+        .text_size(9).font_weight(700).text_color(C.dim).cursor_pointer().hover((x) => x.bg(`${C.wash}12`).text_color(C.ink))
         .tooltip(jiraNow() ? `Jira site: ${jiraNow().site}` : "Set the Jira site")
         .on_click((_e, cx) => { cx.stop_propagation(); openJiraEditor(); })
         .child("JIRA")))

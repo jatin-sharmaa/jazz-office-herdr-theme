@@ -101,7 +101,7 @@ function catalogBody(catalog, view) {
     rows.push(h_flex().h(32).px(8).items_center().gap(8)
       .child(div().text_size(12).text_color(C.dim).child(agent.name || agent.key || "agent"))
       .child(div().flex_1())
-      .child(div().text_size(11).text_color(C.faint).child("not installed")));
+      .child(div().text_size(11).text_color(C.dim).child("not installed")));
   }
   return v_flex().gap(4).children(rows);
 }

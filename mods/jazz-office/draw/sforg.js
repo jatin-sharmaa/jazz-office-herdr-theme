@@ -64,6 +64,6 @@ export function drawOrgPicker(view) {
       }))
       .when(!view.sfStep && !(cached && cached.orgs), (x) => x.child(div().px(10).py(6).text_size(11).text_color(C.dim)
         .child(view.sfLoading ? "Loading orgs… (sf org list)" : "No orgs found.")))
-      .when(!view.sfStep && !!(cached && cached.orgs) && view.sfLoading, (x) => x.child(div().px(10).pt(4).text_size(10).text_color(C.faint).child("Refreshing…")))))
-    .child(div().px(4).text_size(10).text_color(C.faint).child(`${s.name || "project"} · ${homeTilde(s.root) || ""}`));
+      .when(!view.sfStep && !!(cached && cached.orgs) && view.sfLoading, (x) => x.child(div().px(10).pt(4).text_size(10).text_color(C.dim).child("Refreshing…")))))
+    .child(div().px(4).text_size(10).text_color(C.dim).child(`${s.name || "project"} · ${homeTilde(s.root) || ""}`));
 }
