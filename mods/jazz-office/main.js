@@ -15,7 +15,6 @@ import { spacePlace } from "./floor/repos.js";
 import { WING_REPOS_STORE, wingGroups } from "./floor/wings.js";
 import { ticketView } from "./integrations/tickets.js";
 import { loadJira, initJiraEditor, drawJiraEditor } from "./integrations/jira.js";
-import { notices } from "./floor/notices.js";
 import { Clocks, dayKey } from "./floor/punch.js";
 import { matches } from "./floor/filter.js";
 import { startQuickActions } from "./agents/quick.js";
@@ -171,6 +170,25 @@ export default class Office extends View {
     }
     if (checking()) return;
 
+    // The header's clock, and the strip's turn timer, reset countdowns and
+    // "Ns ago", run on their own timers: a quiet floor writes nothing shared,
+    // so nothing else repaints them.
+    if (this.role === "header") {
+      let minute = Math.floor(Date.now() / 60000);
+      cx.timer.every(1000, (cx2) => {
+        const now = Math.floor(Date.now() / 60000);
+        if (now !== minute) { minute = now; cx2.notify(); }
+      });
+    }
+    if (this.role === "claude") {
+      let n = 0;
+      cx.timer.every(1000, (cx2) => {
+        n += 1;
+        const d = look("office.claude");
+        if ((d && d.turnStart && !d.turnEnd) || n % 10 === 0) cx2.notify();
+      });
+    }
+
     // One listener for every jazz-office.<command> (palette, keys.json's
     // layout:jazz-office, toasts): each is delivered to every shown copy that
     // asks, so only the rail asks: it stays on screen in every arrangement,
@@ -256,11 +274,6 @@ export default class Office extends View {
       for (const [cwd, counts] of Object.entries(DEMO_READS.dirt)) this.dirt.set(cwdKey(null, cwd), counts);
     }
     cx.timer.every(2000, (cx2) => this.tick(cx2));
-    // Repaint each second while the banner's agent is mid-turn (its timer).
-    cx.timer.every(1000, (cx2) => {
-      const d = look("office.claude");
-      if (d && d.turnStart && !d.turnEnd) cx2.notify();
-    });
     // Warm the Hire list now, and again every ten minutes for new installs.
     const warm = (c) => c.spawn(async () => {
       try {
@@ -337,7 +350,11 @@ export default class Office extends View {
     this.since = since;
   }
 
+  // During tick() the people are built once and shared by every step
+  // (this.tickPeople); anywhere else, including async steps the tick
+  // started, they are built fresh.
   peopleNow() {
+    if (this.tickPeople) return this.tickPeople;
     this.ensure();
     return buildPeople({
       agents: this.everyone(),
@@ -416,10 +433,18 @@ export default class Office extends View {
   }
 
   tick(cx) {
-    this.ensure();
+    this.tickPeople = null;
+    this.tickPeople = this.peopleNow();
+    try {
+      this.tickSteps(cx);
+    } finally {
+      this.tickPeople = null;
+    }
+  }
+
+  tickSteps(cx) {
     if (this.clocks) {
-      const people = this.peopleNow();
-      this.clocks.observe(people.map((person) => ({
+      this.clocks.observe(this.tickPeople.map((person) => ({
         id: person.id,
         status: person.clockStatus,
         since: person.since,
@@ -428,7 +453,7 @@ export default class Office extends View {
     this.ticks += 1;
     this.sweepArchive();
     this.nameHires();
-    if (this.role === "floor") this.nameSpaces();
+    this.nameSpaces();
     if (this.ticks % 15 === 0) this.persist();
     this.publish();
     this.readBlocked(cx);
@@ -438,19 +463,17 @@ export default class Office extends View {
     this.autoPromote();
     this.watchClaude(cx);
     if (this.ticks % 2 === 0) this.readCommands(cx);
-    if (this.role === "floor") this.readTickets(cx);
-    if (this.role === "floor") this.watchFinished();
-    if (this.role === "floor") {
-      // Again at once when a space opens, closes or moves folder (a new worktree).
-      const ps = panes();
-      const where = spaces().map((sp) => `${sp.id}=${sp.machine || ""}:${spacePlace(sp, ps) || ""}`).join("|")
-        + "#" + ps.map((p) => p.cwd || "").join("|") + "#" + JSON.stringify(shared("office.wingRepos") || {});
-      const wingNow = JSON.stringify(shared("office.wingRepos") || {});
-      if (wingNow !== this.wingReposSaved) { this.wingReposSaved = wingNow; writeJson(WING_REPOS_STORE, shared("office.wingRepos") || {}); }
-      if (this.ticks % 15 === 1 || where !== this.repoWhere) this.readRepos(cx);
-      if (!this.readingRepos || where === this.repoWhere) this.repoWhere = where;
-    }
-    if (this.role === "floor" && this.ticks % 15 === 2) this.readCostToday();
+    this.readTickets(cx);
+    this.watchFinished();
+    // Again at once when a space opens, closes or moves folder (a new worktree).
+    const ps = panes();
+    const where = spaces().map((sp) => `${sp.id}=${sp.machine || ""}:${spacePlace(sp, ps) || ""}`).join("|")
+      + "#" + ps.map((p) => p.cwd || "").join("|") + "#" + JSON.stringify(shared("office.wingRepos") || {});
+    const wingNow = JSON.stringify(shared("office.wingRepos") || {});
+    if (wingNow !== this.wingReposSaved) { this.wingReposSaved = wingNow; writeJson(WING_REPOS_STORE, shared("office.wingRepos") || {}); }
+    if (this.ticks % 15 === 1 || where !== this.repoWhere) this.readRepos(cx);
+    if (!this.readingRepos || where === this.repoWhere) this.repoWhere = where;
+    if (this.ticks % 15 === 2) this.readCostToday();
     if (this.ticks % 15 === 0) {
       cx.spawn(async (cx2) => {
         await this.refreshSlow();
@@ -461,7 +484,7 @@ export default class Office extends View {
     // Redraw only when what the floor shows changed, or every 10 s for the
     // lounge's errands and the durations (Animations: Full redraws every tick).
     // Everything that reads in the background notifies on its own as well.
-    const sig = this.role === "floor" && motion() !== "full" ? this.floorSignature() : null;
+    const sig = motion() !== "full" ? this.floorSignature() : null;
     if (sig === null || sig !== this.floorSig || this.ticks - (this.floorSigTick || 0) >= 5) {
       this.floorSig = sig;
       this.floorSigTick = this.ticks;
@@ -499,11 +522,9 @@ export default class Office extends View {
         dir: person.dir || "",
       };
     }
-    const notes = notices({ people }).map((note) => ({ text: note.text, id: note.ids[0] || null }));
-    setShared("office.meta", meta);
-    setShared("office.notices", notes);
-    setShared("office.clock", this.clocks ? this.clocks.office() : null);
-    setShared("office.cast", { ...this.casts });
+    // setShared repaints every copy of every mod, so only on a change.
+    this.share("office.meta", meta);
+    this.share("office.cast", { ...this.casts });
     const blocked = people.filter((person) => person.status === "blocked").length;
     const name = brandNow({}).title;
     const title = blocked ? `${name} · ${blocked} need you` : `${name} · ${people.length} desks`;
@@ -512,6 +533,14 @@ export default class Office extends View {
       setWindowTitle(title);
       setBadge(blocked ? String(blocked) : null);
     }
+  }
+
+  share(key, value) {
+    const text = JSON.stringify(value);
+    if (!this.sharedText) this.sharedText = {};
+    if (this.sharedText[key] === text) return;
+    this.sharedText[key] = text;
+    setShared(key, value);
   }
 
   persist() {

@@ -71,7 +71,17 @@ export class ClaudeFeed {
       } catch {
         data = null;
       }
-      const tasks = data ? await readTasks(data.tasks_dir) : null;
+      // The task list changes only as the session does, and the status line
+      // writes on every change: re-read it when that file's `updated` moves.
+      let tasks = null;
+      if (data) {
+        const key = `${data.tasks_dir}@${data.updated}`;
+        if (this.tasksRead && this.tasksRead.key === key) tasks = this.tasksRead.tasks;
+        else {
+          tasks = await readTasks(data.tasks_dir);
+          this.tasksRead = { key, tasks };
+        }
+      }
       this.claudeReading = false;
       const person = this.peopleNow().find((p) => p.address === address);
       const who = {

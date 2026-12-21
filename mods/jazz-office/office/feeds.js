@@ -14,6 +14,9 @@ import { stillSameMenu } from "../agents/send.js";
 import { readJson, writeJson, ARCHIVE_STORE, COST_STORE } from "./store.js";
 import { dayKey } from "../floor/punch.js";
 
+// How long a Claude status file may sit unchanged before it is deleted.
+const STATUS_KEEP_DAYS = 3;
+
 export class Feeds {
   async refreshSlow() {
     if (this.refreshing || demoOn()) return;
@@ -181,7 +184,11 @@ export class Feeds {
     if (this.readingCost || demoOn() || checking()) return;
     this.readingCost = true;
     const dir = `${appHome()}/claude-status`;
-    exec("/bin/sh", ["-c", 'for f in "$1"/*.json; do [ -f "$f" ] && { printf "%s\\t" "${f##*/}"; cat "$f"; echo; }; done', "sh", dir], { timeout: 4000 })
+    // Status files untouched for STATUS_KEEP_DAYS are deleted first: one is
+    // written per terminal and nothing else ever removes them.
+    const script = `find "$1" -maxdepth 1 -name '*.json' -mtime +${STATUS_KEEP_DAYS} -delete 2>/dev/null; `
+      + 'for f in "$1"/*.json; do [ -f "$f" ] && { printf "%s\\t" "${f##*/}"; cat "$f"; echo; }; done';
+    exec("/bin/sh", ["-c", script, "sh", dir], { timeout: 4000 })
       .then((res) => {
         const start = new Date();
         start.setHours(0, 0, 0, 0);
@@ -193,10 +200,12 @@ export class Feeds {
         const last = book.day === day ? { ...(book.last || {}) } : {};
         let total = 0;
         let sessions = 0;
+        const present = new Set();
         for (const line of String(res?.stdout || "").split("\n")) {
           const tab = line.indexOf("\t");
           if (tab < 0) continue;
           const id = line.slice(0, tab);
+          present.add(id);
           let d = null;
           try { d = JSON.parse(line.slice(tab + 1)); } catch { continue; }
           if (!d) continue;
@@ -213,6 +222,8 @@ export class Feeds {
           if (spent > 0) sessions += 1;
           total += spent;
         }
+        // Forget terminals whose status file is gone.
+        for (const id of Object.keys(last)) if (!present.has(id)) { delete last[id]; delete base[id]; }
         writeJson(COST_STORE, { day, base, last });
         setShared("office.costToday", { total, sessions, at: Date.now() });
       })

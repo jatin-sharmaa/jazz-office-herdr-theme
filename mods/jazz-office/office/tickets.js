@@ -31,8 +31,13 @@ export class Tickets {
       try {
         const text = await readTextFile(`${appHome()}/data/office-tickets.jsonl`);
         const store = this.ticketStore();
-        const next = ingest(store, text);
-        if (next !== store) this.saveTickets(next);
+        // Parse the hook file only when it (or what the store has seen) changed.
+        const key = `${store.seen || 0}:${text}`;
+        if (key !== this.ticketsRead) {
+          const next = ingest(store, text);
+          if (next !== store) this.saveTickets(next);
+          this.ticketsRead = `${(next.seen || 0)}:${text}`;
+        }
       } catch {
         // No file yet: nothing mentioned.
       } finally {
