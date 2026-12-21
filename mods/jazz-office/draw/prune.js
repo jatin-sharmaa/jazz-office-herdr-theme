@@ -5,7 +5,7 @@ import { C } from "../core/theme.js";
 import { truncate } from "../core/text.js";
 import { stop, homeTilde } from "./ui.js";
 
-export function pruneButton(view) {
+export function pruneButton(view, words = true) {
   const repo = view.pruneRepo;
   return stop(h_flex().id("prune-btn").px(8).h(24).gap(5).items_center().rounded(6)
     .bg(C.chip).text_size(12).font_weight(600).text_color(repo ? C.ink : C.faint)
@@ -14,7 +14,7 @@ export function pruneButton(view) {
       ? `Delete local branches whose remote branch is gone, in ${homeTilde(repo.root)}. Shows the list first.`
       : "Prune branches: the focused terminal isn't in a git repository")
     .child(svg("mods/jazz-office/assets/ui/branch.svg").size(12).text_color(repo ? C.soft : C.faint))
-    .child("Prune"));
+    .when(words, (el) => el.child("Prune")));
 }
 
 const button = (id, label, bg, fg, action) => stop(div().id(id).px(12).h(26).flex().items_center().rounded(6)

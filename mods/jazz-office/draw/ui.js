@@ -52,6 +52,11 @@ export function line(k, v) {
     .child(div().flex_1().text_size(11).text_color(C.ink).child(truncate(String(v ?? "—"), 28)));
 }
 
+// Whether a bar is at least `min` points wide (true until it has been measured).
+export const fits = (view, min) => !Number.isFinite(view.barWidth) || view.barWidth >= min;
+const measured = (view) => (size, cx) => view.barResized(size, cx);
+export const measure = (el, view) => el.on_size_change(measured(view));
+
 export function wideKey(id, label, color, action) {
   return stop(div().id(id).px(6).h(20).flex().items_center().rounded(4).bg(C.pillBg).border(1).border_color(color)
     .text_size(10).font_weight(700).text_color(color).cursor_pointer()

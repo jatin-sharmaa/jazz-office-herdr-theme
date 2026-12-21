@@ -106,6 +106,11 @@ desk badges) that looks the same in every theme. `scripts/check.sh` fails
 on a hex colour in `draw/` and runs `herdr-app check` on every mod. Don't use `"transparent"` as a colour; use
 `.when(cond, el => el.bg(...))`.
 
+The header, the strip and the bottom bar measure their own width
+(`measure()` / `fits()` in `draw/ui.js`) and drop their least needed parts
+in a narrow window instead of clipping the right end. Each draw function
+says what goes first. Widths are in zoomed points, not screen pixels.
+
 Small round shapes (the rings) are SVGs (`assets/rings/ring-<1..100>.svg`), not
 paths: `paint_path` has no anti-aliasing.
 

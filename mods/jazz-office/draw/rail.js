@@ -13,7 +13,7 @@ import { dirtBadge } from "../agents/dirt.js";
 import { HEAD_TINT, pressure, headBadge } from "../agents/head.js";
 import { withShells } from "../floor/people.js";
 import { floorToggleSpec } from "../core/collapse.js";
-import { stop, iconOf } from "./ui.js";
+import { stop, iconOf, fits, measure } from "./ui.js";
 
 function spaceChips() {
   const hidden = archivedIds(shared("office.archive"));
@@ -33,9 +33,14 @@ function spaceChips() {
 export function drawRail(view) {
   const active = spaces().find((s) => s.active);
   const tab = active?.tabs?.find((t) => t.active);
-  return h_flex().id("office-rail").size_full().items_center().px(10).gap(8).bg(C.header)
-    .child(div().text_size(12).text_color(C.soft).child(`${truncate(active?.name || "space", 18)}  /  ${truncate(tab?.name || "tab", 18)}`))
-    .child(Input.new(view.filterInput).id("office-filter").w(280).h(24).px(8).rounded(6).border(1).border_color(C.line).bg(C.bg).text_size(12).text_color(C.ink))
+  // A narrow window drops the space / tab label and narrows the filter, then
+  // shows Close shop, Prune and the terminal switch without words, then
+  // drops the Salesforce org.
+  const wide = fits(view, 1350);
+  const roomy = fits(view, 1150);
+  return measure(h_flex().id("office-rail"), view).size_full().items_center().px(10).gap(8).bg(C.header)
+    .when(wide, (el) => el.child(div().text_size(12).text_color(C.soft).child(`${truncate(active?.name || "space", 18)}  /  ${truncate(tab?.name || "tab", 18)}`)))
+    .child(Input.new(view.filterInput).id("office-filter").w(wide ? 280 : roomy ? 200 : 150).h(24).px(8).rounded(6).border(1).border_color(C.line).bg(C.bg).text_size(12).text_color(C.ink))
     .child(stop(div().id("hire-btn").px(10).h(24).flex().items_center().rounded(6).bg(C.goodBg).text_size(12).font_weight(700).text_color(C.goodInk).cursor_pointer()
       .hover((s) => s.opacity(0.85))
       .on_click(() => view.openHire(active?.id || null, null, true))
@@ -44,20 +49,20 @@ export function drawRail(view) {
       .hover((s) => s.bg(C.hover))
       .on_click(() => view.openStandup())
       .child("Standup")))
-    .child(shutterButton(view))
-    .child(pruneButton(view))
+    .child(shutterButton(view, roomy))
+    .child(pruneButton(view, roomy))
     .child(div().flex_1())
-    .when(!!sfStatus(view), (el) => el.child(sfStatus(view)))
+    .when(fits(view, 950) && !!sfStatus(view), (el) => el.child(sfStatus(view)))
     .child(stop(h_flex().id("desks-switch").px(8).h(24).gap(4).items_center().rounded(6).cursor_pointer()
       .hover((s) => s.bg(C.hover))
       .on_click(() => view.openDesks())
       .child(div().text_size(11).text_color(C.soft).child(`${withShells(agents(), panes(), spaces()).length} desks ▾`))))
-    .child(terminalSideSwitch(view))
+    .child(terminalSideSwitch(view, roomy))
     .when(!(typeof view.terminalSideNow === "function" && view.terminalSideNow() === "right"), (el) => el.child(floorToggle(view)));
 }
 
 // Close shop / Open shop: rolls the shutter (draw/shutter.js) down or up.
-function shutterButton(view) {
+function shutterButton(view, words = true) {
   const closed = shutterClosed();
   return stop(h_flex().id("shutter-btn").px(10).h(24).gap(6).items_center().rounded(6).cursor_pointer()
     .bg(closed ? ART.signButton : C.chip).text_size(12).font_weight(600).text_color(closed ? ART.signButtonInk : C.ink)
@@ -65,11 +70,11 @@ function shutterButton(view) {
     .tooltip(closed ? "Roll the shutter up (⌘⇧K)" : "Roll the shutter down over the office (⌘⇧K)")
     .on_click(() => view.toggleShutter())
     .child(svg("mods/jazz-office/assets/ui/shutter.svg").size(13).text_color(closed ? ART.signButtonInk : C.soft))
-    .child(closed ? "Open shop" : "Close shop"));
+    .when(words, (el) => el.child(closed ? "Open shop" : "Close shop")));
 }
 
 // Where the terminal sits: under the office floor or on its right.
-function terminalSideSwitch(view) {
+function terminalSideSwitch(view, words = true) {
   const side = typeof view.terminalSideNow === "function" ? view.terminalSideNow() : "bottom";
   const option = (value, label) => {
     const on = side === value;
@@ -81,7 +86,7 @@ function terminalSideSwitch(view) {
       .child(label));
   };
   return h_flex().id("terminal-side").h(24).px(2).gap(2).items_center().rounded(6).bg(C.chip)
-    .child(div().px(6).text_size(10).text_color(C.dim).child("Terminal"))
+    .when(words, (el) => el.child(div().px(6).text_size(10).text_color(C.dim).child("Terminal")))
     .child(option("bottom", "Bottom"))
     .child(option("right", "Right"));
 }

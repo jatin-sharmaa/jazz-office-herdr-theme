@@ -124,6 +124,23 @@ export default class Office extends View {
     cx.notify();
   }
 
+  // The header, strip and bottom bar drop their least needed parts when the
+  // window is narrow (see fits() in draw/ui.js). Width in zoomed points, as
+  // resized(); unknown until the first layout, which counts as wide.
+  barResized(size, cx) {
+    let zoom = 1;
+    try {
+      const z = Number(settings()?.zoom);
+      if (Number.isFinite(z) && z > 0.3 && z < 4) zoom = z;
+    } catch {
+      /* no settings: assume 1 */
+    }
+    const width = Math.round((size?.width || 0) / zoom);
+    if (!width || width === this.barWidth) return;
+    this.barWidth = width;
+    cx.notify();
+  }
+
   // Everyone with a desk: agents and plain terminals.
   everyone() {
     return withShells(agents(), panes(), spaces());
