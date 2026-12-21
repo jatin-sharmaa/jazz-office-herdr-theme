@@ -16,10 +16,11 @@ Top to bottom (terminal on the right; it can also sit at the bottom):
 - **Header**, `office-header`, 74px (Full) or 48px (Compact), `chrome`
   background, 2px accent line below. Rockwell title "JAZZ INCORPORATION" in
   `#ffd9a8` (Full adds the tagline "— CREATING PRS SINCE 2015 —" in accent,
-  letter-spaced to the title's width). Counters WORKING / IDLE / QUESTIONS
-  (tiles, or pills when compact; QUESTIONS lights up amber when >0). WINGS: a
-  pill per space (status dot, name, people, repos), `+` for a new wing. Filter
-  box (Full only), today's Claude cost, clock.
+  letter-spaced to the title's width). Counters QUESTIONS / UNREAD / WORKING / IDLE
+  (tiles, or pills when compact; QUESTIONS and UNREAD light up when >0; a click
+  filters the floor). WINGS: a
+  pill per space (status dot, name, people, repos), `+` for a new wing.
+  Today's Claude cost for all agents, clock. (The filter box is on the rail.)
 - **Agent strip**, `office-claude`, 52px (optional): the focused Claude agent's
   name and model, context / session / weekly rings, a turn progress bar,
   branch, last commit, staged/modified/unpushed counts, cost and tokens.
@@ -108,8 +109,9 @@ accent `#d9700a`), following the system's appearance.
 - **Mod `office-peek`**: Herdr's `peek` (Apache-2.0) with "Promote to desk".
 - **Mod `git-diff`** (not bundled, not shipped with Herdr): the View changes
   window shows it.
-- **Programs run**: `git`, `/bin/ps` (what a desk is running), `open` (Jira
-  links). Files read: `<herdr home>/claude-status/*.json`,
+- **Programs run**: `git` (also `fetch` and, in Prune, `branch -D` once
+  confirmed), `sf` (Salesforce orgs), `/bin/ps` (what a desk is running),
+  `open` (Jira links), `sh`. Files read: `<herdr home>/claude-status/*.json`,
   `<herdr home>/data/office-tickets.jsonl`.
 - **Agent presets** (optional): `programs.json` adds four Claude entries to
   the Hire menu (entries with `run`); `templates/*.md` are herdr-core

@@ -139,7 +139,7 @@ footer{padding:28px max(5vw,16px);color:var(--dim);font-size:14px;border-top:3px
       <div class="card"><h3>Quick actions</h3><p>The agent card has buttons that type a ready prompt into that agent: Run tests, Review changes, Commit, Open PR, Summarise. Add your own as a JSON list:</p><pre id="qa">[{ "label": "Lint", "prompt": "Run the linter and fix what it finds." }]</pre><p class="where" style="margin-top:8px">In <code>~/.config/herdr-app/data/jazz-office-actions.json</code> · <button type="button" class="ghost" data-copy="qa" style="min-height:36px;padding:0 12px;font-size:14px">Copy</button></p></div>
       <div class="card"><h3>Hire presets and helper templates</h3><p>Optional extras. The <b>Hire</b> menu can offer Claude · Sonnet, Claude · Haiku (quick fixes), Claude · Plan first and Claude · Reviewer (Opus, review only). The helper templates are <code>reviewer</code>, <code>implementer</code>, <code>tester</code> and <code>quickfix</code>; three of them start Claude Code in auto permission mode, so change <code>command</code> in each if your team uses another.</p><p class="where">Presets: <code>~/.config/herdr-app/programs.json</code>. Templates: <code>~/.config/herdr-core/templates/</code></p></div>
       <div class="card"><h3>Claude Code agent strip</h3><p>The strip under the header shows the focused Claude agent's context, limits and cost. It's fed by a Claude Code status line script, which needs <code>jq</code>. If you already had your own status line, the installer left it alone: you pick one.</p><p class="where"><code>~/.claude/statusline.sh</code>, set as <code>statusLine</code> in <code>~/.claude/settings.json</code></p></div>
-      <div class="card"><h3>Claude Code Tickets hook</h3><p>A small hook sees the Jira keys in the prompts you give your agents and adds them to the Tickets panel. It reads only what you type, and makes no network requests.</p><p class="where"><code>UserPromptSubmit</code> hook running <code>mods/jazz-office/ticket-hook.py</code>, in <code>~/.claude/settings.json</code></p></div>
+      <div class="card"><h3>Claude Code Tickets hook</h3><p>Hooks put the Jira keys your agents work on in the Tickets panel. They see the prompts you type, every Bash command an agent runs and its output (a created PR marks the ticket done), and replies from Jira tools (epics are left out). Nothing leaves your machine.</p><p class="where"><code>UserPromptSubmit</code> and <code>PostToolUse</code> hooks running <code>mods/jazz-office/ticket-hook.py</code>, in <code>~/.claude/settings.json</code></p></div>
     </div>
 
     <h3 style="margin-top:36px">Settings › Look, with Jazz Office shown</h3>
@@ -178,19 +178,13 @@ footer{padding:28px max(5vw,16px);color:var(--dim);font-size:14px;border-top:3px
         <table><thead><tr><th>Needs</th><th>For</th></tr></thead><tbody id="reqs"></tbody></table>
       </div>
       <h3 style="margin-top:28px">What it runs and reads</h3>
-      <p style="font-size:15.5px">The mods run <code>git</code> (status reads take no locks; the worktree dialog fetches, adds and removes worktrees when you ask), <code>/bin/ps</code> to show what a desk is running, <code>open</code> for Jira links and <code>sh</code> to read the agent-strip files. They read files only in Herdr's home and make no network requests of their own.</p>
+      <p style="font-size:15.5px">The mods run <code>git</code> (status reads take no locks; the worktree dialog fetches, adds and removes worktrees when you ask; Prune fetches, then deletes local branches whose remote branch is gone once you confirm), the Salesforce CLI <code>sf</code>, <code>/bin/ps</code> to show what a desk is running, <code>open</code> for Jira links and <code>sh</code> to read the agent-strip files and run small git scripts. They read files only in Herdr's home. The only network use is <code>git fetch</code> and <code>sf</code>, when you ask for them.</p>
     </div>
     <div>
       <h2>Undo or update</h2>
       <p style="font-size:15.5px">Everything the installer changed is backed up in <code>~/.config/herdr-app/backups/jazz-office-&lt;time&gt;/</code>.</p>
-      <p style="font-size:15.5px"><b>To update:</b> pull the new version and run <code>./install.sh --update</code>. Files of yours that differ are replaced only with <code>--update</code>, and backed up first.</p>
-      <p style="font-size:15.5px"><b>To remove Jazz Office</b>, delete from <code>~/.config/herdr-app/</code>:</p>
-      <ul style="font-size:15.5px;padding-left:20px;margin:0">
-        <li><code>layouts/jazz-office.json</code> and <code>themes/jazz*.json</code></li>
-        <li>the <code>jazz-office</code>, <code>jazz-worktree</code> and <code>office-peek</code> mods</li>
-        <li>the <code>layout:jazz-office</code> section of <code>keys.json</code></li>
-        <li>and, if you added them, the <code>statusLine</code> and the <code>ticket-hook.py</code> hook in <code>~/.claude/settings.json</code></li>
-      </ul>
+      <p style="font-size:15.5px"><b>To update:</b> pull the new version and run <code>./install.sh --update</code>. Files of yours that differ are replaced only with <code>--update</code>, and backed up first. Your own files in <code>~/.claude</code> and the helper templates are replaced only while you haven't edited them.</p>
+      <p style="font-size:15.5px"><b>To remove Jazz Office</b>, run <code>./install.sh --uninstall</code>. It takes out the layout, themes and mods, the <code>layout:jazz-office</code> shortcuts, the Hire presets, the Claude Code status line and hooks it added, the office's data files, and the templates and status line script while you haven't changed them. Everything is backed up first; files you edited are left in place.</p>
       <h3 style="margin-top:28px">Installer options</h3>
       <div class="scrollx" style="margin-top:10px">
         <table><tbody>
@@ -198,6 +192,7 @@ footer{padding:28px max(5vw,16px);color:var(--dim);font-size:14px;border-top:3px
           <tr><td><code>--core</code></td><td>only the layout, themes, mods and shortcuts</td></tr>
           <tr><td><code>--update</code></td><td>replace files from an older copy (backed up first)</td></tr>
           <tr><td><code>--no-switch</code></td><td>don't offer to switch the layout at the end</td></tr>
+          <tr><td><code>--uninstall</code></td><td>remove Jazz Office (backed up first)</td></tr>
         </tbody></table>
       </div>
     </div>
@@ -273,9 +268,9 @@ const feats = [
     "Several unread agents take turns; once you've looked, they go quiet.",
     "Idle people of a folded wing still sit in the lounge."]],
   ["Header", "Rockwell title and tagline, the counters and your wings.", [
-    "WORKING, IDLE and QUESTIONS counters; QUESTIONS lights up amber when someone needs you.",
+    "QUESTIONS, UNREAD, WORKING and IDLE counters. QUESTIONS (waiting on you) and UNREAD (finished, not looked at yet) light up; click one to show only those agents.",
     "A pill per wing with its status, people and repos, and + for a new wing.",
-    "A filter box, today's Claude cost and a clock."]],
+    "Today's Claude cost for all agents, and a clock. The filter box is in the bottom bar."]],
   ["Agent strip", "The focused Claude agent at a glance (optional).", [
     "Name and model; context, session and weekly limit rings.",
     "A turn progress bar, the branch, last commit, and staged / modified / unpushed counts.",
@@ -315,6 +310,11 @@ const feats = [
     "The bottom bar shows the project's default org; click it for a quick pick to switch.",
     "Authorize an org or Dev Hub, create a scratch org, and remove deleted or expired orgs.",
     "Needs the Salesforce CLI; nothing shows outside a Salesforce project."]],
+  ["Prune branches", "Clean up local branches whose remote branch is gone.", [
+    "Prune in the bottom bar (for the focused terminal's repo), a repo's ⋯, or the command palette.",
+    "It runs git fetch -p, then lists the branches; nothing is deleted until you confirm. The current branch, any worktree's, and main / master / develop are never deleted, and the result lists how to restore each."]],
+  ["Terminal menu", "Right-click a terminal for Copy and Paste.", [
+    "Copy (when text is selected) and Paste, plus Herdr's own items. If a program takes the mouse, Shift+right-click still opens it."]],
   ["Office peek", "Herdr's peek, with Promote to desk.", [
     "Peek at a terminal without switching to it, and give it a desk on the floor."]],
   ["Themes", "Jazz and Jazz Light, following macOS.", [
