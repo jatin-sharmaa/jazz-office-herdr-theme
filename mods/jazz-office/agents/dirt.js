@@ -40,17 +40,6 @@ export function countDirt(stdout) {
   return { files, conflicts };
 }
 
-export const PILE_MAX = 5;
-export function pile(files) {
-  const n = Number(files) || 0;
-  if (n <= 0) return 0;
-  if (n <= 2) return 1;
-  if (n <= 5) return 2;
-  if (n <= 10) return 3;
-  if (n <= 20) return 4;
-  return PILE_MAX;
-}
-
 export const DIRT_MAX_SHOWN = 999;
 export function dirtBadge(files) {
   const n = Number(files) || 0;

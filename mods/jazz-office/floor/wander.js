@@ -3,7 +3,7 @@
 // or over to another lounger for a chat. They stay a while, then walk back,
 // and keep what they fetched (reading, sipping) for the rest of that round.
 //
-// Like chatter.js there is no timer: the floor redraws every two seconds and
+// There is no timer: the floor redraws every two seconds and
 // the errand is worked out from the clock at render time, so the same moment
 // always gives the same answer and nobody jumps. Each person's rounds start
 // at their own offset, so people do not all get up at once.
@@ -61,13 +61,3 @@ export function errands(people, others = people, now = Date.now()) {
   return out;
 }
 
-// Back-compat for callers that only want "who is off their seat".
-export function wanderTargets(walkers, free, now = Date.now()) {
-  const out = new Map();
-  const open = [...free];
-  for (const [address, e] of errands(walkers, walkers, now)) {
-    if (!e.away || !open.length) continue;
-    out.set(address, open.shift());
-  }
-  return out;
-}

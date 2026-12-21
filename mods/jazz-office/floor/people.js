@@ -28,11 +28,6 @@ export function newHirePane(spaces, panes, pending) {
   return null;
 }
 
-export function spaceMachine(spaces, spaceId) {
-  const space = (spaces || []).find((s) => s.id === spaceId);
-  return space ? space.machine ?? null : null;
-}
-
 // Agents plus every plain terminal pane, so a hired terminal gets a desk before
 // an agent is started in it. A terminal with no agent status is a "shell".
 // Once an agent runs there, agents() lists it and the shell entry drops out.

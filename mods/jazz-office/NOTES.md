@@ -55,9 +55,9 @@ The rail does not run `tick()`; it has its own timers.
     (imported first by `main.js`), `motion.js` (the Animations option),
     `collapse.js` (the layout tree and terminal side).
   - `floor/`: the office model: `people.js` (agents to people), `place.js`
-    (where everybody stands), `seats.js`, `wander.js`, `chatter.js`,
+    (where everybody stands), `seats.js`, `wander.js`,
     `props.js`, `screens.js`, `identity.js`, `rooms.js` / `wings.js` /
-    `repos.js` (wings and repos), `filter.js`, `notices.js`, `archive.js`,
+    `repos.js` (wings and repos), `filter.js`, `archive.js`,
     `spacenames.js`, `punch.js`.
   - `agents/`: reading and typing into agents' terminals: `ask.js`,
     `head.js`, `dirt.js`, `ps.js`, `process.js`, `send.js` (the only path

@@ -21,25 +21,3 @@ export const PLAIN_RUG = { fill: "#1a2418", edge: "#34482f" };
 // carries the wing's own colour (RUGS, in Herdr's wing order).
 export const REPO_RUG = { fill: "#17171e", edge: "#33333f" };
 export const wingTint = (index) => RUGS[((index % RUGS.length) + RUGS.length) % RUGS.length];
-
-export function assignRooms(spaces = []) {
-  const ids = [];
-  const names = new Map();
-  for (const space of spaces) {
-    const id = space?.id || "";
-    if (!id) continue;
-    if (!names.has(id)) names.set(id, space.name || id);
-    if (!ids.includes(id)) ids.push(id);
-  }
-  const rooms = new Map();
-  if (ids.length < 2) return rooms;
-  ids.forEach((id, i) => {
-    const tint = RUGS[i % RUGS.length];
-    rooms.set(id, { index: i, name: names.get(id), fill: tint.fill, edge: tint.edge });
-  });
-  return rooms;
-}
-
-export function roomTint(rooms, spaceId) {
-  return (rooms instanceof Map && rooms.get(spaceId)) || null;
-}

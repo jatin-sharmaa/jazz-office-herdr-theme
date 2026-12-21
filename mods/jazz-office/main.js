@@ -162,7 +162,7 @@ export default class Office extends View {
       this.repoInput.on("submit", (_e, cx2) => this.addRepo(this.repoInput.value(), cx2));
       if (!given.menu) this.repoInput.focus();
     }
-    if (this.role === "rail" || this.role === "header") {
+    if (this.role === "rail") {
       this.filterInput = InputState.new({ placeholder: "filter names, tabs, status…", value: typeof shared("office.filter") === "string" ? shared("office.filter") : "" });
       this.filterInput.on("change", () => {
         setShared("office.filter", this.filterInput.value() || "");

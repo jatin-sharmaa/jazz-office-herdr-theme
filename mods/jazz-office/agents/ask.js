@@ -226,13 +226,6 @@ function normalize(ask) {
     .trim();
 }
 
-// Grouping key for "stuck on the same thing". Two asks that differ only in
-// case or spacing share one.
-export function askFingerprint(text) {
-  const key = normalize(findAsk(cleanOutput(text)));
-  return key ? fnv(key) : null;
-}
-
 // Everything the floor needs off one read of a blocked agent.
 export function readAsk(raw) {
   const lines = cleanOutput(raw);

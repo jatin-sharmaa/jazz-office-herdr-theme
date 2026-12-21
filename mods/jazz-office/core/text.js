@@ -1,7 +1,7 @@
 // Display helpers ported from herdr-office src/text.mjs (MIT).
-// The GUI does not draw a cell grid, but notices and directory labels still
+// The GUI does not draw a cell grid, but names and directory labels still
 // go through sanitize so a weird glyph in a folder name cannot leak through
-// as a surprise, and so the notice line stays short.
+// as a surprise.
 
 const ANSI = /\x1b\[[0-9;?]*[A-Za-z]/g;
 
@@ -73,15 +73,6 @@ export function formatDuration(ms) {
   if (secs < 60) return `${secs}s`;
   const mins = Math.floor(secs / 60);
   if (mins < 60) return `${mins}m${String(secs % 60).padStart(2, "0")}s`;
-  const hours = Math.floor(mins / 60);
-  return `${hours}h${String(mins % 60).padStart(2, "0")}m`;
-}
-
-// Narrower than formatDuration, for the punch-clock chip.
-export function formatChip(ms) {
-  if (ms == null || !Number.isFinite(ms) || ms < 1000) return "0m";
-  const mins = Math.floor(ms / 60000);
-  if (mins < 60) return `${mins}m`;
   const hours = Math.floor(mins / 60);
   return `${hours}h${String(mins % 60).padStart(2, "0")}m`;
 }
