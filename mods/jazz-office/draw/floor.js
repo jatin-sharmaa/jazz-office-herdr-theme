@@ -3,7 +3,7 @@ import { K, MIN_K, setScale } from "../core/scale.js";
 import { div, svg, image } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { shared, layoutOptions } from "herdr";
-import { C, statusOf } from "../core/theme.js";
+import { C, ART, statusOf } from "../core/theme.js";
 import { safeId, truncate } from "../core/text.js";
 import { layoutFloor } from "../floor/place.js";
 import { PLAIN_RUG } from "../floor/rooms.js";
@@ -81,7 +81,7 @@ function drawRepoRug(world, rug, scene, view, drag, roomDrag) {
     const title = it.branch || String(a.top || "").split("/").pop() || "worktree";
     // Only linked worktrees get the dashed box; the main checkout sits open on the rug.
     world.child(div().id(`alcove-${aid}`).absolute().left(a.x).top(a.y).w(a.w).h(a.h).rounded(12)
-      .when(!!it.linked, (el) => el.bg("#00000030").border(1).border_color(tint.edge).border_dashed())
+      .when(!!it.linked, (el) => el.bg(C.shadeDeep).border(1).border_color(tint.edge).border_dashed())
       .on_hover((on, cx) => view.overRoom(a.space, on, cx))
       .on_mouse_up("left", (_e, cx) => view.dropDesk(cx)));
     world.child(v_flex().id(`alcove-head-${aid}`).absolute().left(a.x + 8).top(a.y + 6).w(a.w - 16).gap(2).px(4).py(2).rounded(6)
@@ -105,7 +105,7 @@ function drawRepoRug(world, rug, scene, view, drag, roomDrag) {
         .child(homeTilde(a.top))));
     if (a.empty) {
       world.child(h_flex().id(`alcove-empty-${aid}`).absolute().left(a.x + 12).top(a.y + 46).w(a.w - 24).h(26)
-        .px(10).rounded(8).bg("#00000026").items_center().gap(8)
+        .px(10).rounded(8).bg(C.shade).items_center().gap(8)
         .child(div().text_size(10).text_color(C.dim).child("Empty desk: nobody in this worktree"))
         .child(div().flex_1())
         .child(pillKey(`alcove-hire-${aid}`, "Hire here", C.good, () => view.openHire(a.space, a.top))));
@@ -228,21 +228,21 @@ export function drawFloor(model, view) {
     .child(div().absolute().left(scene.coffee.x + scene.coffee.w - 3).top(scene.coffee.y + scene.coffee.h + 1).w(5).h(26).bg(C.deskFront))
     .child(image("mods/jazz-office/assets/furniture/coffee.svg").absolute().left(scene.coffee.x).top(scene.coffee.y).w(scene.coffee.w).h(scene.coffee.h))
     // Steam off the mug: two soft wisps that rise and fade, out of step.
-    .child(div().id("steam-a").absolute().left(scene.coffee.x + 12).w(3).h(7).rounded(2).bg("#9bb7c9")
+    .child(div().id("steam-a").absolute().left(scene.coffee.x + 12).w(3).h(7).rounded(2).bg(ART.steam)
       .map(pulse("top", { from: scene.coffee.y + 54, to: scene.coffee.y + 42, period: 2200 }, { rest: scene.coffee.y + 48 }))
       .map(pulse("opacity", { from: 0.6, to: 0, period: 2200 }, { rest: 0.45 })))
-    .child(div().id("steam-b").absolute().left(scene.coffee.x + 17).w(3).h(6).rounded(2).bg("#9bb7c9")
+    .child(div().id("steam-b").absolute().left(scene.coffee.x + 17).w(3).h(6).rounded(2).bg(ART.steam)
       .map(pulse("top", { from: scene.coffee.y + 52, to: scene.coffee.y + 38, period: 2900 }, { rest: scene.coffee.y + 44 }))
       .map(pulse("opacity", { from: 0.5, to: 0, period: 2900 }, { rest: 0.3 })))
     .child(image("mods/jazz-office/assets/furniture/shelf.svg").absolute().left(scene.shelf.x).top(scene.shelf.y).w(scene.shelf.w).h(scene.shelf.h))
     // The couch is drawn from shapes (same colors as couch.svg) so it can be
     // as wide as the lounge with one cushion under each seat: the svg keeps
     // its shape and its two cushions, so wider seats missed them.
-    .child(div().absolute().left(scene.couch.x + 8).bottom(scene.couch.bottom + 22).w(scene.couch.w - 16).h(36).rounded(12).bg("#4a4358"))
-    .child(div().absolute().left(scene.couch.x + 4).bottom(scene.couch.bottom + 10).w(scene.couch.w - 8).h(28).rounded(10).bg("#5c546c"))
-    .children((scene.couchSeats || []).map((c) => div().absolute().left(c - 28).bottom(scene.couch.bottom + 16).w(56).h(18).rounded(6).bg("#6a6280")))
-    .child(div().absolute().left(scene.couch.x + 2).bottom(scene.couch.bottom + 10).w(18).h(30).rounded(8).bg("#3e384c"))
-    .child(div().absolute().left(scene.couch.x + scene.couch.w - 20).bottom(scene.couch.bottom + 10).w(18).h(30).rounded(8).bg("#3e384c"));
+    .child(div().absolute().left(scene.couch.x + 8).bottom(scene.couch.bottom + 22).w(scene.couch.w - 16).h(36).rounded(12).bg(ART.couchBack))
+    .child(div().absolute().left(scene.couch.x + 4).bottom(scene.couch.bottom + 10).w(scene.couch.w - 8).h(28).rounded(10).bg(ART.couchSeat))
+    .children((scene.couchSeats || []).map((c) => div().absolute().left(c - 28).bottom(scene.couch.bottom + 16).w(56).h(18).rounded(6).bg(ART.cushion)))
+    .child(div().absolute().left(scene.couch.x + 2).bottom(scene.couch.bottom + 10).w(18).h(30).rounded(8).bg(ART.couchArm))
+    .child(div().absolute().left(scene.couch.x + scene.couch.w - 20).bottom(scene.couch.bottom + 10).w(18).h(30).rounded(8).bg(ART.couchArm));
 
   const roomDrag = view.roomDrag;
   for (const rug of scene.rugs) {
@@ -338,10 +338,10 @@ export function drawFloor(model, view) {
     // Kept inside the lounge, so a sitter at the couch's end isn't cut off.
     const bx = scene.lounge ? Math.max(scene.lounge.x - 8, Math.min(spot.x - 46, scene.lounge.x + scene.lounge.w - 192)) : spot.x - 46;
     world.child(div().absolute().left(bx).bottom(fits ? above : Math.max(4, spot.bottom - 26)).w(200).flex().justify_center()
-      .child(stop(div().id(`unread-${safeId(person.address)}`).relative().px(8).py(3).rounded(9).bg("#f4f1ea").border(2).border_color(color)
+      .child(stop(div().id(`unread-${safeId(person.address)}`).relative().px(8).py(3).rounded(9).bg(ART.paper).border(2).border_color(color)
         .cursor_pointer().tooltip("Open its terminal")
         .on_click((_e, cx) => { cx.stop_propagation(); view.focusAgent(person.address, cx); })
-        .text_size(10).font_weight(600).text_color("#2a2418").whitespace_nowrap()
+        .text_size(10).font_weight(600).text_color(ART.paperInk).whitespace_nowrap()
         .child(spot.talk)
         // The tail, part of the bubble so the two never come apart.
         .child(fits ? tail.bottom(-6) : tail.top(-6)))));

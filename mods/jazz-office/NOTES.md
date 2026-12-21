@@ -93,7 +93,9 @@ office and Settings always agree. Don't keep these choices in shared state.
 of every render. With the Jazz themes the tuned `JAZZ` table is used;
 other themes get colours derived from Herdr's named colours. **Don't add
 hex literals to `draw/*.js`**: add a key to `JAZZ` and to the derived
-branch. Don't use `"transparent"` as a colour; use
+branch, or to `ART` for paint on things in the room (couch, shutter, sign,
+desk badges) that looks the same in every theme. `scripts/check.sh` fails
+on a hex colour in `draw/` and runs `herdr-app check` on every mod. Don't use `"transparent"` as a colour; use
 `.when(cond, el => el.bg(...))`.
 
 Small round shapes (the rings) are SVGs (`assets/rings/ring-<1..100>.svg`), not

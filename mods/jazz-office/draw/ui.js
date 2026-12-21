@@ -3,11 +3,11 @@
 import { svg, image, div } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { run } from "herdr";
-import { C } from "../core/theme.js";
+import { C, ART } from "../core/theme.js";
 import { truncate } from "../core/text.js";
 import { CAST } from "../floor/identity.js";
 
-export const castBody = (id) => CAST.find((c) => c.id === id)?.body || "#c8cdd8";
+export const castBody = (id) => CAST.find((c) => c.id === id)?.body || ART.body;
 
 export function stop(el) {
   return el.on_mouse_down("left", (_e, cx) => cx.stop_propagation());

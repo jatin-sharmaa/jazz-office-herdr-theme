@@ -7,7 +7,7 @@ import { sfStatus } from "./sforg.js";
 import { pruneButton } from "./prune.js";
 import { shutterClosed } from "./shutter.js";
 import { spaces, agents, panes } from "../core/source.js";
-import { C, statusOf } from "../core/theme.js";
+import { C, ART, statusOf } from "../core/theme.js";
 import { safeId, truncate } from "../core/text.js";
 import { dirtBadge } from "../agents/dirt.js";
 import { HEAD_TINT, pressure, headBadge } from "../agents/head.js";
@@ -57,11 +57,11 @@ export function drawRail(view) {
 function shutterButton(view) {
   const closed = shutterClosed();
   return stop(h_flex().id("shutter-btn").px(10).h(24).gap(6).items_center().rounded(6).cursor_pointer()
-    .bg(closed ? "#ffd27a" : C.chip).text_size(12).font_weight(600).text_color(closed ? "#3a2510" : C.ink)
-    .hover((s) => s.bg(closed ? "#ffe2a3" : C.hover))
+    .bg(closed ? ART.signButton : C.chip).text_size(12).font_weight(600).text_color(closed ? ART.signButtonInk : C.ink)
+    .hover((s) => s.bg(closed ? ART.signButtonHover : C.hover))
     .tooltip(closed ? "Roll the shutter up (⌘⇧K)" : "Roll the shutter down over the office (⌘⇧K)")
     .on_click(() => view.toggleShutter())
-    .child(svg("mods/jazz-office/assets/ui/shutter.svg").size(13).text_color(closed ? "#3a2510" : C.soft))
+    .child(svg("mods/jazz-office/assets/ui/shutter.svg").size(13).text_color(closed ? ART.signButtonInk : C.soft))
     .child(closed ? "Open shop" : "Close shop"));
 }
 
@@ -71,7 +71,7 @@ function terminalSideSwitch(view) {
   const option = (value, label) => {
     const on = side === value;
     return stop(div().id(`terminal-${value}`).px(8).h(20).flex().items_center().rounded(5).cursor_pointer()
-      .bg(on ? C.accentSoft : "#00000000").text_size(11).font_weight(on ? 700 : 500).text_color(on ? C.accent : C.soft)
+      .bg(on ? C.accentSoft : C.clear).text_size(11).font_weight(on ? 700 : 500).text_color(on ? C.accent : C.soft)
       .when(!on, (el) => el.hover((s) => s.bg(C.hover)))
       .tooltip(`Terminal ${value === "right" ? "on the right" : "at the bottom"}`)
       .on_click(() => view.chooseTerminalSide(value))

@@ -66,9 +66,55 @@ const JAZZ = {
   screen: "#050805",
   // Text on a desk monitor: the screen is art and stays dark in every theme.
   screenInk: "#d6ecd2",
+  // Transparent, and black shades laid over a rug or a sign.
+  clear: "#00000000",
+  shade: "#00000026",
+  shadeDeep: "#00000030",
 };
 
 const JAZZ_STATUS = { working: "#5ce08a", blocked: "#ffc14d", idle: "#8b97aa", done: "#4fd6e8", unsure: "#c48bff", shell: "#9fb4c8" };
+
+// Paint on things in the room (couch, shutter, sign, desk badges, the
+// unread note): the same in every theme, like the desks and the people.
+export const ART = {
+  star: "#dfe8ff",
+  claude: "#d97757",
+  claudeBadge: "#2a1c16",
+  steel: "#3b4452",
+  badge: "#1b2029",
+  shellEdge: "#6b7a8f",
+  shellInk: "#9fb4c8",
+  body: "#c8cdd8",
+  steam: "#9bb7c9",
+  couchBack: "#4a4358",
+  couchSeat: "#5c546c",
+  cushion: "#6a6280",
+  couchArm: "#3e384c",
+  paper: "#f4f1ea",
+  paperInk: "#2a2418",
+  metal: "#59626f",
+  metalLight: "#737d8b",
+  groove: "#363c46",
+  bar: "#2b3038",
+  barEdge: "#1c2026",
+  lockRing: "#c9a227",
+  lock: "#e0b52e",
+  keyhole: "#6b5410",
+  handle: "#9aa3af",
+  handleEdge: "#4a515c",
+  string: "#2a2a2a",
+  sign: "#7a4d24",
+  signEdge: "#4e2f14",
+  signRule: "#a0703f",
+  signInk: "#f3e6c8",
+  signTitle: "#ffd27a",
+  signButton: "#ffd27a",
+  signButtonHover: "#ffe2a3",
+  signButtonInk: "#3a2510",
+  lampWorking: "#5ce08a",
+  lampBlocked: "#ffc14d",
+  lampUnread: "#4fd6e8",
+};
 
 // Live palette: mutated in place by applyTheme(), so every `C.x` read at
 // draw time follows the theme.
@@ -197,6 +243,9 @@ export function applyTheme(t) {
       deskFront: JAZZ.deskFront,
       screen: JAZZ.screen,
       screenInk: JAZZ.screenInk,
+      clear: JAZZ.clear,
+      shade: JAZZ.shade,
+      shadeDeep: JAZZ.shadeDeep,
     });
     STATUS.working.fg = t.working || JAZZ_STATUS.working;
     STATUS.blocked.fg = t.blocked || JAZZ_STATUS.blocked;

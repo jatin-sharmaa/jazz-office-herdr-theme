@@ -19,7 +19,7 @@ export function drawSpaces(view) {
   const rows = spaces().map((space, i) => [space, i]).filter(([space]) => !hidden.has(space.id)).map(([space, i]) => {
     const st = space.status ? statusOf(space.status) : null;
     return stop(h_flex().id(`pick-space-${safeId(space.id)}`).h(30).px(10).gap(8).items_center().rounded(6).cursor_pointer()
-      .bg(space.active ? C.chip : "#00000000")
+      .bg(space.active ? C.chip : C.clear)
       .hover((s) => s.bg(C.raised))
       .on_click(() => view.pickSpace(space.id))
       .child(div().size(7).rounded(4).bg(st ? st.fg : C.faint))
@@ -135,7 +135,7 @@ export function drawDesks(view) {
       const name = a.pane_name || a.tab_name || a.program?.name || "terminal";
       const label = depth ? `${"  ".repeat(depth - 1)}↳ ${name}` : name;
       rows.push(stop(h_flex().id(`pick-desk-${safeId(a.address)}`).h(28).px(10).gap(8).items_center().rounded(6).cursor_pointer()
-        .bg(a.focused ? C.chip : "#00000000")
+        .bg(a.focused ? C.chip : C.clear)
         .hover((s) => s.bg(C.raised))
         .on_click(() => view.pickDesk(a.address))
         .child(div().size(7).rounded(4).bg(st.fg))
@@ -156,7 +156,7 @@ export function drawDiffBar(view) {
   const option = (value, label, tip) => {
     const on = mode === value;
     return stop(div().id(`diff-mode-${value}`).px(8).h(22).flex().items_center().rounded(5).cursor_pointer()
-      .bg(on ? C.accentSoft : "#00000000").text_size(11).font_weight(on ? 700 : 500).text_color(on ? C.accent : C.soft)
+      .bg(on ? C.accentSoft : C.clear).text_size(11).font_weight(on ? 700 : 500).text_color(on ? C.accent : C.soft)
       .when(!on, (el) => el.hover((s) => s.bg(C.hover)))
       .tooltip(tip)
       .on_click(() => view.sendDiff({ ...d, mode: value }))

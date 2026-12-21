@@ -237,7 +237,7 @@ function lookRow(person, view) {
     .child(h_flex().flex_1().gap(2).children(CAST.map((cast, i) => {
       const on = cast.id === person.cast;
       return stop(div().id(`look-${safeId(person.address)}-${cast.id}`).w(24).h(26).rounded(6).cursor_pointer()
-        .border(on ? 2 : 1).border_color(on ? C.ink : "#00000000")
+        .border(on ? 2 : 1).border_color(on ? C.ink : C.clear)
         .hover((s2) => s2.bg(C.chip))
         .on_click((_e, cx) => { cx.stop_propagation(); view.pickLook(person.address, i, cx); })
         .child(image(`mods/jazz-office/assets/people/${cast.id}-sit.svg`).w(20).h(23).ml(1)));
