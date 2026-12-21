@@ -19,7 +19,7 @@ export function pruneButton(view) {
 
 const button = (id, label, bg, fg, action) => stop(div().id(id).px(12).h(26).flex().items_center().rounded(6)
   .bg(bg).text_size(12).font_weight(700).text_color(fg)
-  .when(!!action, (el) => el.cursor_pointer().on_click((_e, cx) => action(cx)))
+  .when(!!action, (el) => el.cursor_pointer().hover((s) => s.opacity(0.85)).on_click((_e, cx) => action(cx)))
   .child(label));
 
 const note = (text, color) => div().text_size(11).text_color(color || C.soft).child(text);

@@ -17,7 +17,7 @@ export function drawHire(view) {
   return v_flex().id("office-hire").size_full().p(16).gap(10).bg(C.card).text_color(C.ink)
     .child(h_flex().items_center().justify_between()
       .child(div().text_size(16).font_weight(800).child("Hire"))
-      .child(stop(div().id("hire-close").cursor_pointer().text_color(C.dim).on_click(() => view.closeHire()).child("close"))))
+      .child(stop(div().id("hire-close").cursor_pointer().text_color(C.dim).hover((s) => s.text_color(C.ink)).on_click(() => view.closeHire()).child("close"))))
     .child(div().text_size(12).text_color(C.soft).child(space ? `New tab in ${truncate(space.name || "this wing", 32)} · ${homeTilde(view.hireFolder || space.folder) || "home"}` : "New tab in the current wing"))
     .when(!!view.hireAsk && spaces().length > 1, (el) => el.child(hireSpaces(space, view)))
     .when(!!space, (el) => el.child(hireWhere(space, view)))
@@ -114,13 +114,14 @@ export function drawStandup(view) {
   return v_flex().id("office-standup").size_full().p(16).gap(10).bg(C.card).text_color(C.ink)
     .child(h_flex().justify_between().items_center()
       .child(div().text_size(16).font_weight(800).child("Standup"))
-      .child(stop(div().id("standup-close").cursor_pointer().text_color(C.dim).on_click(() => view.closeHire()).child("close"))))
+      .child(stop(div().id("standup-close").cursor_pointer().text_color(C.dim).hover((s) => s.text_color(C.ink)).on_click(() => view.closeHire()).child("close"))))
     .child(div().text_size(12).text_color(C.soft).child(idle.length ? `Idle: ${names.join(", ")}` : "Nobody is idle."))
     .child(div().text_size(12).text_color(send ? C.bubbleInk : C.dim).child(send
       ? "This types the same line into each idle terminal."
       : "Sending is off. Set the floor prop send to true after you have checked it. Nothing is typed."))
     .when(!!view.replyInput, (el) => el.child(Input.new(view.replyInput).h(34).px(8).rounded(6).border(1).border_color(C.line).bg(C.bg).text_size(12).text_color(C.ink)))
     .child(stop(div().id("standup-send").px(12).h(32).flex().items_center().rounded(8).bg(send ? C.goodBg : C.chip).text_color(send ? C.goodInk : C.dim).font_weight(700).cursor_pointer()
+      .when(send, (el) => el.hover((s) => s.opacity(0.85)))
       .on_click((_e, cx) => view.sendStandup(cx))
       .child(send ? `Send to ${idle.length}` : "Sending is off")))
     .when(!!view.note, (el) => el.child(div().text_size(12).text_color(C.bubbleInk).child(view.note)));

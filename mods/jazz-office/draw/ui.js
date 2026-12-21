@@ -55,6 +55,7 @@ export function line(k, v) {
 export function wideKey(id, label, color, action) {
   return stop(div().id(id).px(6).h(20).flex().items_center().rounded(4).bg(C.pillBg).border(1).border_color(color)
     .text_size(10).font_weight(700).text_color(color).cursor_pointer()
+    .hover((s) => s.bg(C.hover))
     .on_click((_e, cx) => { cx.stop_propagation(); action(cx); })
     .child(label));
 }

@@ -61,7 +61,7 @@ export function drawHeader(view) {
   const title = String(saved.title || view.brand?.title || TITLE).toUpperCase();
   const tagline = String(saved.tagline || view.brand?.tagline || TAGLINE);
   // Pressing the name opens its editor.
-  const named = (el) => stop(el.id("office-name").cursor_pointer().rounded(4).on_click((_e, cx) => { cx.stop_propagation(); view.openBrandEditor(); }));
+  const named = (el) => stop(el.id("office-name").cursor_pointer().rounded(4).hover((s) => s.bg(C.hover)).on_click((_e, cx) => { cx.stop_propagation(); view.openBrandEditor(); }));
   const list = agents();
   const counts = { working: 0, blocked: 0, idle: 0, done: 0 };
   for (const agent of list) if (agent.status in counts) counts[agent.status] += 1;

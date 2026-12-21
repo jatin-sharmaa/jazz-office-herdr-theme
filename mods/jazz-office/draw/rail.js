@@ -23,6 +23,7 @@ function spaceChips() {
     .bg(space.active ? C.hover : C.chip)
     .text_size(11).font_weight(600).text_color(space.active ? C.ink : C.soft)
     .cursor_pointer()
+    .hover((s) => s.bg(C.hover))
     .on_click(() => run("space.select", { id: space.id }))
     .child(truncate(space.name || "space", 16))));
   if (list.length > shown.length) chips.push(div().text_size(11).text_color(C.dim).child(`+${list.length - shown.length}`));
@@ -36,9 +37,11 @@ export function drawRail(view) {
     .child(div().text_size(12).text_color(C.soft).child(`${truncate(active?.name || "space", 18)}  /  ${truncate(tab?.name || "tab", 18)}`))
     .child(Input.new(view.filterInput).id("office-filter").w(280).h(24).px(8).rounded(6).border(1).border_color(C.line).bg(C.bg).text_size(12).text_color(C.ink))
     .child(stop(div().id("hire-btn").px(10).h(24).flex().items_center().rounded(6).bg(C.goodBg).text_size(12).font_weight(700).text_color(C.goodInk).cursor_pointer()
+      .hover((s) => s.opacity(0.85))
       .on_click(() => view.openHire(active?.id || null, null, true))
       .child("+ Hire")))
     .child(stop(div().id("standup-btn").px(10).h(24).flex().items_center().rounded(6).bg(C.chip).text_size(12).font_weight(600).text_color(C.ink).cursor_pointer()
+      .hover((s) => s.bg(C.hover))
       .on_click(() => view.openStandup())
       .child("Standup")))
     .child(shutterButton(view))

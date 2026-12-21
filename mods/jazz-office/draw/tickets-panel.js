@@ -72,7 +72,7 @@ export function drawTicketsPanel(world, scene, model, view) {
     .when(tv.active.length > 0, (el) => el.child(head("ON IT", tv.active.length)).children(tv.active.map((t) => ticketCard(t, view, now))))
     .when(tv.pinned.length > 0, (el) => el.child(head("PINNED", tv.pinned.length)).children(tv.pinned.map((t) => ticketCard(t, view, now))))
     .when(tv.parked.length > 0, (el) => el
-      .child(stop(h_flex().id("tickets-parked").w_full().pt(6).pb(2).gap(6).items_center().cursor_pointer()
+      .child(stop(h_flex().id("tickets-parked").w_full().pt(6).pb(2).gap(6).items_center().rounded(4).cursor_pointer().hover((s) => s.bg(C.hover2))
         .on_click((_e, cx) => { cx.stop_propagation(); view.toggleParked(); })
         .child(div().text_size(9).font_weight(700).text_color(C.dim).child(`${parkedOpen ? "▾" : "▸"} PARKED`))
         .child(div().text_size(9).text_color(C.faint).child(String(tv.parked.length)))
@@ -80,7 +80,7 @@ export function drawTicketsPanel(world, scene, model, view) {
         .child(div().text_size(9).text_color(C.faint).child("no agent on it"))))
       .when(parkedOpen, (e2) => e2.children(tv.parked.map((t) => ticketCard(t, view, now)))))
     .when(doneList.length > 0, (el) => el
-      .child(stop(h_flex().id("tickets-done").w_full().pt(6).pb(2).gap(6).items_center().cursor_pointer()
+      .child(stop(h_flex().id("tickets-done").w_full().pt(6).pb(2).gap(6).items_center().rounded(4).cursor_pointer().hover((s) => s.bg(C.hover2))
         .on_click((_e, cx) => { cx.stop_propagation(); view.toggleDoneList(); })
         .child(div().text_size(9).font_weight(700).text_color(C.dim).child(`${doneOpen ? "▾" : "▸"} DONE`))
         .child(div().text_size(9).text_color(C.faint).child(String(doneList.length)))
