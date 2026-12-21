@@ -26,17 +26,13 @@ function bubble(person) {
     .child(truncate(person.bubble || "needs your OK", 30));
 }
 
-// The raised arm, drawn apart from the body so it can wave. Measured off the
-// hand SVGs (viewBox 80x96 drawn at 68x80): the arm is x 58..70, the hand is a
-// circle at (64, 22). The body art is the same pose with that arm taken out.
-// A small nameplate: the name in a pill, its border in the status color, so
-// the status is still there at a glance without a separate label.
-
-
 // A mark before the name for the two states that want you, so they don't
 // rest on the border colour alone: ! waiting on a question, ✓ finished and
 // not looked at yet. (What an agent may do is on its card.)
 const NAME_MARK = { blocked: "! ", done: "✓ " };
+
+// A small nameplate: the name in a pill, its border in the status color, so
+// the status is still there at a glance without a separate label.
 
 function nameTag(person, selected) {
   const st = statusOf(person.status);
@@ -65,19 +61,30 @@ function orgLine(person) {
   return div().text_size(9).text_color(C.dim).child(truncate(tab, 20));
 }
 
-function wavingArm(person, id) {
+// The raised arm, drawn apart from the body so it can wave. Measured off the
+// hand SVGs (viewBox 80x96 drawn at 68x80): the arm is x 58..70, the hand is a
+// circle at (64, 22). The body art is the same pose with that arm taken out.
+// In calm, someone who needs you waves only for their first WAVE_MS of
+// waiting, then holds the hand up: a loop repaints the window 30 times a
+// second, and a question can wait for hours. The header's QUESTIONS and the
+// ! on their name still say so.
+const WAVE_MS = 20000;
+const stillWaving = (person) => Date.now() - (person.since || 0) < WAVE_MS;
+
+function wavingArm(person, id, urgent) {
   const color = castBody(person.cast);
   return div().id(`arm-${id}`).absolute().left(46).w(16).h(30)
-    .map(pulse("top", { from: 14, to: 4, period: 360 }, { urgent: true }))
+    .map(pulse("top", { from: 14, to: 4, period: 360 }, { urgent, rest: 4 }))
     .child(div().absolute().left(3).top(6).w(10).h(20).rounded(5).bg(color))
     .child(div().id(`palm-${id}`).absolute().top(0).size(14).rounded(7).bg(color)
-      .map(pulse("left", { from: -3, to: 6, period: 240 }, { urgent: true })));
+      .map(pulse("left", { from: -3, to: 6, period: 240 }, { urgent, rest: 0 })));
 }
 
 export function personToken(person, spot, model, view) {
   const id = safeId(person.address);
   const st = statusOf(person.status);
   const blocked = person.status === "blocked";
+  const waving = blocked && stillWaving(person);
   const seated = spot.where === "desk";
   // At the desk the hands are on the keyboard (deskArt), so the body is drawn
   // without its resting arms; otherwise there would be four hands.
@@ -100,8 +107,8 @@ export function personToken(person, spot, model, view) {
         ? { from: 0, to: -4, period: 440 }
         : person.status === "working"
         ? { from: 0, to: 2, period: 520 }
-        : { from: 0, to: 3, period: 2800 }, { urgent: blocked }))
-    .when(blocked, (el) => el.child(wavingArm(person, id)))
+        : { from: 0, to: 3, period: 2800 }, { urgent: waving }))
+    .when(blocked, (el) => el.child(wavingArm(person, id, waving)))
     .child(image(`mods/jazz-office/assets/people/${person.cast}-${pose}.svg`).absolute().left(Math.round(2 * scale)).top(0).w(Math.round(68 * scale)).h(Math.round(80 * scale)))
     // Held in front of the body, so drawn after it.
     .when(!!activity && activity !== "nap", (el) => el.child(activityProp(activity, id)));

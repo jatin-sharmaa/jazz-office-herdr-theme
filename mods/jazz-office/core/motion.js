@@ -7,8 +7,8 @@
 // whatever its step (measured: 1 s and 3 s steps cost the same).
 //
 //   full   everything moves, as designed.
-//   calm   (default) no loops, except a person who needs you (they still
-//          wave); a frame animation shows one still frame, picked from the
+//   calm   (default) no loops, except a person who needs you, for their
+//          first 20 s of waiting (desk.js WAVE_MS); a frame animation shows one still frame, picked from the
 //          clock each time the floor redraws (every few seconds).
 //   off    nothing moves; each animation shows its first (or rest) frame.
 //
