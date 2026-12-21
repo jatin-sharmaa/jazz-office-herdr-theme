@@ -18,10 +18,12 @@ in `main.js` picks the draw function for that role:
 - `claude`: the agent strip with context and usage rings (`draw/strip.js`).
   It reads `claude-status/<terminal>.json`, which only
   `claude/statusline.sh` writes. A project whose committed
-  `.claude/settings.json` sets its own `statusLine` beats the user's, so
-  the strip stays empty there; the SessionStart hook
-  `claude/keep-statusline.sh` points such projects (new worktrees too) back
-  at ours in their git-ignored `settings.local.json`.
+  `.claude/settings.json` sets its own `statusLine` beats the user's, and
+  that is on purpose: a project's own status line always wins, so the strip
+  (and TODAY) has no feed for agents in such projects. Earlier versions
+  overrode it with a SessionStart hook; `claude/keep-statusline.sh` is now
+  the version that takes those overrides back out, and `install.sh` only
+  refreshes it where it is already set up.
 - `floor` (the default when no role is given): the office itself (`draw/floor.js`, `draw/desk.js`,
   `draw/card.js`, `draw/tickets-panel.js`, `draw/shutter.js`).
 - `rail`: the bottom bar (`draw/rail.js`, `draw/sforg.js`).

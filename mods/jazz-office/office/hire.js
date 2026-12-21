@@ -109,11 +109,13 @@ export class Hire {
     const idle = agents().filter((agent) => agent.status === "idle").slice(0, 12);
     cx.spawn(async (cx2) => {
       let sent = 0;
+      let waiting = 0;
       for (const agent of idle) {
         const result = await deliver((args) => hc(args), agent.address, text, shared("office.allowSend") === true);
         if (result.ok) sent += 1;
+        else if (result.waiting) waiting += 1;
       }
-      this.note = `Sent to ${sent}.`;
+      this.note = waiting ? `Sent to ${sent}. Skipped ${waiting}: waiting on a question.` : `Sent to ${sent}.`;
       cx2.notify();
     });
   }

@@ -121,7 +121,9 @@ each if your team uses another.
 The strip under the header shows the focused Claude agent's context, limits
 and cost. It's fed by `~/.claude/statusline.sh`, set as `statusLine` in
 `~/.claude/settings.json`, and needs `jq`. If you already had your own status
-line, the installer left it alone: you pick one.
+line, the installer left it alone: you pick one. A project that sets its own
+status line in its `.claude/settings.json` keeps it: agents in that project
+show no figures in the strip and don't count towards TODAY.
 
 ### Claude Code Tickets hook (optional)
 

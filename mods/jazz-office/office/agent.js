@@ -185,7 +185,7 @@ export class AgentActions {
         return;
       }
       cx.spawn(async (cx2) => {
-        const result = await deliver((args) => hc(args), address, text, true);
+        const result = await deliver((args) => hc(args), address, text, true, { answering: true });
         this.note = result.ok ? `answered ${person.name}` : `could not answer ${person.name}`;
         if (result.ok && this.clocks) this.clocks.answer();
         cx2.notify();

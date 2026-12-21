@@ -77,12 +77,14 @@ function sendQuick(view, person, action, model, cx) {
   cx.notify();
   cx.spawn(async (cx2) => {
     let ok = false;
+    let waiting = false;
     try {
       const result = await deliver((args) => hc(args), address, text, shared("office.allowSend") === true);
       ok = result.ok;
+      waiting = !!result.waiting;
     } catch {}
     view.quickSent = { address, label: action.label, state: ok ? "sent" : "failed" };
-    if (!ok) view.note = `could not send "${action.label}" to ${person.name}`;
+    if (!ok) view.note = waiting ? `${person.name} is waiting on a question: answer it first` : `could not send "${action.label}" to ${person.name}`;
     cx2.notify();
     cx2.timer.after(SENT_MS, (cx3) => {
       if (view.quickSent && view.quickSent.address === address && view.quickSent.label === action.label) view.quickSent = null;

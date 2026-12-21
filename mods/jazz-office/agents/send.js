@@ -10,6 +10,8 @@
 // when the prompt is not recognised. That is the herdr-office behavior. A
 // written answer is printable text plus a newline through `hc send`.
 
+import { terminals } from "herdr";
+
 // Key names an approval can resolve to. Anything else is refused rather than
 // passed to hc, so a misread screen cannot turn into an arbitrary key chord.
 const KEY = /^(?:[ynY]|[0-9]|enter|esc|up|down)$/;
@@ -29,9 +31,24 @@ export function keyList(keys) {
   return keys.every((k) => typeof k === "string" && KEY.test(k)) ? keys.slice() : null;
 }
 
-export async function deliver(hc, address, text, allowed) {
+// Is the agent at this address waiting on a question right now? Read live,
+// not from the last render: a prompt can appear between drawing a button and
+// pressing it, and text plus Enter would then pick the highlighted answer.
+export function waitingNow(address) {
+  try {
+    return (terminals() || []).some((t) => t.address === address && t.status === "blocked");
+  } catch {
+    return false;
+  }
+}
+
+// Typing text plus Enter. Refused while the agent is waiting on a question,
+// unless the caller is answering that question (`answering: true`, the
+// card's written answer).
+export async function deliver(hc, address, text, allowed, { answering = false } = {}) {
   if (allowed !== true) return { ok: false, skipped: true };
   if (!address || typeof text !== "string" || !text) return { ok: false, skipped: true };
+  if (!answering && waitingNow(address)) return { ok: false, skipped: true, waiting: true };
   const r = await hc(["send", String(address), text]);
   return { ok: !!r && r.code === 0, skipped: false };
 }
