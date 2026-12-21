@@ -17,6 +17,23 @@ import { dayKey } from "../floor/punch.js";
 // How long a Claude status file may sit unchanged before it is deleted.
 const STATUS_KEEP_DAYS = 3;
 
+// A session's total at midnight (its baseline for TODAY), from what is known:
+// - it began today: 0;
+// - the office saw it before midnight and it has not dropped since (same
+//   session): that total, plus the spend since then split by time, so what
+//   was spent before midnight while Herdr was closed stays yesterday's;
+// - otherwise (first seen today, or a new session that began yesterday): its
+//   total split by time over the session's length.
+export function midnightCost(cost, updated, lastCost, seenAt, durationMs, since) {
+  const began = updated - durationMs / 1000;
+  if (began >= since) return 0;
+  if (lastCost != null && cost >= lastCost && seenAt > 0 && seenAt < since && updated > seenAt) {
+    return lastCost + (cost - lastCost) * (since - seenAt) / (updated - seenAt);
+  }
+  if (updated <= began) return 0;
+  return cost * (since - began) / (updated - began);
+}
+
 export class Feeds {
   async refreshSlow() {
     if (this.refreshing || demoOn()) return;
@@ -195,9 +212,12 @@ export class Feeds {
         const since = start.getTime() / 1000;
         const day = dayKey();
         const book = readJson(COST_STORE) || {};
-        // A new day: yesterday's last-seen totals become today's baselines.
-        const base = book.day === day ? { ...(book.base || {}) } : { ...(book.last || {}) };
-        const last = book.day === day ? { ...(book.last || {}) } : {};
+        // base: each terminal's total at midnight (what today's spend is
+        // counted from). last / seen: its total and the file's time when the
+        // office last read it, kept across days.
+        const base = book.day === day ? { ...(book.base || {}) } : {};
+        const last = { ...(book.last || {}) };
+        const seen = { ...(book.seen || {}) };
         let total = 0;
         let sessions = 0;
         const present = new Set();
@@ -211,20 +231,18 @@ export class Feeds {
           if (!d) continue;
           const cost = Number(d.cost) || 0;
           const updated = Number(d.updated) || 0;
-          if (updated < since) { last[id] = cost; continue; }
-          if (!(id in base) || cost < (last[id] ?? base[id])) {
-            const began = updated - (Number(d.duration_ms) || 0) / 1000;
-            base[id] = began >= since || cost < (last[id] ?? 0) || updated <= began ? 0
-              : cost * (1 - (updated - since) / (updated - began));
-          }
+          // Not written today: all of it was spent before midnight.
+          if (updated < since) { base[id] = cost; last[id] = cost; seen[id] = updated; continue; }
+          if (!(id in base) || cost < (last[id] ?? 0)) base[id] = midnightCost(cost, updated, last[id], seen[id], Number(d.duration_ms) || 0, since);
           last[id] = cost;
+          seen[id] = updated;
           const spent = Math.max(0, cost - base[id]);
           if (spent > 0) sessions += 1;
           total += spent;
         }
         // Forget terminals whose status file is gone.
-        for (const id of Object.keys(last)) if (!present.has(id)) { delete last[id]; delete base[id]; }
-        writeJson(COST_STORE, { day, base, last });
+        for (const id of Object.keys(last)) if (!present.has(id)) { delete last[id]; delete base[id]; delete seen[id]; }
+        writeJson(COST_STORE, { day, base, last, seen });
         setShared("office.costToday", { total, sessions, at: Date.now() });
       })
       .catch(() => {})
