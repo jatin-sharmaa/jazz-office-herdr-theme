@@ -66,7 +66,7 @@ The rail does not run `tick()`; it has its own timers.
 - `office/*.js`: one file per area: `commands`, `layout` (layout options,
   floor collapse, terminal side, shutter), `tickets`, `brand`, `repos`,
   `diff`, `drag`, `helpers`, `home`, `claude-feed`, `hire`, `spaces`,
-  `agent`, `perms`, `feeds`, `sforg`, `store`.
+  `agent`, `perms`, `feeds`, `sforg`, `setup`, `store`.
 - `draw/*.js`: everything drawn. `draw/ui.js` has the small shared pieces.
 - Plain helpers (no `this`), by concern:
   - `core/`: what everything else leans on: `source.js` (Herdr's data, or
@@ -82,7 +82,8 @@ The rail does not run `tick()`; it has its own timers.
     `head.js`, `dirt.js`, `ps.js`, `process.js`, `send.js` (the only path
     that types), `quick.js`, `permissions.js`.
   - `integrations/`: outside tools: `jira.js`, `tickets.js`, `sforg.js`
-    (Salesforce), `prune.js` (git branches).
+    (Salesforce), `prune.js` (git branches), `setup.js` (what setup is
+    missing).
   A helper imports others by relative path (`../core/text.js`); keep
   `office/` and `draw/` out of these folders' imports.
 - `assets/`: `people/` (each cast member's poses, `<cast>-<pose>.svg`),
@@ -189,6 +190,14 @@ finished) and `layout.show` at once on opening.
 - **Today's cost** (`readCostToday` in `office/feeds.js`): each status file's
   `cost` is a session total, so the header shows it minus a per-terminal
   baseline (local storage `office.cost.v1`), not the raw totals.
+- **Setup checklist** (`integrations/setup.js`, `office/setup.js`,
+  `draw/setup.js`): a card top right of the floor listing what is missing
+  for the parts that are on: jq, our status line, the Tickets hook, the Jira
+  site, a git-diff mod. The floor reads the machine with one shell run, at
+  start and every minute. Hidden items are kept in
+  `data/jazz-office-setup.json` (shared `office.setupHidden`);
+  `jazz-office.setup` brings them back. Never shown in demo mode or while
+  the card is open.
 - **Review toasts** (`watchFinished` in `office/diff.js`): an agent that
   finishes with uncommitted files posts "Review <name>'s changes".
 

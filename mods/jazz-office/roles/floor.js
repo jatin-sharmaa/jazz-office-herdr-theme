@@ -8,6 +8,7 @@ import { cwdKey } from "../floor/people.js";
 import { WING_REPOS_STORE } from "../floor/wings.js";
 import { Clocks, dayKey } from "../floor/punch.js";
 import { startQuickActions } from "../agents/quick.js";
+import { loadSetupHidden } from "../office/setup.js";
 import { readJson, writeJson, CATALOG_STORE, ARCHIVE_STORE, LOUNGE_STORE, CAST_STORE, SEAT_STORE, SINCE_STORE, PUNCH_STORE } from "../office/store.js";
 
 // The card's reply box; Standup uses the same field for its job.
@@ -81,6 +82,11 @@ export function startFloor(view, given, cx) {
   }
   warm(cx);
   cx.timer.every(600000, (cx2) => warm(cx2));
+  // The setup checklist: what is missing, read now and every minute.
+  const setup = (c) => c.spawn(async (cx2) => { await view.checkSetup(); cx2.notify(); });
+  loadSetupHidden();
+  setup(cx);
+  cx.timer.every(60000, (cx2) => setup(cx2));
   cx.spawn(async (cx2) => {
     await view.refreshSlow();
     view.publish();

@@ -12,6 +12,7 @@ import { syncWords } from "../floor/wings.js";
 import { homeTilde, pillKey, menuDot, stop, castBody } from "./ui.js";
 import { CARD_DRAWER_W, detailCard } from "./card.js";
 import { drawTicketsPanel } from "./tickets-panel.js";
+import { drawSetupCard } from "./setup.js";
 import { drawShutter } from "./shutter.js";
 import { walkFor, personToken, deskArt } from "./desk.js";
 import { pulse } from "../core/motion.js";
@@ -366,6 +367,7 @@ export function drawFloor(model, view) {
     .on_mouse_up("left", (_e, cx) => { view.endLoungeDrag(cx); view.dropDesk(cx); })
     .child(floorScroller(world, scene, view, k));
   if (model.selected) root.child(detailCard(model, view));
+  else { const setup = drawSetupCard(view); if (setup) root.child(setup); }
   // Last, so when it is down it covers everything on the floor.
   root.child(drawShutter(model, view));
   return root;

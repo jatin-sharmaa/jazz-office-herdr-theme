@@ -23,7 +23,10 @@ it changes, and is safe to run again. To update later: pull, then
 ## After you install
 
 The installer copies files and merges settings. These are the things it can't
-do for you.
+do for you. The office lists the ones it can see are missing (jq, the status
+line, the Tickets hook, the Jira site, a git-diff mod) in a **Finish setting
+up** card on the floor; Hide removes an item, and "Show the setup checklist"
+in the command palette brings them back.
 
 ### Must do
 

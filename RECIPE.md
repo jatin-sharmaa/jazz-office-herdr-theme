@@ -127,6 +127,12 @@ accent `#d9700a`), following the system's appearance.
   `~/.sf/config.json`; `sf org list --skip-connection-status --json`),
   `office/sforg.js` (rail timer, picker steps), `draw/sforg.js` (bar item,
   dialog role `sforg`).
+- **Setup checklist**: a card top right of the floor, "Finish setting up",
+  lists what is missing for the parts that are on (jq, our status line, the
+  Tickets hook, the Jira site, a git-diff mod), each with its fix where the
+  office can do it (copy `brew install jq`, Set site) and Hide. Gone once
+  everything is done or hidden; the palette's "Show the setup checklist"
+  brings hidden items back.
 - **Prune branches**: the bottom bar's Prune button (dimmed outside a git
   repo) and a repo's ⋯ menu run `git fetch -p` and list the local branches
   whose remote branch is gone: name, short SHA, last commit subject, a

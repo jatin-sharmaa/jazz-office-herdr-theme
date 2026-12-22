@@ -61,6 +61,11 @@
    "words": "jira site url atlassian tickets browse"
   },
   {
+   "title": "Show the setup checklist",
+   "command": "jazz-office.setup",
+   "words": "setup install checklist missing jq status line jira git-diff"
+  },
+  {
    "title": "Answer a helper who wants to go home",
    "command": "jazz-office.homeNext"
   },

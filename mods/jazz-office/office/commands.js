@@ -20,6 +20,7 @@ export class Commands {
     else if (command === "demo") setShared("office.demo", !demoOn());
     else if (command === "rename") this.openBrandEditor();
     else if (command === "jira") openJiraEditor();
+    else if (command === "setup") this.showSetup();
     else if (command === "card") {
       let address = null;
       try { address = focused()?.terminal || null; } catch { address = null; }
