@@ -1,17 +1,38 @@
 // Background reads: slow refresh, blocked questions, running commands,
 // today's cost, archive sweep.
-import { demoOn, agents, terminals, panes, spaces } from "../source.js";
+import { demoOn, agents, terminals, panes, spaces } from "../core/source.js";
 import { exec, hc, checking, shared, run, notify, setShared, appHome } from "herdr";
-import { archiveList, sweep, ARCHIVE_DAYS } from "../archive.js";
-import { officeStatus } from "../theme.js";
-import { cwdKey, helpersByParent } from "../people.js";
-import { dirtArgs, countDirt } from "../dirt.js";
-import { parseGauge } from "../head.js";
-import { readAsk } from "../ask.js";
-import { PS_ARGS, parseProcessTable, paneProcesses } from "../ps.js";
-import { runningCommand } from "../process.js";
-import { stillSameMenu } from "../send.js";
-import { writeJson, ARCHIVE_STORE } from "./store.js";
+import { archiveList, sweep, ARCHIVE_DAYS } from "../floor/archive.js";
+import { officeStatus } from "../core/theme.js";
+import { cwdKey, helpersByParent } from "../floor/people.js";
+import { dirtArgs, countDirt } from "../agents/dirt.js";
+import { parseGauge } from "../agents/head.js";
+import { readAsk } from "../agents/ask.js";
+import { PS_ARGS, parseProcessTable, paneProcesses } from "../agents/ps.js";
+import { runningCommand } from "../agents/process.js";
+import { stillSameMenu } from "../agents/send.js";
+import { readJson, writeJson, ARCHIVE_STORE, COST_STORE } from "./store.js";
+import { dayKey } from "../floor/punch.js";
+
+// How long a Claude status file may sit unchanged before it is deleted.
+const STATUS_KEEP_DAYS = 3;
+
+// A session's total at midnight (its baseline for TODAY), from what is known:
+// - it began today: 0;
+// - the office saw it before midnight and it has not dropped since (same
+//   session): that total, plus the spend since then split by time, so what
+//   was spent before midnight while Herdr was closed stays yesterday's;
+// - otherwise (first seen today, or a new session that began yesterday): its
+//   total split by time over the session's length.
+export function midnightCost(cost, updated, lastCost, seenAt, durationMs, since) {
+  const began = updated - durationMs / 1000;
+  if (began >= since) return 0;
+  if (lastCost != null && cost >= lastCost && seenAt > 0 && seenAt < since && updated > seenAt) {
+    return lastCost + (cost - lastCost) * (since - seenAt) / (updated - seenAt);
+  }
+  if (updated <= began) return 0;
+  return cost * (since - began) / (updated - began);
+}
 
 export class Feeds {
   async refreshSlow() {
@@ -151,11 +172,11 @@ export class Feeds {
       const { expire, wake, deleted, keep } = sweep(list, spaces(), agents(), Date.now());
       for (const entry of expire) run("space.close", { id: entry.id, confirmed: true });
       for (const entry of deleted) {
-        notify({ title: "Archived space deleted", body: `${entry.name || "A space"} was archived ${ARCHIVE_DAYS} days ago.` });
+        notify({ title: "Archived wing deleted", body: `${entry.name || "A wing"} was archived ${ARCHIVE_DAYS} days ago.` });
       }
       for (const entry of wake) {
         this.unsettleSpace(entry.id);
-        notify({ title: "Back from the archive", body: `Someone in ${entry.name || "an archived space"} needs you.`, action: { name: "space.select", args: { id: entry.id } } });
+        notify({ title: "Back from the archive", body: `Someone in ${entry.name || "an archived wing"} needs you.`, action: { name: "space.select", args: { id: entry.id } } });
       }
       if (JSON.stringify(keep) !== JSON.stringify(list)) setShared("office.archive", keep);
     }
@@ -168,28 +189,60 @@ export class Feeds {
 
   // Floor copy, every tick: name the hires that have shown up since; give up
   // on one after 30 seconds (the tab failed to start or was closed).
-  // What every Claude session that was active today has cost so far, from the
-  // status-line feed (claude-status/<terminal>.json, one per session). A
-  // session that began yesterday counts in full. Shared as office.costToday.
+  // What Claude has spent today, from the status-line feed
+  // (claude-status/<terminal>.json). Each file's `cost` is its session's
+  // running total since the session began, so today's share is that total
+  // minus a baseline: the cost last seen before midnight (kept in
+  // COST_STORE), 0 for a session that began today, and for one first seen
+  // today that began earlier, its total scaled by the part of its run that
+  // fell after midnight (an estimate). A cost that drops means a new session
+  // in that terminal: baseline 0. Shared as office.costToday.
   readCostToday() {
     if (this.readingCost || demoOn() || checking()) return;
     this.readingCost = true;
     const dir = `${appHome()}/claude-status`;
-    exec("/bin/sh", ["-c", 'for f in "$1"/*.json; do [ -f "$f" ] && { cat "$f"; echo; }; done', "sh", dir], { timeout: 4000 })
+    // Status files untouched for STATUS_KEEP_DAYS are deleted first: one is
+    // written per terminal and nothing else ever removes them.
+    const script = `find "$1" -maxdepth 1 -name '*.json' -mtime +${STATUS_KEEP_DAYS} -delete 2>/dev/null; `
+      + 'for f in "$1"/*.json; do [ -f "$f" ] && { printf "%s\\t" "${f##*/}"; cat "$f"; echo; }; done';
+    exec("/bin/sh", ["-c", script, "sh", dir], { timeout: 4000 })
       .then((res) => {
         const start = new Date();
         start.setHours(0, 0, 0, 0);
         const since = start.getTime() / 1000;
+        const day = dayKey();
+        const book = readJson(COST_STORE) || {};
+        // base: each terminal's total at midnight (what today's spend is
+        // counted from). last / seen: its total and the file's time when the
+        // office last read it, kept across days.
+        const base = book.day === day ? { ...(book.base || {}) } : {};
+        const last = { ...(book.last || {}) };
+        const seen = { ...(book.seen || {}) };
         let total = 0;
         let sessions = 0;
+        const present = new Set();
         for (const line of String(res?.stdout || "").split("\n")) {
-          if (!line.trim()) continue;
+          const tab = line.indexOf("\t");
+          if (tab < 0) continue;
+          const id = line.slice(0, tab);
+          present.add(id);
           let d = null;
-          try { d = JSON.parse(line); } catch { continue; }
-          if (!d || !(Number(d.updated) >= since)) continue;
-          total += Number(d.cost) || 0;
-          sessions += 1;
+          try { d = JSON.parse(line.slice(tab + 1)); } catch { continue; }
+          if (!d) continue;
+          const cost = Number(d.cost) || 0;
+          const updated = Number(d.updated) || 0;
+          // Not written today: all of it was spent before midnight.
+          if (updated < since) { base[id] = cost; last[id] = cost; seen[id] = updated; continue; }
+          if (!(id in base) || cost < (last[id] ?? 0)) base[id] = midnightCost(cost, updated, last[id], seen[id], Number(d.duration_ms) || 0, since);
+          last[id] = cost;
+          seen[id] = updated;
+          const spent = Math.max(0, cost - base[id]);
+          if (spent > 0) sessions += 1;
+          total += spent;
         }
+        // Forget terminals whose status file is gone.
+        for (const id of Object.keys(last)) if (!present.has(id)) { delete last[id]; delete base[id]; delete seen[id]; }
+        writeJson(COST_STORE, { day, base, last, seen });
         setShared("office.costToday", { total, sessions, at: Date.now() });
       })
       .catch(() => {})

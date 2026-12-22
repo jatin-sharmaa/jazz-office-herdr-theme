@@ -1,0 +1,27 @@
+#!/bin/sh
+# Check the mods before committing: Herdr loads each one, and no colour is
+# written into jazz-office's draw/ files (they go in core/theme.js: a C key
+# in JAZZ and the derived branch, or ART for paint that never changes).
+# Run from anywhere: scripts/check.sh
+set -u
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+FAIL=0
+
+HEX=$(grep -nE '#[0-9a-fA-F]{3,8}\b' "$ROOT"/mods/jazz-office/draw/*.js)
+if [ -n "$HEX" ]; then
+  echo "! colours written into draw/ (move them to core/theme.js):"
+  echo "$HEX" | sed "s|$ROOT/||"
+  FAIL=1
+fi
+
+if command -v herdr-app >/dev/null 2>&1; then
+  for mod in "$ROOT"/mods/*/; do
+    out=$(cd "$mod" && herdr-app check . 2>&1) || { echo "! $(basename "$mod"):"; echo "$out" | tail -5; FAIL=1; continue; }
+    echo "ok $(basename "$mod")"
+  done
+else
+  echo "· herdr-app not found: skipped loading the mods"
+fi
+
+[ "$FAIL" -eq 0 ] && echo "all checks passed"
+exit "$FAIL"

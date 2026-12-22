@@ -1,8 +1,8 @@
 // Spaces (wings): picker, rename, archive, restore, delete, new, names.
-import { spaces, demoOn } from "../source.js";
+import { spaces, demoOn } from "../core/source.js";
 import { props, openOverlay, closeOverlay, shared, notify, run, setShared } from "herdr";
-import { archivedIds, withArchived, without } from "../archive.js";
-import { unnamedSpaces, randomSpaceName } from "../spacenames.js";
+import { archivedIds, withArchived, without } from "../floor/archive.js";
+import { unnamedSpaces, randomSpaceName } from "../floor/spacenames.js";
 
 export class Spaces {
   // The header's space picker. The header block's `spaceFolder` prop, when
@@ -23,7 +23,7 @@ export class Spaces {
     const space = spaces().find((s) => s.id === id);
     this.closePicker();
     if (!space || demoOn()) return;
-    this.askName("Rename space", space.named ? space.name : "", { name: "space.rename", args: { id } }, "Empty: a random name.");
+    this.askName("Rename wing", space.named ? space.name : "", { name: "space.rename", args: { id } }, "Empty: a random name.");
   }
 
   // Archive: put its tabs away and stop drawing it. Its terminals keep
@@ -36,7 +36,7 @@ export class Spaces {
     const others = all.filter((s) => s.id !== id && !hidden.has(s.id));
     if (!space || demoOn()) return this.closePicker();
     if (!others.length) {
-      notify({ title: "Can't archive the last space", body: "Make another space first." });
+      notify({ title: "Can't archive the last wing", body: "Make another wing first." });
       return this.closePicker();
     }
     if (space.active) run("space.select", { id: others[0].id });
@@ -67,7 +67,7 @@ export class Spaces {
     run("space.close", { id });
   }
 
-  newSpace(title = "New space") {
+  newSpace(title = "New wing") {
     const folder = props()?.folder;
     this.closePicker();
     if (demoOn()) return;

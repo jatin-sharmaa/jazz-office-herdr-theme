@@ -1,41 +1,37 @@
 // The office-header block: name and tagline, counters, wing badges.
 import { div } from "gpui-kit";
-import { h_flex, v_flex, Input } from "gpui-base";
+import { h_flex, v_flex } from "gpui-base";
 import { setShared, shared, window as osWindow, layoutOptions } from "herdr";
-import { archivedIds } from "../archive.js";
-import { agents, spaces, panes, look } from "../source.js";
-import { C, statusOf, officeStatus } from "../theme.js";
-import { safeId, truncate } from "../text.js";
-import { withShells } from "../people.js";
-import { wingReposOf } from "../wings.js";
-import { stop, rule, windowButtons } from "./ui.js";
+import { archivedIds } from "../floor/archive.js";
+import { agents, spaces, panes, look } from "../core/source.js";
+import { C, statusOf, officeStatus } from "../core/theme.js";
+import { safeId, truncate } from "../core/text.js";
+import { withShells } from "../floor/people.js";
+import { wingReposOf } from "../floor/wings.js";
+import { stop, rule, windowButtons, fits, measure } from "./ui.js";
 
 // Header (design A, "Marquee"): office name and tagline, three counters that
 // filter the floor, and the wings (spaces) as badges.
 const HEADER_WINGS = 3;
 const URGENCY = { blocked: 4, done: 3, working: 2, idle: 1 };
 
-// One counter tile: big number over a small caps word; a press filters the floor.
-function counterTile(id, n, word, color, status, active, alert, compact = false) {
-  const lit = alert && n > 0;
+// One counter tile: big number over a small caps word; a press filters the
+// floor to that status. `lit`: the colour it lights up in while non-zero
+// (states that want you), else null.
+function counterTile(id, n, word, color, status, active, lit, tip, compact = false) {
+  const on = !!lit && n > 0;
+  const tile = (el) => stop(el.id(id).cursor_pointer().flex_shrink_0()
+    .bg(active ? C.hover : on ? C.accentSoft : C.card2)
+    .when(on || active, (e) => e.border(1).border_color(on ? lit : C.loungeEdge))
+    .hover((st) => st.bg(on ? C.accentHover : C.chip))
+    .tooltip(active ? "Show everyone again" : tip)
+    .on_click(() => setShared("office.status", active ? "" : status)));
+  const number = div().font_family("Geist Mono").font_weight(700).line_height(1).text_color(n > 0 ? color : C.faint).child(String(n));
+  // Nothing there: number and word both dim, so live counts stand out.
+  const label = div().text_size(10).font_weight(600).text_color(on ? C.bubbleInk : n > 0 ? C.soft : C.dim).child(word);
   // Compact header: one pill, number beside the word.
-  if (compact) {
-    return stop(h_flex().id(id).h(28).px(10).gap(6).items_center().rounded(14).cursor_pointer().flex_shrink_0()
-      .bg(active ? C.hover : lit ? C.accentSoft : C.card2)
-      .when(lit || active, (el) => el.border(1).border_color(lit ? statusOf("blocked").fg : C.loungeEdge))
-      .hover((s) => s.bg(lit ? C.accentHover : C.chip))
-      .on_click(() => setShared("office.status", active ? "" : status))
-      .child(div().font_family("Geist Mono").font_weight(700).text_size(14).line_height(1).text_color(n > 0 ? color : C.faint).child(String(n)))
-      .child(div().text_size(10).font_weight(600).text_color(lit ? C.bubbleInk : n > 0 ? C.soft : C.faint).child(word)));
-  }
-  return stop(v_flex().id(id).min_w(76).px(12).py(6).rounded(8).cursor_pointer()
-    .bg(active ? C.hover : lit ? C.accentSoft : C.card2)
-    .when(lit || active, (el) => el.border(1).border_color(lit ? statusOf("blocked").fg : C.loungeEdge))
-    .hover((s) => s.bg(lit ? C.accentHover : C.chip))
-    .on_click(() => setShared("office.status", active ? "" : status))
-    // Nothing there: number and word both dim, so live counts stand out.
-    .child(div().font_family("Geist Mono").font_weight(700).text_size(20).line_height(1).text_color(n > 0 ? color : C.faint).child(String(n)))
-    .child(div().text_size(10).font_weight(600).text_color(lit ? C.bubbleInk : n > 0 ? C.soft : C.faint).child(word)));
+  if (compact) return tile(h_flex().h(28).px(10).gap(6).items_center().rounded(14)).child(number.text_size(14)).child(label);
+  return tile(v_flex().min_w(76).px(12).py(6).rounded(8)).child(number.text_size(20)).child(label);
 }
 
 // A wing badge: status dot (its most urgent agent), name, head count, and
@@ -65,9 +61,9 @@ export function drawHeader(view) {
   const title = String(saved.title || view.brand?.title || TITLE).toUpperCase();
   const tagline = String(saved.tagline || view.brand?.tagline || TAGLINE);
   // Pressing the name opens its editor.
-  const named = (el) => stop(el.id("office-name").cursor_pointer().rounded(4).on_click((_e, cx) => { cx.stop_propagation(); view.openBrandEditor(); }));
+  const named = (el) => stop(el.id("office-name").cursor_pointer().rounded(4).hover((s) => s.bg(C.hover)).on_click((_e, cx) => { cx.stop_propagation(); view.openBrandEditor(); }));
   const list = agents();
-  const counts = { working: 0, blocked: 0, idle: 0 };
+  const counts = { working: 0, blocked: 0, idle: 0, done: 0 };
   for (const agent of list) if (agent.status in counts) counts[agent.status] += 1;
   const status = typeof shared("office.status") === "string" ? shared("office.status") : "";
   const os = osWindow();
@@ -77,8 +73,12 @@ export function drawHeader(view) {
   const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   const hour = now.getHours() % 12 || 12;
-  const hm = `${DAYS[now.getDay()]} ${String(now.getDate()).padStart(2, "0")} ${MONTHS[now.getMonth()]} `
-    + `${hour}:${String(now.getMinutes()).padStart(2, "0")} ${now.getHours() < 12 ? "AM" : "PM"}`;
+  const time = `${hour}:${String(now.getMinutes()).padStart(2, "0")} ${now.getHours() < 12 ? "AM" : "PM"}`;
+  // A narrow window drops, in this order: the date, TODAY's cost, then the
+  // WORKING and IDLE tiles (QUESTIONS and UNREAD always stay).
+  const hm = fits(view, 1300) ? `${DAYS[now.getDay()]} ${String(now.getDate()).padStart(2, "0")} ${MONTHS[now.getMonth()]} ${time}` : time;
+  const showCost = fits(view, 1120);
+  const allTiles = fits(view, 950);
   // Wings: every space not archived; the shown one always among the badges.
   const hidden = archivedIds(shared("office.archive"));
   const wings = spaces().filter((s) => !hidden.has(s.id));
@@ -90,14 +90,13 @@ export function drawHeader(view) {
   const active = items.find((it) => it.active);
   if (active && !shown.includes(active)) shown = [...shown.slice(0, HEADER_WINGS - 1), active];
   const more = items.length - shown.length;
-  const filtering = typeof shared("office.filter") === "string" && shared("office.filter") !== "";
   const ct = look("office.costToday");
   const costToday = ct && Number.isFinite(ct.total) ? ct : null;
   // Layout option `header`: "compact" is one 48px line (no tagline, pill
-  // counters, no filter box: the rail has one).
+  // counters). The filter box is on the rail.
   const compact = layoutOptions().header === "compact";
   const ruleH = compact ? 22 : 36;
-  return h_flex().id("office-header").size_full().items_center().when(!compact, (el) => el.pt(15).pb(10)).pl(16).pr(16).gap(compact ? 10 : 14).text_color(C.ink)
+  return measure(h_flex().id("office-header"), view).size_full().items_center().when(!compact, (el) => el.pt(15).pb(10)).pl(16).pr(16).gap(compact ? 10 : 14).text_color(C.ink)
     .border_b(2).border_color(C.accent)
     .when(mac, (el) => el.pl(84))
     .when(compact, (el) => el.child(named(div()).font_family("Rockwell").font_weight(700).text_size(18).line_height(1).text_color(C.bubbleInk).flex_shrink_0()
@@ -110,9 +109,16 @@ export function drawHeader(view) {
         .children([...`— ${tagline.toUpperCase()} —`].map((ch) => div().child(ch === " " ? "\xa0" : ch))))))
     .child(rule(ruleH))
     .child(h_flex().gap(6).flex_shrink_0()
-      .child(counterTile("count-working", counts.working, "WORKING", statusOf("working").fg, "working", status === "working", false, compact))
-      .child(counterTile("count-idle", counts.idle, "IDLE", C.idleTile, "idle", status === "idle", false, compact))
-      .child(counterTile("count-questions", counts.blocked, "QUESTIONS", statusOf("blocked").fg, "blocked", status === "blocked", true, compact)))
+      // The two that want you first: waiting on a question, then finished
+      // and not looked at yet (Herdr's "done", until you open the terminal).
+      .child(counterTile("count-questions", counts.blocked, "QUESTIONS", statusOf("blocked").fg, "blocked", status === "blocked", statusOf("blocked").fg,
+        "Agents waiting on a question: click to show only them", compact))
+      .child(counterTile("count-unread", counts.done, "UNREAD", statusOf("done").fg, "done", status === "done", statusOf("done").fg,
+        "Agents that finished and you haven't looked at yet: click to show only them", compact))
+      .when(allTiles, (el) => el.child(counterTile("count-working", counts.working, "WORKING", statusOf("working").fg, "working", status === "working", null,
+        "Click to show only working agents", compact)))
+      .when(allTiles, (el) => el.child(counterTile("count-idle", counts.idle, "IDLE", C.idleTile, "idle", status === "idle", null,
+        "Click to show only idle agents", compact))))
     .child(rule(ruleH))
     .child(h_flex().id("wings-area").flex_1().min_w(0).gap(6).items_center()
       .child(h_flex().id("wings").flex_shrink(1).min_w(0).gap(6).items_center().overflow_hidden()
@@ -126,12 +132,10 @@ export function drawHeader(view) {
         .border(1).border_color(C.good).hover((s) => s.bg(C.goodHover))
         .on_click(() => view.newSpace("New wing"))
         .child(div().text_size(16).font_weight(600).text_color(C.good).child("+")))))
-    .when(!!view.filterInput && !compact, (el) => el.child(Input.new(view.filterInput).id("header-filter").w(220).h(28).px(10).rounded(14).flex_shrink_0()
-      .border(1).border_color(filtering ? C.accent : C.loungeEdge).bg(C.card2).text_size(12).text_color(C.ink)))
-    .when(!!costToday, (el) => el.child(v_flex().id("cost-today").items_end().flex_shrink_0()
-      .tooltip(`${costToday.sessions} Claude session${costToday.sessions === 1 ? "" : "s"} active today (a session started earlier counts in full)`)
+    .when(!!costToday && showCost, (el) => el.child(v_flex().id("cost-today").items_end().flex_shrink_0()
+      .tooltip(`Claude spend since midnight across ${costToday.sessions} session${costToday.sessions === 1 ? "" : "s"} (API list prices, as Claude Code reports them)`)
       .child(div().font_family("Geist Mono").text_size(16).font_weight(700).line_height(1).text_color(C.bubbleInk).child(`$${costToday.total.toFixed(2)}`))
-      .child(div().text_size(9).font_weight(600).text_color(C.soft).child("TODAY"))))
+      .child(div().text_size(9).font_weight(600).text_color(C.soft).child("ALL AGENTS TODAY"))))
     .child(rule(ruleH))
     .child(div().font_family("Geist Mono").font_weight(800).text_size(13).text_color(C.ink).pl(4).flex_shrink_0().whitespace_nowrap().child(hm))
     .when(!!os?.buttons, (el) => el.child(windowButtons(os)));

@@ -1,12 +1,12 @@
 // The office-claude block (agent strip): dials, turn progress, compact and refresh.
-import { look } from "../source.js";
+import { look } from "../core/source.js";
 import { div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { shared } from "herdr";
-import { C, statusOf } from "../theme.js";
-import { truncate } from "../text.js";
-import { stop } from "./ui.js";
-import { pulse } from "../motion.js";
+import { C, statusOf } from "../core/theme.js";
+import { truncate } from "../core/text.js";
+import { stop, fits, measure } from "./ui.js";
+import { pulse } from "../core/motion.js";
 
 // Claude sub-banner (design 2, "Gauges"): the focused Claude agent, read from
 // the status-line feed (~/.claude/statusline.sh writes claude-status/<t>.json).
@@ -20,7 +20,7 @@ function dial(id, pct, color, label, sub) {
     // Track: a bordered circle; arc: rings/ring-<n>.svg tinted. Both are
     // anti-aliased (paint_path is not, which drew jagged octagons).
     .child(div().absolute().top(2).left(2).size(30).rounded_full().border(4).border_color(C.chip))
-    .when(p != null && Math.round(p) > 0, (el) => el.child(layer(svg(`mods/jazz-office/rings/ring-${Math.round(p)}.svg`).text_color(color))))
+    .when(p != null && Math.round(p) > 0, (el) => el.child(layer(svg(`mods/jazz-office/assets/rings/ring-${Math.round(p)}.svg`).text_color(color))))
     .child(layer(div().flex().items_center().justify_center().font_family("Geist Mono").text_size(8).font_weight(700).text_color(p == null ? C.dim : color)
       .child(p == null ? "--" : `${Math.round(p)}`)));
   return h_flex().gap(8).items_center().flex_shrink_0()
@@ -83,7 +83,7 @@ function refreshButton(d, view) {
     .border(1).border_color(busy ? C.accent : C.loungeEdge)
     .hover((s) => s.bg(`${C.wash}12`))
     .on_click((_e, cx) => view.refreshClaude(cx))
-    .child(svg("mods/jazz-office/refresh.svg").size(13).text_color(busy ? C.accent : C.soft))
+    .child(svg("mods/jazz-office/assets/ui/refresh.svg").size(13).text_color(busy ? C.accent : C.soft))
     .when(!!ageText, (el) => el.child(div().text_size(8).text_color(C.soft).child(ageText))));
 }
 
@@ -125,10 +125,10 @@ function turnProgress(d) {
 
 export function drawClaude(view) {
   const d = look("office.claude");
-  const root = h_flex().id("office-claude").size_full().items_center().p(1).px(17).gap(18).bg(C.line)
+  const root = measure(h_flex().id("office-claude"), view).size_full().items_center().p(1).px(17).gap(18).bg(C.line)
     .border_b(1).border_color(C.loungeEdge).text_color(C.ink).overflow_hidden();
   const mark = div().size(30).rounded(15).flex().items_center().justify_center().flex_shrink_0().bg(C.accentSoft).border(1).border_color(C.accent)
-    .child(svg("mods/jazz-office/claude-mark.svg").size(15).text_color(C.accent));
+    .child(svg("mods/jazz-office/assets/ui/claude-mark.svg").size(15).text_color(C.accent));
   if (!d || d.empty) {
     return root.child(mark.opacity(0.5)).child(div().text_size(11).text_color(C.soft)
       .child("No Claude agent running. Start Claude Code at a desk and its session shows here."))
@@ -141,9 +141,13 @@ export function drawClaude(view) {
     .child(div().text_size(11).font_weight(700).text_color(C.bubbleInk).child(truncate(d.name || "", 18)))
     .when(!!d.model, (el) => el.child(div().text_size(11).text_color(C.ink).child(`· ${d.model}`)))
     .when(d.focused === false, (el) => el.child(div().ml(4).px(5).rounded(4).bg(C.chip).text_size(8).font_weight(700).text_color(C.soft).child("LAST FOCUSED"))));
-  if (d.waiting) {
-    return root.child(mark).child(v_flex().child(nameButton)
-      .child(div().text_size(9).text_color(C.soft).child("Waiting for its status line: it writes after the next reply.")))
+  if (d.waiting || d.nofeed) {
+    const words = d.nofeed
+      ? "No figures: this project uses its own status line, or ours is not set up."
+      : "Waiting for its status line: it writes after the next reply.";
+    const note = div().id("strip-nofeed").text_size(9).text_color(C.soft).child(words)
+      .when(!!d.nofeed, (el) => el.tooltip("The strip reads what claude/statusline.sh writes. A project whose .claude/settings.json sets its own statusLine keeps it, so its agents show no figures here and are not in ALL AGENTS TODAY. install.sh sets ours up."));
+    return root.child(mark).child(v_flex().child(nameButton).child(note))
       .when(!!turnProgress(d), (el) => el.child(bannerRule()).child(turnProgress(d)))
       .child(div().flex_1()).child(refreshButton(null, view));
   }
@@ -172,13 +176,13 @@ export function drawClaude(view) {
       .child(dial("dial-context", ctx, ctx == null ? C.dim : ctxColor(ctx), "CONTEXT", ctxSub))
       .when(Number.isFinite(d.five_h), (el) => el.child(dial("dial-session", d.five_h, rateColor(d.five_h), "SESSION",
         { text: resetIn(d.five_h_at) ? `resets in ${resetIn(d.five_h_at)}` : "5-hour window" })))
-      .when(Number.isFinite(d.seven_d), (el) => el.child(dial("dial-weekly", d.seven_d, rateColor(d.seven_d), "WEEKLY",
+      .when(Number.isFinite(d.seven_d) && fits(view, 1100), (el) => el.child(dial("dial-weekly", d.seven_d, rateColor(d.seven_d), "WEEKLY",
         { text: resetIn(d.seven_d_at) ? `resets in ${resetIn(d.seven_d_at)}` : "7-day window" })))
       .when(ctx != null && ctx > 50, (el) => el.child(compactButton(d, view))))
-    .when(!!turnProgress(d), (el) => el.child(bannerRule()).child(turnProgress(d)))
+    .when(!!turnProgress(d) && fits(view, 980), (el) => el.child(bannerRule()).child(turnProgress(d)))
     .when(!!d.branch, (el) => el.child(bannerRule()).child(v_flex().min_w(0).flex_shrink(1).overflow_hidden()
       .child(h_flex().gap(6).items_center()
-        .child(svg("mods/jazz-office/branch.svg").size(13).flex_shrink_0().text_color(C.soft))
+        .child(svg("mods/jazz-office/assets/ui/branch.svg").size(13).flex_shrink_0().text_color(C.soft))
         .child(div().text_size(10).font_weight(700).text_color(C.ink).child(truncate(d.branch, 24)))
         .when(!!d.hash, (row) => row.child(div().font_family("Geist Mono").text_size(9).text_color(C.soft).child(d.hash)))
         .when(!!d.msg, (row) => row.child(div().text_size(10).text_color(C.soft).whitespace_nowrap().text_ellipsis().child(d.msg))))
@@ -189,17 +193,22 @@ export function drawClaude(view) {
           .child(div().text_color(color).child(text)))))))
     .child(div().flex_1())
     .child(h_flex().gap(18).items_center().flex_shrink_0()
-      .child(v_flex().items_end()
+      // This agent's whole session, which can be older than today: the
+      // header's TODAY is every agent's spend since midnight.
+      .child(v_flex().id("session-cost").items_end()
+        .tooltip("This agent's spend since its session started (API list prices). The header's TODAY counts every agent since midnight.")
         .child(div().font_family("Geist Mono").text_size(16).font_weight(700).text_color(C.bubbleInk).child(`$${(Number(d.cost) || 0).toFixed(2)}`))
-        .child(div().text_size(8).text_color(C.soft).child("this session")))
+        .child(div().text_size(9).text_color(C.soft).child("whole session")))
       // Tokens: the last turn and the whole session, in and out.
-      .child(h_flex().id("token-table").gap(8).font_family("Geist Mono").text_size(9).text_color(C.soft)
+      // A narrow window drops the token table, then elapsed time, then the
+      // weekly dial, then the turn bar.
+      .when(fits(view, 1450), (row) => row.child(h_flex().id("token-table").gap(8).font_family("Geist Mono").text_size(9).text_color(C.soft)
         .tooltip("Tokens sent to (in) and written by (out) the model: the last turn, and the whole session")
         .child(v_flex().items_start().child(div().text_color(C.dim).child("tokens")).child(div().child("in")).child(div().child("out")))
         .child(v_flex().items_end().child(div().text_color(C.dim).child("turn")).child(div().text_color(C.ink).child(tokens(d.in_last))).child(div().text_color(C.ink).child(tokens(d.out_last))))
-        .child(v_flex().items_end().child(div().text_color(C.dim).child("session")).child(div().child(tokens(d.in_total))).child(div().child(tokens(d.out_total)))))
-      .child(v_flex().items_end()
+        .child(v_flex().items_end().child(div().text_color(C.dim).child("session")).child(div().child(tokens(d.in_total))).child(div().child(tokens(d.out_total))))))
+      .when(fits(view, 1250), (row) => row.child(v_flex().items_end()
         .child(div().font_family("Geist Mono").text_size(12).font_weight(700).text_color(C.ink).child(elapsed(d.duration_ms)))
-        .child(div().text_size(8).text_color(C.soft).child("elapsed")))
+        .child(div().text_size(8).text_color(C.soft).child("elapsed"))))
       .child(refreshButton(d, view)));
 }

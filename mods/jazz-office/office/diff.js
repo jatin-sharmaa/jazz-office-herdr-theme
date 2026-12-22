@@ -1,7 +1,7 @@
 // The diff window: open, refresh, close; review toasts after work.
-import { demoOn } from "../source.js";
+import { demoOn } from "../core/source.js";
 import { exec, openOverlay, props, setShared, notify, shared, closeOverlay, focused } from "herdr";
-import { cwdKey } from "../people.js";
+import { cwdKey } from "../floor/people.js";
 
 // The diff window's git-diff answers requests for this tab id only.
 const DIFF_TAB = "office-diff";

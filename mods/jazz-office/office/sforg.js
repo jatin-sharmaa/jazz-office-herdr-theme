@@ -2,8 +2,8 @@
 // "Set a Default Org" quick pick). Data and sf calls: ../sforg.js.
 import { focused, shared, setShared, openOverlay, closeOverlay, props, run, notify, checking, exec } from "herdr";
 import { InputState } from "gpui-base";
-import { spaces, demoOn } from "../source.js";
-import { findProject, readDefault, listOrgs, sf, sfTabCommand } from "../sforg.js";
+import { spaces, demoOn } from "../core/source.js";
+import { findProject, readDefault, listOrgs, sf, sfTabCommand } from "../integrations/sforg.js";
 
 export const SF_STATE = "office.sf";
 export const SF_ORGS = "office.sfOrgs";

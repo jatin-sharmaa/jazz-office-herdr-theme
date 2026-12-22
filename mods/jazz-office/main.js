@@ -1,37 +1,27 @@
 import { View, div } from "gpui-kit";
-import { K, setScale } from "./scale.js";
-import { InputState, ScrollHandle } from "gpui-base";
-import { agents, spaces, panes, terminals, DEMO_READS, look } from "./source.js";
-import {
-  props, shared, setShared, checking, nextCommand, knownAgents, setWindowTitle, setBadge, setAgentOrder, settings, layoutOptions, theme,
-} from "herdr";
-import { archiveList, archivedIds } from "./archive.js";
-import { officeStatus, applyTheme, C } from "./theme.js";
-import { assignCasts } from "./identity.js";
-import { assignSeats } from "./seats.js";
-import { wingTint, REPO_RUG } from "./rooms.js";
-import { buildPeople, cwdKey, withShells, parentMap } from "./people.js";
-import { spacePlace } from "./repos.js";
-import { WING_REPOS_STORE, wingGroups } from "./wings.js";
-import { ticketView } from "./tickets.js";
-import { loadJira, initJiraEditor, drawJiraEditor } from "./jira.js";
-import { notices } from "./notices.js";
-import { Clocks, dayKey } from "./punch.js";
-import { matches } from "./filter.js";
-import { startQuickActions } from "./quick.js";
-import { TITLE, TAGLINE, drawHeader } from "./draw/header.js";
-import { drawClaude } from "./draw/strip.js";
-import { drawHire, drawStandup, drawSpaces, drawDesks, drawRoomMenu, drawDiffBar, drawTicketMenu, drawTicketAdd, drawBrandEditor, drawAddRepo } from "./draw/popups.js";
-import { drawRail, drawPane } from "./draw/rail.js";
+import { K, setScale } from "./core/scale.js";
+import { agents, spaces, panes, terminals, look } from "./core/source.js";
+import { props, shared, setShared, checking, setWindowTitle, setBadge, setAgentOrder, settings, layoutOptions, theme } from "herdr";
+import { archivedIds } from "./floor/archive.js";
+import { officeStatus, applyTheme, C } from "./core/theme.js";
+import { assignCasts } from "./floor/identity.js";
+import { assignSeats } from "./floor/seats.js";
+import { wingTint, REPO_RUG } from "./floor/rooms.js";
+import { buildPeople, withShells, parentMap } from "./floor/people.js";
+import { spacePlace } from "./floor/repos.js";
+import { WING_REPOS_STORE, wingGroups } from "./floor/wings.js";
+import { ticketView } from "./integrations/tickets.js";
+import { dayKey } from "./floor/punch.js";
+import { matches } from "./floor/filter.js";
 import { drawFloor } from "./draw/floor.js";
-import { brandNow, loadBrand, Brand } from "./office/brand.js";
-import { readJson, writeJson, CATALOG_STORE, ARCHIVE_STORE, LOUNGE_STORE, CAST_STORE, SEAT_STORE, SINCE_STORE, PUNCH_STORE } from "./office/store.js";
+import { brandNow, Brand } from "./office/brand.js";
+import { writeJson, CAST_STORE, SEAT_STORE, SINCE_STORE, PUNCH_STORE } from "./office/store.js";
 import { LayoutOptions } from "./office/layout.js";
 import { Diff } from "./office/diff.js";
-import { cachedCatalog, Hire } from "./office/hire.js";
+import { Hire } from "./office/hire.js";
 import { Home } from "./office/home.js";
 import { SfOrg } from "./office/sforg.js";
-import { drawOrgPicker } from "./draw/sforg.js";
+import { Prune } from "./office/prune.js";
 import { Perms } from "./office/perms.js";
 import { ClaudeFeed } from "./office/claude-feed.js";
 import { Tickets } from "./office/tickets.js";
@@ -42,8 +32,10 @@ import { AgentActions } from "./office/agent.js";
 import { Helpers } from "./office/helpers.js";
 import { Spaces } from "./office/spaces.js";
 import { Commands } from "./office/commands.js";
+import { Setup } from "./office/setup.js";
 import { mix } from "./office/mix.js";
-import { motion } from "./motion.js";
+import { ROLES } from "./roles/index.js";
+import { motion } from "./core/motion.js";
 
 export default class Office extends View {
   init(initial, cx) {
@@ -65,12 +57,10 @@ export default class Office extends View {
     this.roomPress = null;
     this.roomDrag = null;
     this.scene = null;
-    // The card's own keyboard target: Y / N / S / A answer, Esc closes.
-    // The floor's scroll area, so a wing badge can bring its wing into view.
-    this.floorScroll = this.role === "floor" ? ScrollHandle.new() : null;
+    // The floor's scroll area and the card's keyboard target (roles/floor.js).
+    this.floorScroll = null;
     this.scrolledTo = null;
-    this.cardFocus = this.role === "floor" && cx && typeof cx.focus_handle === "function" ? cx.focus_handle() : null;
-    if (this.role === "floor") startQuickActions(cx);
+    this.cardFocus = null;
     this.drag = null;
     this.dragged = false;
     this.replyFor = null;
@@ -104,181 +94,11 @@ export default class Office extends View {
     this.trust = null;
     this.model = null;
 
-    if (this.role === "floor" || this.role === "standup") {
-      const placeholder = this.role === "standup" ? "a job for everyone idle" : "answer in words";
-      this.replyInput = InputState.new({ placeholder });
-      this.replyInput.on("change", (_e, cx2) => {
-        this.replyText = this.replyInput.value();
-        cx2.notify();
-      });
-    }
-    if (this.role === "sforg") this.initOrgPicker();
-    if (this.role === "hire") {
-      // Where the hire sits: a worktree's folder (an alcove's Hire here, or a pick in the dialog).
-      this.hireFolder = typeof given.folder === "string" ? given.folder : null;
-      this.hireAsk = given.ask === true;
-      this.nameInput = InputState.new({ placeholder: "tab name (optional)" });
-      this.agentNameInput = InputState.new({ placeholder: "agent name (optional)" });
-    }
-    // The Tickets panel's popups: one text field, for a new key or a new name.
-    if (this.role === "ticketadd" || this.role === "ticketmenu") {
-      const t = this.role === "ticketmenu" ? this.ticketOf(given.key) : null;
-      this.ticketRenaming = false;
-      this.ticketInput = InputState.new({
-        placeholder: this.role === "ticketadd" ? "PROJ-123, OPS-45…" : "a short name for this ticket",
-        value: t?.label || "",
-      });
-      this.ticketInput.on("submit", (_e, cx2) => {
-        if (this.role === "ticketadd") this.addTicketText(this.ticketInput.value());
-        else this.renameTicket(given.key, this.ticketInput.value());
-        cx2.notify();
-      });
-      if (this.role === "ticketadd") this.ticketInput.focus();
-    }
-    // Office name editor (header title click, or jazz-office.rename).
-    if (this.role === "brand") {
-      const now = brandNow(given);
-      this.brandTitle = InputState.new({ placeholder: TITLE, value: now.title });
-      this.brandTagline = InputState.new({ placeholder: TAGLINE, value: now.tagline });
-      const save = (_e, cx2) => { this.saveBrand(this.brandTitle.value(), this.brandTagline.value()); cx2.notify(); };
-      this.brandTitle.on("submit", save);
-      this.brandTagline.on("submit", save);
-      this.brandTitle.focus();
-    }
-    // Jira site editor (jira.js): jazz-office.jira, the Tickets header, or a ticket opened with no site.
-    if (this.role === "jira") initJiraEditor(this, given);
-    if (this.role === "rail" && !checking()) loadJira();
-    if (this.role === "header" && !checking()) {
-      setShared("office.brandDefault", { title: given.title || null, tagline: given.tagline || null });
-      loadBrand();
-    }
-    if (this.role === "addrepo") {
-      this.repoError = "";
-      this.repoBusy = false;
-      this.repoInput = InputState.new({ placeholder: "~/code/my-repo" });
-      this.repoInput.on("change", (_e, cx2) => { this.repoError = ""; cx2.notify(); });
-      this.repoInput.on("submit", (_e, cx2) => this.addRepo(this.repoInput.value(), cx2));
-      if (!given.menu) this.repoInput.focus();
-    }
-    if (this.role === "rail" || this.role === "header") {
-      this.filterInput = InputState.new({ placeholder: "filter names, tabs, status…", value: typeof shared("office.filter") === "string" ? shared("office.filter") : "" });
-      this.filterInput.on("change", () => {
-        setShared("office.filter", this.filterInput.value() || "");
-      });
-    }
+    // What this copy does depends on its role: roles/index.js.
+    const role = ROLES[this.role] || {};
+    if (role.setup) role.setup(this, given, cx);
     if (checking()) return;
-
-    // One listener for every jazz-office.<command> (palette, keys.json's
-    // layout:jazz-office, toasts): each is delivered to every shown copy that
-    // asks, so only the rail asks: it stays on screen in every arrangement,
-    // also with the floor collapsed. See command().
-    if (this.role === "rail") {
-      cx.spawn(async (cx2) => {
-        for (;;) {
-          let command = "";
-          try {
-            command = await nextCommand();
-          } catch {
-            return;
-          }
-          this.command(command);
-          cx2.notify();
-        }
-      });
-      // The terminal side follows the layout option, also when it is changed
-      // in Settings > Look (one rail copy at a time does this).
-      cx.timer.every(800, () => this.syncTerminalSide());
-      // The Salesforce default org of the focused project (the bar's org item).
-      cx.timer.every(2000, (cx2) => this.watchSfOrg(cx2));
-      cx.timer.every(200, (cx2) => this.syncShutterTerminal(cx2));
-      return;
-    }
-
-    // The diff window's bar watches the checkout and says when what is shown
-    // is out of date (git-diff only re-reads when asked, outside the Diff tab).
-    if (this.role === "diffbar") {
-      cx.timer.every(4000, (cx2) => this.checkDiffStale(cx2));
-      return;
-    }
-
-    if (this.role === "hire") {
-      this.catalog = cachedCatalog();
-      if (this.catalog) return;
-      cx.spawn(async (cx2) => {
-        try {
-          this.catalog = await knownAgents();
-          setShared("office.catalog", this.catalog);
-          writeJson(CATALOG_STORE, this.catalog);
-        } catch {
-          this.catalogError = "Could not list agents.";
-        }
-        cx2.notify();
-      });
-      return;
-    }
-    if (this.role !== "floor") return;
-
-    const savedWings = readJson(WING_REPOS_STORE);
-    if (!shared("office.wingRepos") && savedWings && typeof savedWings === "object") setShared("office.wingRepos", savedWings);
-    this.wingReposSaved = JSON.stringify(savedWings || {});
-
-    const savedArchive = readJson(ARCHIVE_STORE);
-    if (!Array.isArray(shared("office.archive")) && Array.isArray(savedArchive)) setShared("office.archive", archiveList(savedArchive));
-    this.savedArchive = JSON.stringify(archiveList(savedArchive));
-
-    const lounge = readJson(LOUNGE_STORE);
-    if (lounge && Number.isFinite(lounge.w)) this.loungeW = lounge.w;
-    const castSaved = readJson(CAST_STORE);
-    const seatSaved = readJson(SEAT_STORE);
-    if (castSaved && typeof castSaved === "object") this.casts = castSaved;
-    if (seatSaved && typeof seatSaved === "object") this.seats = seatSaved;
-    const sinceSaved = readJson(SINCE_STORE);
-    if (sinceSaved && sinceSaved.day === dayKey() && sinceSaved.entries) this.since = sinceSaved.entries;
-    this.clocks = new Clocks();
-    const punch = readJson(PUNCH_STORE);
-    if (punch && punch.day === dayKey() && punch.snapshot) this.clocks.restore(punch.snapshot);
-    // A desk to open the card on at start (screenshots).
-    if (typeof given.selected === "string") this.selected = given.selected;
-    // Demo floor: made-up people, nothing read or sent (see source.js).
-    setShared("office.demo", given.demo === true);
-    setShared("office.allowSend", given.send === true && given.demo !== true);
-    // What happens to a helper started against its parent's permissions:
-    // "show" (flag it, the default) or "end" (stop and remove it).
-    setShared("office.enforce", given.enforce === "end" ? "end" : "show");
-    if (given.demo === true) {
-      for (const [address, read] of Object.entries(DEMO_READS.heads)) this.heads.set(address, { gauge: read.gauge, askFp: read.ask ? read.ask.fp : null, ask: read.ask || null });
-      for (const [address, label] of Object.entries(DEMO_READS.commands)) this.commands.set(address, label);
-      for (const [cwd, counts] of Object.entries(DEMO_READS.dirt)) this.dirt.set(cwdKey(null, cwd), counts);
-    }
-    cx.timer.every(2000, (cx2) => this.tick(cx2));
-    // Repaint each second while the banner's agent is mid-turn (its timer).
-    cx.timer.every(1000, (cx2) => {
-      const d = look("office.claude");
-      if (d && d.turnStart && !d.turnEnd) cx2.notify();
-    });
-    // Warm the Hire list now, and again every ten minutes for new installs.
-    const warm = (c) => c.spawn(async () => {
-      try {
-        const list = await knownAgents();
-        if (Array.isArray(list)) {
-          setShared("office.catalog", list);
-          writeJson(CATALOG_STORE, list);
-        }
-      } catch {
-        /* the dialog looks it up itself if there is no copy */
-      }
-    });
-    if (!Array.isArray(shared("office.catalog"))) {
-      const saved = readJson(CATALOG_STORE);
-      if (Array.isArray(saved)) setShared("office.catalog", saved);
-    }
-    warm(cx);
-    cx.timer.every(600000, (cx2) => warm(cx2));
-    cx.spawn(async (cx2) => {
-      await this.refreshSlow();
-      this.publish();
-      cx2.notify();
-    });
+    if (role.start) role.start(this, given, cx);
   }
 
   async close() {
@@ -302,6 +122,23 @@ export default class Office extends View {
     this.width = width;
     this.zoom = zoom;
     this.height = height;
+    cx.notify();
+  }
+
+  // The header, strip and bottom bar drop their least needed parts when the
+  // window is narrow (see fits() in draw/ui.js). Width in zoomed points, as
+  // resized(); unknown until the first layout, which counts as wide.
+  barResized(size, cx) {
+    let zoom = 1;
+    try {
+      const z = Number(settings()?.zoom);
+      if (Number.isFinite(z) && z > 0.3 && z < 4) zoom = z;
+    } catch {
+      /* no settings: assume 1 */
+    }
+    const width = Math.round((size?.width || 0) / zoom);
+    if (!width || width === this.barWidth) return;
+    this.barWidth = width;
     cx.notify();
   }
 
@@ -332,7 +169,11 @@ export default class Office extends View {
     this.since = since;
   }
 
+  // During tick() the people are built once and shared by every step
+  // (this.tickPeople); anywhere else, including async steps the tick
+  // started, they are built fresh.
   peopleNow() {
+    if (this.tickPeople) return this.tickPeople;
     this.ensure();
     return buildPeople({
       agents: this.everyone(),
@@ -411,10 +252,18 @@ export default class Office extends View {
   }
 
   tick(cx) {
-    this.ensure();
+    this.tickPeople = null;
+    this.tickPeople = this.peopleNow();
+    try {
+      this.tickSteps(cx);
+    } finally {
+      this.tickPeople = null;
+    }
+  }
+
+  tickSteps(cx) {
     if (this.clocks) {
-      const people = this.peopleNow();
-      this.clocks.observe(people.map((person) => ({
+      this.clocks.observe(this.tickPeople.map((person) => ({
         id: person.id,
         status: person.clockStatus,
         since: person.since,
@@ -423,7 +272,7 @@ export default class Office extends View {
     this.ticks += 1;
     this.sweepArchive();
     this.nameHires();
-    if (this.role === "floor") this.nameSpaces();
+    this.nameSpaces();
     if (this.ticks % 15 === 0) this.persist();
     this.publish();
     this.readBlocked(cx);
@@ -433,19 +282,17 @@ export default class Office extends View {
     this.autoPromote();
     this.watchClaude(cx);
     if (this.ticks % 2 === 0) this.readCommands(cx);
-    if (this.role === "floor") this.readTickets(cx);
-    if (this.role === "floor") this.watchFinished();
-    if (this.role === "floor") {
-      // Again at once when a space opens, closes or moves folder (a new worktree).
-      const ps = panes();
-      const where = spaces().map((sp) => `${sp.id}=${sp.machine || ""}:${spacePlace(sp, ps) || ""}`).join("|")
-        + "#" + ps.map((p) => p.cwd || "").join("|") + "#" + JSON.stringify(shared("office.wingRepos") || {});
-      const wingNow = JSON.stringify(shared("office.wingRepos") || {});
-      if (wingNow !== this.wingReposSaved) { this.wingReposSaved = wingNow; writeJson(WING_REPOS_STORE, shared("office.wingRepos") || {}); }
-      if (this.ticks % 15 === 1 || where !== this.repoWhere) this.readRepos(cx);
-      if (!this.readingRepos || where === this.repoWhere) this.repoWhere = where;
-    }
-    if (this.role === "floor" && this.ticks % 15 === 2) this.readCostToday();
+    this.readTickets(cx);
+    this.watchFinished();
+    // Again at once when a space opens, closes or moves folder (a new worktree).
+    const ps = panes();
+    const where = spaces().map((sp) => `${sp.id}=${sp.machine || ""}:${spacePlace(sp, ps) || ""}`).join("|")
+      + "#" + ps.map((p) => p.cwd || "").join("|") + "#" + JSON.stringify(shared("office.wingRepos") || {});
+    const wingNow = JSON.stringify(shared("office.wingRepos") || {});
+    if (wingNow !== this.wingReposSaved) { this.wingReposSaved = wingNow; writeJson(WING_REPOS_STORE, shared("office.wingRepos") || {}); }
+    if (this.ticks % 15 === 1 || where !== this.repoWhere) this.readRepos(cx);
+    if (!this.readingRepos || where === this.repoWhere) this.repoWhere = where;
+    if (this.ticks % 15 === 2) this.readCostToday();
     if (this.ticks % 15 === 0) {
       cx.spawn(async (cx2) => {
         await this.refreshSlow();
@@ -456,7 +303,7 @@ export default class Office extends View {
     // Redraw only when what the floor shows changed, or every 10 s for the
     // lounge's errands and the durations (Animations: Full redraws every tick).
     // Everything that reads in the background notifies on its own as well.
-    const sig = this.role === "floor" && motion() !== "full" ? this.floorSignature() : null;
+    const sig = motion() !== "full" ? this.floorSignature() : null;
     if (sig === null || sig !== this.floorSig || this.ticks - (this.floorSigTick || 0) >= 5) {
       this.floorSig = sig;
       this.floorSigTick = this.ticks;
@@ -494,19 +341,25 @@ export default class Office extends View {
         dir: person.dir || "",
       };
     }
-    const notes = notices({ people }).map((note) => ({ text: note.text, id: note.ids[0] || null }));
-    setShared("office.meta", meta);
-    setShared("office.notices", notes);
-    setShared("office.clock", this.clocks ? this.clocks.office() : null);
-    setShared("office.cast", { ...this.casts });
+    // setShared repaints every copy of every mod, so only on a change.
+    this.share("office.meta", meta);
+    this.share("office.cast", { ...this.casts });
     const blocked = people.filter((person) => person.status === "blocked").length;
     const name = brandNow({}).title;
-    const title = blocked ? `${name} · ${blocked} need you` : `${name} · ${people.length} desks`;
+    const title = blocked ? `${name} · ${blocked} need you` : `${name} · ${people.length} ${people.length === 1 ? "person" : "people"}`;
     if (title !== this.title) {
       this.title = title;
       setWindowTitle(title);
       setBadge(blocked ? String(blocked) : null);
     }
+  }
+
+  share(key, value) {
+    const text = JSON.stringify(value);
+    if (!this.sharedText) this.sharedText = {};
+    if (this.sharedText[key] === text) return;
+    this.sharedText[key] = text;
+    setShared(key, value);
   }
 
   persist() {
@@ -525,22 +378,8 @@ export default class Office extends View {
     if (this.role === "foot") return div().size_full().bg(C.bg);
     // Only the floor shrinks to fit; every other view is drawn at K.
     if (this.role !== "floor") setScale(K);
-    if (this.role === "header") return drawHeader(this);
-    if (this.role === "claude") return drawClaude(this);
-    if (this.role === "rail") return drawRail(this);
-    if (this.role === "pane") return drawPane(this);
-    if (this.role === "hire") return drawHire(this);
-    if (this.role === "standup") return drawStandup(this);
-    if (this.role === "spaces") return drawSpaces(this);
-    if (this.role === "sforg") return drawOrgPicker(this);
-    if (this.role === "desks") return drawDesks(this);
-    if (this.role === "roommenu") return drawRoomMenu(this);
-    if (this.role === "diffbar") return drawDiffBar(this);
-    if (this.role === "ticketmenu") return drawTicketMenu(this);
-    if (this.role === "ticketadd") return drawTicketAdd(this);
-    if (this.role === "brand") return drawBrandEditor(this);
-    if (this.role === "jira") return drawJiraEditor(this);
-    if (this.role === "addrepo") return drawAddRepo(this);
+    const draw = ROLES[this.role]?.draw;
+    if (draw) return draw(this);
     // jazz-office.card (from the rail copy): open the card for an agent.
     const want = shared("office.cardFor");
     if (want && want.at && want.at !== this.cardSeen) {
@@ -558,4 +397,4 @@ export default class Office extends View {
 }
 
 // The Office's methods live in office/*.js, one file per area.
-mix(Office, Commands, Feeds, Tickets, Brand, LayoutOptions, Repos, Diff, Drag, Helpers, ClaudeFeed, Hire, Spaces, AgentActions, Perms, Home, SfOrg);
+mix(Office, Commands, Feeds, Tickets, Brand, LayoutOptions, Repos, Diff, Drag, Helpers, ClaudeFeed, Hire, Spaces, AgentActions, Perms, Home, SfOrg, Prune, Setup);

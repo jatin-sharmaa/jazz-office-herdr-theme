@@ -2,17 +2,18 @@
 import { div, svg } from "gpui-kit";
 import { h_flex, Input } from "gpui-base";
 import { shared, run } from "herdr";
-import { archivedIds } from "../archive.js";
+import { archivedIds } from "../floor/archive.js";
 import { sfStatus } from "./sforg.js";
+import { pruneButton } from "./prune.js";
 import { shutterClosed } from "./shutter.js";
-import { spaces, agents, panes } from "../source.js";
-import { C, statusOf } from "../theme.js";
-import { safeId, truncate } from "../text.js";
-import { dirtBadge } from "../dirt.js";
-import { HEAD_TINT, pressure, headBadge } from "../head.js";
-import { withShells } from "../people.js";
-import { floorToggleSpec } from "../collapse.js";
-import { stop, iconOf } from "./ui.js";
+import { spaces, agents, panes } from "../core/source.js";
+import { C, ART, statusOf } from "../core/theme.js";
+import { safeId, truncate } from "../core/text.js";
+import { dirtBadge } from "../agents/dirt.js";
+import { HEAD_TINT, pressure, headBadge } from "../agents/head.js";
+import { withShells } from "../floor/people.js";
+import { floorToggleSpec } from "../core/collapse.js";
+import { stop, iconOf, fits, measure } from "./ui.js";
 
 function spaceChips() {
   const hidden = archivedIds(shared("office.archive"));
@@ -22,8 +23,9 @@ function spaceChips() {
     .bg(space.active ? C.hover : C.chip)
     .text_size(11).font_weight(600).text_color(space.active ? C.ink : C.soft)
     .cursor_pointer()
+    .hover((s) => s.bg(C.hover))
     .on_click(() => run("space.select", { id: space.id }))
-    .child(truncate(space.name || "space", 16))));
+    .child(truncate(space.name || "wing", 16))));
   if (list.length > shown.length) chips.push(div().text_size(11).text_color(C.dim).child(`+${list.length - shown.length}`));
   return chips;
 }
@@ -31,52 +33,60 @@ function spaceChips() {
 export function drawRail(view) {
   const active = spaces().find((s) => s.active);
   const tab = active?.tabs?.find((t) => t.active);
-  return h_flex().id("office-rail").size_full().items_center().px(10).gap(8).bg(C.header)
-    .child(div().text_size(12).text_color(C.soft).child(`${truncate(active?.name || "space", 18)}  /  ${truncate(tab?.name || "tab", 18)}`))
-    .child(Input.new(view.filterInput).id("office-filter").w(280).h(24).px(8).rounded(6).border(1).border_color(C.line).bg(C.bg).text_size(12).text_color(C.ink))
+  // A narrow window drops the space / tab label and narrows the filter, then
+  // shows Close shop, Prune and the terminal switch without words, then
+  // drops the Salesforce org.
+  const wide = fits(view, 1350);
+  const roomy = fits(view, 1150);
+  return measure(h_flex().id("office-rail"), view).size_full().items_center().px(10).gap(8).bg(C.header)
+    .when(wide, (el) => el.child(div().text_size(12).text_color(C.soft).child(`${truncate(active?.name || "wing", 18)}  /  ${truncate(tab?.name || "tab", 18)}`)))
+    .child(Input.new(view.filterInput).id("office-filter").w(wide ? 280 : roomy ? 200 : 150).h(24).px(8).rounded(6).border(1).border_color(C.line).bg(C.bg).text_size(12).text_color(C.ink))
     .child(stop(div().id("hire-btn").px(10).h(24).flex().items_center().rounded(6).bg(C.goodBg).text_size(12).font_weight(700).text_color(C.goodInk).cursor_pointer()
+      .hover((s) => s.opacity(0.85))
       .on_click(() => view.openHire(active?.id || null, null, true))
       .child("+ Hire")))
     .child(stop(div().id("standup-btn").px(10).h(24).flex().items_center().rounded(6).bg(C.chip).text_size(12).font_weight(600).text_color(C.ink).cursor_pointer()
+      .hover((s) => s.bg(C.hover))
       .on_click(() => view.openStandup())
       .child("Standup")))
-    .child(shutterButton(view))
+    .child(shutterButton(view, roomy))
+    .child(pruneButton(view, roomy))
     .child(div().flex_1())
-    .when(!!sfStatus(view), (el) => el.child(sfStatus(view)))
+    .when(fits(view, 950) && !!sfStatus(view), (el) => el.child(sfStatus(view)))
     .child(stop(h_flex().id("desks-switch").px(8).h(24).gap(4).items_center().rounded(6).cursor_pointer()
       .hover((s) => s.bg(C.hover))
       .on_click(() => view.openDesks())
       .child(div().text_size(11).text_color(C.soft).child(`${withShells(agents(), panes(), spaces()).length} desks ▾`))))
-    .child(terminalSideSwitch(view))
+    .child(terminalSideSwitch(view, roomy))
     .when(!(typeof view.terminalSideNow === "function" && view.terminalSideNow() === "right"), (el) => el.child(floorToggle(view)));
 }
 
 // Close shop / Open shop: rolls the shutter (draw/shutter.js) down or up.
-function shutterButton(view) {
+function shutterButton(view, words = true) {
   const closed = shutterClosed();
   return stop(h_flex().id("shutter-btn").px(10).h(24).gap(6).items_center().rounded(6).cursor_pointer()
-    .bg(closed ? "#ffd27a" : C.chip).text_size(12).font_weight(600).text_color(closed ? "#3a2510" : C.ink)
-    .hover((s) => s.bg(closed ? "#ffe2a3" : C.hover))
+    .bg(closed ? ART.signButton : C.chip).text_size(12).font_weight(600).text_color(closed ? ART.signButtonInk : C.ink)
+    .hover((s) => s.bg(closed ? ART.signButtonHover : C.hover))
     .tooltip(closed ? "Roll the shutter up (⌘⇧K)" : "Roll the shutter down over the office (⌘⇧K)")
     .on_click(() => view.toggleShutter())
-    .child(svg("mods/jazz-office/shutter.svg").size(13).text_color(closed ? "#3a2510" : C.soft))
-    .child(closed ? "Open shop" : "Close shop"));
+    .child(svg("mods/jazz-office/assets/ui/shutter.svg").size(13).text_color(closed ? ART.signButtonInk : C.soft))
+    .when(words, (el) => el.child(closed ? "Open shop" : "Close shop")));
 }
 
 // Where the terminal sits: under the office floor or on its right.
-function terminalSideSwitch(view) {
+function terminalSideSwitch(view, words = true) {
   const side = typeof view.terminalSideNow === "function" ? view.terminalSideNow() : "bottom";
   const option = (value, label) => {
     const on = side === value;
     return stop(div().id(`terminal-${value}`).px(8).h(20).flex().items_center().rounded(5).cursor_pointer()
-      .bg(on ? C.accentSoft : "#00000000").text_size(11).font_weight(on ? 700 : 500).text_color(on ? C.accent : C.soft)
+      .bg(on ? C.accentSoft : C.clear).text_size(11).font_weight(on ? 700 : 500).text_color(on ? C.accent : C.soft)
       .when(!on, (el) => el.hover((s) => s.bg(C.hover)))
       .tooltip(`Terminal ${value === "right" ? "on the right" : "at the bottom"}`)
       .on_click(() => view.chooseTerminalSide(value))
       .child(label));
   };
   return h_flex().id("terminal-side").h(24).px(2).gap(2).items_center().rounded(6).bg(C.chip)
-    .child(div().px(6).text_size(10).text_color(C.dim).child("Terminal"))
+    .when(words, (el) => el.child(div().px(6).text_size(10).text_color(C.dim).child("Terminal")))
     .child(option("bottom", "Bottom"))
     .child(option("right", "Right"));
 }

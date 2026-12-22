@@ -4,7 +4,7 @@ Your coding agents as staff of a 1920s jazz-club office. Each Herdr space is a
 coloured **wing**, each git repo a room inside it, each worktree an alcove, and
 every agent sits at a desk with a monitor that shows what it is doing. Idle
 agents go to a small lounge, agents that need you stand up and wave, and a
-Tickets panel tracks the Jira keys your agents are on. The terminal sits beside
+Tickets panel tracks the Jira keys your agents are on, open until a PR is created. The terminal sits beside
 or below the office.
 
 ![Jazz Office](preview.png)
@@ -16,10 +16,11 @@ Top to bottom (terminal on the right; it can also sit at the bottom):
 - **Header**, `office-header`, 74px (Full) or 48px (Compact), `chrome`
   background, 2px accent line below. Rockwell title "JAZZ INCORPORATION" in
   `#ffd9a8` (Full adds the tagline "— CREATING PRS SINCE 2015 —" in accent,
-  letter-spaced to the title's width). Counters WORKING / IDLE / QUESTIONS
-  (tiles, or pills when compact; QUESTIONS lights up amber when >0). WINGS: a
-  pill per space (status dot, name, people, repos), `+` for a new wing. Filter
-  box (Full only), today's Claude cost, clock.
+  letter-spaced to the title's width). Counters QUESTIONS / UNREAD / WORKING / IDLE
+  (tiles, or pills when compact; QUESTIONS and UNREAD light up when >0; a click
+  filters the floor). WINGS: a
+  pill per wing (status dot, name, people, repos), `+` for a new wing.
+  Today's Claude cost for all agents, clock. (The filter box is on the rail.)
 - **Agent strip**, `office-claude`, 52px (optional): the focused Claude agent's
   name and model, context / session / weekly rings, a turn progress bar,
   branch, last commit, staged/modified/unpushed counts, cost and tokens.
@@ -34,7 +35,7 @@ Top to bottom (terminal on the right; it can also sit at the bottom):
   a "NO REPO" room.
 - **Terminal**, `office-work`: the active tab's panes, radius 10, 1px border,
   no coloured focus ring.
-- **Rail**, `office-rail`, 34px: space / tab, filter, + Hire, Standup, desk
+- **Rail**, `office-rail`, 34px: wing / tab, filter, + Hire, Standup, desk
   count, Terminal [Bottom | Right], and (terminal at bottom) a collapse
   chevron. With the terminal on the right it runs the full width like a
   status bar.
@@ -71,13 +72,13 @@ accent `#d9700a`), following the system's appearance.
 - "N changed" chip or a worktree's ⋯ → View changes: a window with the diff
   (Uncommitted / vs the base branch, Refresh, Close).
 - A wing's ⋯: rename, archive, delete; a repo's ⋯: worktrees, remove; a
-  worktree's ⋯: Hire here, terminal here, View changes, Remove worktree.
+  worktree's ⋯: Hire…, terminal here, View changes, Remove worktree.
 - When an agent finishes with uncommitted files, a toast "Review <name>'s
   changes" opens the diff when clicked.
 - Settings › Look options: Terminal (bottom/right), Lounge (compact/hidden),
   Tickets panel, Header (full/compact), Agent strip, Agent card
   (drawer/floating), Animations (full/calm/off; calm by default, see
-  `motion.js`). The office's own buttons write the same options.
+  `core/motion.js`). The office's own buttons write the same options.
 - Keys (this layout only): ⌘⇧N Hire, ⌘⇧S Standup, ⌘⇧C view changes of the
   focused agent, ⌘⇧O collapse floor, ⌘⇧T Tickets, ⌘⇧R terminal side, ⌘⇧I
   agent card.
@@ -94,11 +95,11 @@ accent `#d9700a`), following the system's appearance.
   `{ light: "jazz-light", dark: "jazz" }`; nodes use theme colour names.
 - **Mod `jazz-office`**: one mod, one view per `props.role` (header, claude,
   floor, rail, pane, hire, standup, spaces, desks, roommenu, ticketmenu,
-  ticketadd, addrepo, diffbar). `main.js` holds the view class (methods grouped in `office/*.js`),
-  `place.js` lays out the floor, `draw/*.js`
-  draws it, `theme.js` maps Herdr's `theme()` colours to the palette
-  (`applyTheme`), `collapse.js` moves the terminal (`layout.set`), `wings.js`
-  / `repos.js` read git (`exec git`, never taking locks). Uses `agents()`,
+  ticketadd, addrepo, diffbar, ...; the table is `roles/index.js`). `main.js` holds the view class (methods grouped in `office/*.js`),
+  `floor/place.js` lays out the floor, `draw/*.js`
+  draws it, `core/theme.js` maps Herdr's `theme()` colours to the palette
+  (`applyTheme`), `core/collapse.js` moves the terminal (`layout.set`), `floor/wings.js`
+  / `floor/repos.js` read git (`exec git`, never taking locks). Uses `agents()`,
   `spaces()`, `panes()`, `terminals()`, `layout()`, `layoutOptions()`,
   `setAgentOrder`, `setBadge`, `setWindowTitle`, `notify`, `openOverlay`,
   commands `agent.focus`, `tab.new`, `pane.close`, `terminal.keep`,
@@ -108,8 +109,9 @@ accent `#d9700a`), following the system's appearance.
 - **Mod `office-peek`**: Herdr's `peek` (Apache-2.0) with "Promote to desk".
 - **Mod `git-diff`** (not bundled, not shipped with Herdr): the View changes
   window shows it.
-- **Programs run**: `git`, `/bin/ps` (what a desk is running), `open` (Jira
-  links). Files read: `<herdr home>/claude-status/*.json`,
+- **Programs run**: `git` (also `fetch` and, in Prune, `branch -D` once
+  confirmed), `sf` (Salesforce orgs), `/bin/ps` (what a desk is running),
+  `open` (Jira links), `sh`. Files read: `<herdr home>/claude-status/*.json`,
   `<herdr home>/data/office-tickets.jsonl`.
 - **Agent presets** (optional): `programs.json` adds four Claude entries to
   the Hire menu (entries with `run`); `templates/*.md` are herdr-core
@@ -120,14 +122,34 @@ accent `#d9700a`), following the system's appearance.
   A helper asks to go home with the label `office.done=1` (`office/home.js`):
   bubble, toast, card box with its last words (`hc read`), Send home =
   `pane.close` (or `hc kill` + `hc rm`) plus a note to its parent.
-- **Salesforce default org**: `sforg.js` (project = nearest `sfdx-project.json`
+- **Salesforce default org**: `integrations/sforg.js` (project = nearest `sfdx-project.json`
   above the focused cwd; `target-org` from `.sf/config.json`, then
   `~/.sf/config.json`; `sf org list --skip-connection-status --json`),
   `office/sforg.js` (rail timer, picker steps), `draw/sforg.js` (bar item,
   dialog role `sforg`).
+- **Setup checklist**: a card top right of the floor, "Finish setting up",
+  lists what is missing for the parts that are on (jq, our status line, the
+  Tickets hook, the Jira site, a git-diff mod), each with its fix where the
+  office can do it (copy `brew install jq`, Set site) and Hide. Gone once
+  everything is done or hidden; the palette's "Show the setup checklist"
+  brings hidden items back.
+- **Prune branches**: the bottom bar's Prune button (dimmed outside a git
+  repo) and a repo's ⋯ menu run `git fetch -p` and list the local branches
+  whose remote branch is gone: name, short SHA, last commit subject, a
+  checkbox each, Delete all / Cancel. A warning says gone isn't merged; the
+  help says --no-track branches never show. The current branch, worktree
+  branches and main/master/develop are listed as kept. Afterwards it lists
+  `git branch <name> <sha>` for each deleted branch.
 - **Claude Code side** (optional): `claude/statusline.sh` as the status line
   feeds the agent strip; `mods/jazz-office/ticket-hook.py` as a
-  `UserPromptSubmit` hook feeds Tickets.
+  `UserPromptSubmit` hook feeds Tickets and, as a `PostToolUse` hook on Bash,
+  sees `gh pr create` and marks the ticket done (keys in the command, else
+  the agent's latest ticket). The panel lists open tickets, then a folded
+  DONE list of the week's, each with its PR link. Under the key each card
+  shows the ticket's title (a name given with Rename first, else the prompt):
+  the PR's title, or one set by a tickets-file line { keys, at, title }.
+  On Jira tools the same hook notes which keys are epics (issue type
+  `hierarchyLevel` 1), and the panel leaves those out.
 - **Art**: SVG characters (Ada, Bo, Cass, Dev, Ede, Fen, Gus × sit / type /
   doze / hand / wave), coffee machine, shelf; desks, monitors and couch are
   drawn from shapes.
@@ -140,17 +162,17 @@ accent `#d9700a`), following the system's appearance.
 - Layout options are written to `settings.json` (`layouts.jazz-office`) by
   the mod; there is no command for options.
 - The last row of rooms stretches to the floor's bottom edge, except a
-  folded wing (`place.js`, `bottomRow`).
+  folded wing (`floor/place.js`, `bottomRow`).
 - The lounge is positioned up from the floor's bottom edge; the world is
   drawn exactly `worldH` tall for that.
 - `overflow_y_scrollbar()` on the absolutely placed drawer card makes it
   invisible; use `overflow_y_scroll()`.
-- The Jira site is per person (`data/jazz-office-jira.json`, `jira.js`);
+- The Jira site is per person (`data/jazz-office-jira.json`, `integrations/jira.js`);
   with none set, opening a ticket asks for it.
 - Never call `.loop()` or `.frames()` directly: use `.map(pulse(...))` and
-  `.map(ticks(...))` from `motion.js`, so the Animations option governs them.
+  `.map(ticks(...))` from `core/motion.js`, so the Animations option governs them.
   A loop keeps the whole window redrawing at about 30 fps while on screen.
-- Colours: add palette keys in `theme.js` (`JAZZ` and the derived branch),
+- Colours: add palette keys in `core/theme.js` (`JAZZ` and the derived branch),
   never hex in `draw/*.js`. Art stays fixed.
 - Collapse only works with the terminal at the bottom.
 - The View changes window does not auto-refresh; its bar warns when files

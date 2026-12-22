@@ -1,7 +1,7 @@
 // The agent strip's feed: the focused Claude agent's status-line figures.
-import { demoOn, agents } from "../source.js";
+import { demoOn, agents } from "../core/source.js";
 import { readTextFile, checking, focused, appHome, shared, run, hc, setShared, layoutOptions } from "herdr";
-import { deliverCompact } from "../send.js";
+import { deliverCompact } from "../agents/send.js";
 
 // The agent's Claude Code task list, as "done of total" and the task in hand.
 // Tasks are numbered files 1..N in tasks_dir, N in .highwatermark; deleted
@@ -71,7 +71,17 @@ export class ClaudeFeed {
       } catch {
         data = null;
       }
-      const tasks = data ? await readTasks(data.tasks_dir) : null;
+      // The task list changes only as the session does, and the status line
+      // writes on every change: re-read it when that file's `updated` moves.
+      let tasks = null;
+      if (data) {
+        const key = `${data.tasks_dir}@${data.updated}`;
+        if (this.tasksRead && this.tasksRead.key === key) tasks = this.tasksRead.tasks;
+        else {
+          tasks = await readTasks(data.tasks_dir);
+          this.tasksRead = { key, tasks };
+        }
+      }
       this.claudeReading = false;
       const person = this.peopleNow().find((p) => p.address === address);
       const who = {
@@ -85,7 +95,11 @@ export class ClaudeFeed {
         turnEnd: turn ? turn.end : null,
         tasks,
       };
-      this.setClaude(data && typeof data === "object" ? { ...data, ...who } : { ...who, waiting: true });
+      // No file yet: wait for the first reply. A reply has finished and still
+      // none: the figures are not coming (the project has its own status
+      // line, or ours is not set up).
+      const missing = turn && turn.end ? { nofeed: true } : { waiting: true };
+      this.setClaude(data && typeof data === "object" ? { ...data, ...who } : { ...who, ...missing });
       cx2.notify();
     });
   }

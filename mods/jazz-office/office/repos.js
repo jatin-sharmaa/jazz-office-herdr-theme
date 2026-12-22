@@ -1,9 +1,9 @@
 // Repos and worktrees in wings: reading checkouts, room menus, add/remove.
-import { demoOn, spaces } from "../source.js";
+import { demoOn, spaces } from "../core/source.js";
 import { checking, shared, exec, setShared, openOverlay, props, run, pickFolder, notify, home } from "herdr";
-import { cwdKey } from "../people.js";
-import { readCheckout } from "../repos.js";
-import { repoId, withWingRepo, parseWorktrees, pruneWingRepos, otherWingRepos, withoutWingRepo } from "../wings.js";
+import { cwdKey } from "../floor/people.js";
+import { readCheckout } from "../floor/repos.js";
+import { repoId, withWingRepo, parseWorktrees, pruneWingRepos, otherWingRepos, withoutWingRepo } from "../floor/wings.js";
 
 export class Repos {
   // Every folder an agent is in and every repo a wing holds: which repo and
@@ -17,7 +17,12 @@ export class Repos {
       const prev = this.repos || { checkouts: {}, trees: {} };
       const checkouts = {};
       const trees = {};
-      let wings = shared("office.wingRepos") && typeof shared("office.wingRepos") === "object" ? shared("office.wingRepos") : {};
+      const wingsNow = () => (shared("office.wingRepos") && typeof shared("office.wingRepos") === "object" ? shared("office.wingRepos") : {});
+      let wings = wingsNow();
+      // Repos found under agents, added to their wing. Kept as a list so they
+      // can be applied again to a fresh copy at the end: the git calls below
+      // take seconds, and an Add or Remove made meanwhile must not be undone.
+      const found = [];
       try {
         const asked = new Map();
         const read = async (machine, cwd) => {
@@ -36,7 +41,11 @@ export class Repos {
           const it = await read(person.machine, person.cwd);
           if (!it || !it.root) continue;
           repos.set(repoId(person.machine, it.root), { machine: person.machine ?? null, root: it.root });
-          if (person.space && all.some((s) => s.id === person.space)) wings = withWingRepo(wings, person.space, { machine: person.machine ?? null, root: it.root, name: it.name });
+          if (person.space && all.some((s) => s.id === person.space)) {
+            const repo = { machine: person.machine ?? null, root: it.root, name: it.name };
+            found.push([person.space, repo]);
+            wings = withWingRepo(wings, person.space, repo);
+          }
         }
         for (const list of Object.values(wings)) {
           for (const r of Array.isArray(list) ? list : []) if (r && r.root) repos.set(repoId(r.machine, r.root), { machine: r.machine ?? null, root: r.root });
@@ -51,7 +60,6 @@ export class Repos {
           trees[id] = listed;
           for (const t of listed) await read(r.machine, t.path);
         }
-        wings = pruneWingRepos(wings, all.map((s) => s.id));
       } finally {
         this.readingRepos = false;
       }
@@ -60,7 +68,12 @@ export class Repos {
         this.repos = next;
         setShared("office.repos", next);
       }
-      if (JSON.stringify(wings) !== JSON.stringify(shared("office.wingRepos") || {})) setShared("office.wingRepos", wings);
+      const before = wingsNow();
+      let after = before;
+      for (const [space, repo] of found) after = withWingRepo(after, space, repo);
+      // Spaces as they are now, so one made during the read keeps its repos.
+      after = pruneWingRepos(after, spaces().map((s) => s.id));
+      if (JSON.stringify(after) !== JSON.stringify(before)) setShared("office.wingRepos", after);
       cx2.notify();
     });
   }

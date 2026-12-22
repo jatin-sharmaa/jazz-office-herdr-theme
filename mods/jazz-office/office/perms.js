@@ -1,8 +1,8 @@
 // What an agent may do (hire, talk): the card's switches and grants.
-import { terminals, agents, demoOn } from "../source.js";
+import { terminals, agents, demoOn } from "../core/source.js";
 import { shared, setShared, checking, hc, layoutOptions } from "herdr";
-import { readPerms, settle, cardRecord, seedGrants, recordFor, LABEL, noticeText, MAX_LIMIT } from "../permissions.js";
-import { deliver } from "../send.js";
+import { readPerms, settle, cardRecord, seedGrants, recordFor, LABEL, noticeText, MAX_LIMIT } from "../agents/permissions.js";
+import { deliver } from "../agents/send.js";
 import { readJson, GRANT_STORE, writeJson } from "./store.js";
 
 // What the person set on each agent's card (see cardRecord in

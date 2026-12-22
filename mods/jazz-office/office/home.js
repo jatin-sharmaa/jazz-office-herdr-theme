@@ -7,9 +7,9 @@
 // go home?", a toast asks once, and the card offers Send home (close its
 // terminal) or Not yet (the label is cleared and it is told to stay).
 // Nothing is ended without your press.
-import { terminals, agents, panes, demoOn } from "../source.js";
+import { terminals, agents, panes, demoOn } from "../core/source.js";
 import { hc, run, checking, shared, setShared, notify } from "herdr";
-import { deliver } from "../send.js";
+import { deliver } from "../agents/send.js";
 import { readJson, writeJson, HOME_STORE } from "./store.js";
 
 export const DONE_LABEL = "office.done";

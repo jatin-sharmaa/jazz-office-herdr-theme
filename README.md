@@ -41,8 +41,13 @@ Anything it does change is backed up first in
 | `--core` | only the layout, themes, mods and shortcuts |
 | `--update` | replace files from an older copy of this package (backed up first) |
 | `--no-switch` | don't offer to switch the layout at the end |
+| `--uninstall` | remove Jazz Office: everything it added, backed up first |
 
-**To update**, pull the new version and run `./install.sh --update`.
+**To update**, pull the new version and run `./install.sh --update`. Your own
+files in `~/.claude` and the helper templates are replaced only while you
+haven't edited them.
+
+**To remove it**, run `./install.sh --uninstall`.
 
 **After installing**, go through the checklist in `GET-STARTED.md`: the few things the
 installer can't do for you (Jira site, restarting Claude Code sessions,
@@ -54,7 +59,7 @@ list, trimmed to what applies.
 1. Copy `layouts/jazz-office.json` to `~/.config/herdr-app/layouts/`.
 2. Copy `themes/jazz.json` and `themes/jazz-light.json` to
    `~/.config/herdr-app/themes/`.
-3. Copy `mods/jazz-office`, `mods/jazz-worktree` and `mods/office-peek` to
+3. Copy `mods/jazz-office`, `mods/jazz-worktree`, `mods/office-peek` and `mods/jazz-menu` to
    `~/.config/herdr-app/mods/`. If a folder with that name exists, stop and
    rename first: don't overwrite someone's mod.
 4. Merge `keys.json` into `~/.config/herdr-app/keys.json` (add the
@@ -72,20 +77,27 @@ list, trimmed to what applies.
   `~/.claude/statusline.sh` (needs `jq`) and in `~/.claude/settings.json`:
   `"statusLine": { "type": "command", "command": "~/.claude/statusline.sh", "refreshInterval": 15 }`
 - **Tickets panel** (Jira keys your agents are working on): add the hook to
-  `~/.claude/settings.json`:
-  `"hooks": { "UserPromptSubmit": [ { "hooks": [ { "type": "command", "command": "~/.config/herdr-app/mods/jazz-office/ticket-hook.py", "timeout": 5 } ] } ] }`
+  `~/.claude/settings.json`, on prompts (the keys you name) and after Bash and
+  Jira tools (a created PR marks the ticket done; epics are left out):
+  `"hooks": { "UserPromptSubmit": [ { "hooks": [ { "type": "command", "command": "~/.config/herdr-app/mods/jazz-office/ticket-hook.py", "timeout": 5 } ] } ], "PostToolUse": [ { "matcher": "Bash|mcp__.*([Aa]tlassian|[Jj]ira).*", "hooks": [ { "type": "command", "command": "~/.config/herdr-app/mods/jazz-office/ticket-hook.py", "timeout": 5 } ] } ] }`
   Then set your Jira site: the small "JIRA" in the Tickets panel, or
   "Set the Jira site" in the command palette (saved for you only).
 
 ## What it runs
 
 The mods run `git` (status reads without taking locks; the worktree dialog
-also fetches, adds and removes worktrees when you ask it to), `/bin/ps` (to
-show what a desk is running), `open` (Jira links) and `sh` (to read the
-agent-strip files, and the worktree dialog asks a remote machine's shell for
-its home folder; `powershell.exe` on Windows). They read files only in
-Herdr's home (`claude-status/`, `data/office-tickets.jsonl`) and make no
-network requests of their own.
+also fetches, adds and removes worktrees when you ask it to; Prune fetches,
+then deletes local branches whose remote branch is gone once you confirm),
+`sf` (Salesforce orgs), `/bin/ps` (to show what a desk is running), `open`
+(Jira links) and `sh` (to read the agent-strip files and run small git
+scripts, and the worktree dialog asks a remote machine's shell for its home
+folder; `powershell.exe` on Windows). They read files only in Herdr's home
+(`claude-status/`, `data/office-tickets.jsonl`). The only network use is
+`git fetch` and `sf`, when you ask for them.
+
+The Tickets hook sees the prompts you type, the Bash commands your agents run
+with their output, and Jira tool replies; it only writes to
+`data/office-tickets.jsonl`.
 
 ## Your office's name
 
@@ -178,4 +190,10 @@ working. Off stops the rest, including the waving.
 
 ## Licence
 
-MIT, see `LICENSE`. `mods/jazz-office/icons/claude.svg` is from Herdr (Apache 2.0, see its `NOTICE`).
+MIT, see `LICENSE`, except these parts from Herdr, under the Apache License
+2.0:
+- `mods/office-peek`: Herdr's `peek` mod with Promote to desk (its `LICENSE`);
+- `mods/jazz-menu`: Herdr's `menu` mod with Copy and Paste (its `LICENSE` and
+  `NOTICE`);
+- `mods/jazz-office`: began as Herdr's `office` mod (its `LICENSE` and
+  `NOTICE`), including `icons/claude.svg` (see its `NOTICE`).

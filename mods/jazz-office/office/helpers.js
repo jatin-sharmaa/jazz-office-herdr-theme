@@ -1,10 +1,24 @@
 // Helpers (sub-agents): the card's drill-in, end, promote, peek, allow.
-import { terminals, panes, demoOn } from "../source.js";
+import { terminals, panes, spaces, demoOn } from "../core/source.js";
 import { hc, run, checking, shared, openOverlay, setShared } from "herdr";
-import { officeStatus } from "../theme.js";
-import { castByIndex, helperCast } from "../identity.js";
-import { helpersByParent } from "../people.js";
-import { LABEL, seedGrants, pruneGrants, violations } from "../permissions.js";
+import { officeStatus } from "../core/theme.js";
+import { castByIndex, helperCast } from "../floor/identity.js";
+import { helpersByParent, parentMap } from "../floor/people.js";
+
+// The wing a helper's desk belongs in: the one holding its nearest ancestor
+// that has a pane. Null when none has one.
+function homeSpace(address, parents, tabOf, spaceOfTab) {
+  const seen = new Set();
+  let at = parents.get(address);
+  while (at && !seen.has(at)) {
+    seen.add(at);
+    const tab = tabOf.get(at);
+    if (tab) return spaceOfTab.get(tab) || null;
+    at = parents.get(at);
+  }
+  return null;
+}
+import { LABEL, seedGrants, pruneGrants, violations } from "../agents/permissions.js";
 import { cardGrants, saveGrants } from "./perms.js";
 
 export class Helpers {
@@ -111,13 +125,28 @@ export class Helpers {
   // and the floor shows who started it. One started against its parent's
   // permissions is left for the card's Allow / End. Set the shared value
   // "office.autoPromote" to false to keep helpers at their parent's desk.
+  // terminal.keep opens the tab in the wing on screen, so a helper whose
+  // parent is in another wing waits at the parent's desk until that wing is
+  // shown; promoting it at once would seat it in the wrong wing, and that
+  // wing would then remember the helper's repo for good.
   autoPromote() {
     if (checking() || demoOn() || shared("office.autoPromote") === false) return;
     if (!this.autoPromoted) this.autoPromoted = new Set();
-    for (const list of helpersByParent(terminals(), panes(), 999).values()) {
+    const all = terminals();
+    const ps = panes() || [];
+    const wings = spaces() || [];
+    const shown = wings.find((s) => s.active);
+    if (!shown) return;
+    const parents = parentMap(all);
+    const tabOf = new Map(ps.filter((p) => p && p.terminal).map((p) => [p.terminal, p.tab]));
+    const spaceOfTab = new Map();
+    for (const s of wings) for (const t of s.tabs || []) spaceOfTab.set(t.id, s.id);
+    for (const list of helpersByParent(all, ps, 999).values()) {
       for (const h of list) {
         if (this.autoPromoted.has(h.address)) continue;
         if (this.violations && this.violations.has(h.address)) continue;
+        const home = homeSpace(h.address, parents, tabOf, spaceOfTab);
+        if (home && home !== shown.id) continue;
         this.autoPromoted.add(h.address);
         run("terminal.keep", { terminal: h.address, place: "tab" });
       }

@@ -1,5 +1,5 @@
 // The office's name and tagline (brand popup), saved per person.
-import { demoOn, look } from "../source.js";
+import { demoOn, look } from "../core/source.js";
 import { appHome, readTextFile, setShared, shared, openOverlay, writeTextFile, notify } from "herdr";
 import { TITLE, TAGLINE } from "../draw/header.js";
 

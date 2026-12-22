@@ -9,15 +9,18 @@
 # <herdr app home>/claude-status/<terminal>.json, which the Jazz Incorporation
 # office banner reads for the focused agent.
 
-# Portable temp + mtime helpers: the project's own if present, else these.
-# shellcheck disable=SC1091
-if [ -f "${CLAUDE_PROJECT_DIR:-.}/scripts/lib/common.sh" ]; then
-  . "${CLAUDE_PROJECT_DIR:-.}/scripts/lib/common.sh"
-fi
-type claude_tmp_dir >/dev/null 2>&1 || claude_tmp_dir() { printf '%s' "${TMPDIR:-/tmp}"; }
-type portable_mtime >/dev/null 2>&1 || portable_mtime() { stat -f %m "$1" 2>/dev/null || stat -c %Y "$1" 2>/dev/null; }
+# Temp folder and file age. Our own: nothing is loaded from the project, so a
+# repo can't run code through your status line.
+claude_tmp_dir() { printf '%s' "${TMPDIR:-/tmp}"; }
+portable_mtime() { stat -f %m "$1" 2>/dev/null || stat -c %Y "$1" 2>/dev/null; }
 
 INPUT=$(cat)
+
+# Everything below reads Claude Code's JSON with jq.
+if ! command -v jq >/dev/null 2>&1; then
+    echo "status line needs jq (brew install jq)"
+    exit 0
+fi
 
 # ── JSON fields (single jq call, one field per line; bash 3 compatible) ──────
 F=()

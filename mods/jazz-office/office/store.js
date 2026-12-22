@@ -13,6 +13,8 @@ export const HOME_STORE = "office.homeTold.v1";
 // it: local storage is per mod props, and the button lives on the rail.
 export const FLOOR_STORE = "office.floor.v1";
 export const ARCHIVE_STORE = "office.archive.v1";
+// Per-terminal Claude cost baselines for the header's TODAY figure.
+export const COST_STORE = "office.cost.v1";
 
 export function readJson(key) {
   try {

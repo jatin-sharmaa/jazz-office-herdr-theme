@@ -1,7 +1,7 @@
 // Layout options from the office's own controls: lounge, floor collapse,
 // terminal side.
 import { shared, setShared, appHome, readTextFile, writeTextFile, notify, layoutOptions, layout, checking, run } from "herdr";
-import { floorCollapsed, findNode, TOP_ID, WORK_ID, terminalSide, expandPlan, rememberSplit, collapseArgs, sideLayout } from "../collapse.js";
+import { floorCollapsed, findNode, TOP_ID, WORK_ID, terminalSide, expandPlan, rememberSplit, collapseArgs, sideLayout } from "../core/collapse.js";
 import { readJson, FLOOR_STORE, writeJson } from "./store.js";
 
 // Set one of the shown layout's options (Settings > Look) from the office's

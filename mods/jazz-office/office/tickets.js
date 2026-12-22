@@ -1,8 +1,8 @@
 // Tickets: the store, the ticket menu and add popup, Jira, panel toggles.
-import { demoOn, look } from "../source.js";
-import { shared, setShared, checking, readTextFile, appHome, openOverlay, notify, layoutOptions } from "herdr";
-import { validStore, emptyStore, TICKET_STORE, ingest, addTickets, changeTicket, ticketKeys } from "../tickets.js";
-import { jiraNow, loadJira, openJiraUrl, openJiraEditor } from "../jira.js";
+import { demoOn, look } from "../core/source.js";
+import { shared, setShared, checking, readTextFile, appHome, openOverlay, notify, layoutOptions, exec } from "herdr";
+import { validStore, emptyStore, TICKET_STORE, ingest, addTickets, changeTicket, ticketKeys } from "../integrations/tickets.js";
+import { jiraNow, loadJira, openJiraUrl, openJiraEditor } from "../integrations/jira.js";
 import { readJson, writeJson } from "./store.js";
 import { setLayoutOption } from "./layout.js";
 
@@ -31,8 +31,13 @@ export class Tickets {
       try {
         const text = await readTextFile(`${appHome()}/data/office-tickets.jsonl`);
         const store = this.ticketStore();
-        const next = ingest(store, text);
-        if (next !== store) this.saveTickets(next);
+        // Parse the hook file only when it (or what the store has seen) changed.
+        const key = `${store.seen || 0}:${text}`;
+        if (key !== this.ticketsRead) {
+          const next = ingest(store, text);
+          if (next !== store) this.saveTickets(next);
+          this.ticketsRead = `${(next.seen || 0)}:${text}`;
+        }
       } catch {
         // No file yet: nothing mentioned.
       } finally {
@@ -103,5 +108,17 @@ export class Tickets {
 
   toggleParked() {
     setShared("office.ticketsParked", shared("office.ticketsParked") !== true);
+  }
+
+  // The DONE list under the open tickets, folded by default.
+  toggleDoneList() {
+    setShared("office.ticketsDone", shared("office.ticketsDone") !== true);
+  }
+
+  // The pull request that marked a ticket done.
+  openPr(url) {
+    this.closePicker();
+    if (demoOn() || typeof url !== "string" || !/^https?:\/\/\S+\/pull\/\d+$/.test(url)) return;
+    exec("open", [url]).catch(() => {});
   }
 }

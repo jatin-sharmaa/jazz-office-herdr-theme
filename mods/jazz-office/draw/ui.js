@@ -3,11 +3,11 @@
 import { svg, image, div } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { run } from "herdr";
-import { C } from "../theme.js";
-import { truncate } from "../text.js";
-import { CAST } from "../identity.js";
+import { C, ART } from "../core/theme.js";
+import { truncate } from "../core/text.js";
+import { CAST } from "../floor/identity.js";
 
-export const castBody = (id) => CAST.find((c) => c.id === id)?.body || "#c8cdd8";
+export const castBody = (id) => CAST.find((c) => c.id === id)?.body || ART.body;
 
 export function stop(el) {
   return el.on_mouse_down("left", (_e, cx) => cx.stop_propagation());
@@ -52,9 +52,15 @@ export function line(k, v) {
     .child(div().flex_1().text_size(11).text_color(C.ink).child(truncate(String(v ?? "—"), 28)));
 }
 
+// Whether a bar is at least `min` points wide (true until it has been measured).
+export const fits = (view, min) => !Number.isFinite(view.barWidth) || view.barWidth >= min;
+const measured = (view) => (size, cx) => view.barResized(size, cx);
+export const measure = (el, view) => el.on_size_change(measured(view));
+
 export function wideKey(id, label, color, action) {
   return stop(div().id(id).px(6).h(20).flex().items_center().rounded(4).bg(C.pillBg).border(1).border_color(color)
     .text_size(10).font_weight(700).text_color(color).cursor_pointer()
+    .hover((s) => s.bg(C.hover))
     .on_click((_e, cx) => { cx.stop_propagation(); action(cx); })
     .child(label));
 }

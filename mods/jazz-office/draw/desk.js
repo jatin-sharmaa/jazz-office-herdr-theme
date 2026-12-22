@@ -2,14 +2,14 @@
 // helpers in front of a desk, the desk art.
 import { div, image, svg } from "gpui-kit";
 import { v_flex } from "gpui-base";
-import { C, statusOf, officeStatus } from "../theme.js";
-import { truncate, safeId, fnv } from "../text.js";
-import { SCREEN_W, STAR_ROWS, starRow, STAR_MS, FRAME_MS, screenRow } from "../screens.js";
-import { activityOf, activityProp, deskProps, deskProp } from "../props.js";
-import { castByIndex, castIndex } from "../identity.js";
+import { C, ART, statusOf, officeStatus } from "../core/theme.js";
+import { truncate, safeId, fnv } from "../core/text.js";
+import { SCREEN_W, STAR_ROWS, starRow, STAR_MS, FRAME_MS, screenRow } from "../floor/screens.js";
+import { activityOf, activityProp, deskProps, deskProp } from "../floor/props.js";
+import { castByIndex, castIndex } from "../floor/identity.js";
 import { castBody, stop } from "./ui.js";
 import { wantsHome } from "../office/home.js";
-import { pulse, ticks } from "../motion.js";
+import { pulse, ticks } from "../core/motion.js";
 
 // A helper that says its work is finished: a calm green bubble, no waving.
 function homeBubble() {
@@ -26,29 +26,27 @@ function bubble(person) {
     .child(truncate(person.bubble || "needs your OK", 30));
 }
 
-// The raised arm, drawn apart from the body so it can wave. Measured off the
-// hand SVGs (viewBox 80x96 drawn at 68x80): the arm is x 58..70, the hand is a
-// circle at (64, 22). The body art is the same pose with that arm taken out.
+// A mark before the name for the two states that want you, so they don't
+// rest on the border colour alone: ! waiting on a question, ✓ finished and
+// not looked at yet. (What an agent may do is on its card.)
+const NAME_MARK = { blocked: "! ", done: "✓ " };
+
 // A small nameplate: the name in a pill, its border in the status color, so
 // the status is still there at a glance without a separate label.
 
-
-// A small mark after the name for what the agent may do: + hire, ⇄ talk,
-// and ? when its labels give it more than the card set.
-function permMarks(view, address) {
-  if (!view || typeof view.permsOf !== "function") return "";
-  const p = view.permsOf(address);
-  const outside = typeof view.permsOutside === "function" && view.permsOutside(address).length > 0;
-  return `${p.hire !== "off" ? " +" : ""}${p.talk !== "off" ? " ⇄" : ""}${outside ? " ?" : ""}`;
-}
-
-function nameTag(person, selected, view) {
+function nameTag(person, selected) {
   const st = statusOf(person.status);
+  const mark = NAME_MARK[person.status] || "";
   return div().px(8).h(18).flex().items_center().rounded(9).bg(person.focused ? C.accentSoft : selected ? C.chip : C.card2)
     .border(person.focused ? 2 : 1).border_color(person.focused ? C.accent : st.fg)
     .text_size(11).font_weight(700).text_color(selected ? C.ink : C.soft)
-    .child(truncate(person.name, 16) + permMarks(view, person.address));
+    .when(!!mark, (el) => el.child(div().text_color(st.fg).child(mark)))
+    .child(truncate(person.name, 16));
 }
+
+// Herdr names a tab by its number until someone names it; a lone "2" under a
+// desk says nothing, so only real names are shown.
+const tabLabel = (name) => (name && !/^\d+$/.test(String(name).trim()) ? name : "");
 
 // Under the name tag: who this desk reports to (a promoted helper) or how many
 // report to it, else its tab, so the hierarchy reads off the floor.
@@ -58,23 +56,35 @@ function orgLine(person) {
     return div().text_size(9).font_weight(700).text_color(C.accent)
       .child(truncate(`${"↳".repeat(Math.min(person.depth || 1, 3))} ${person.parentName}${reports ? ` · leads ${reports}` : ""}`, 24));
   }
-  if (reports) return div().text_size(9).font_weight(700).text_color(C.accent).child(truncate(`leads ${reports} · ${person.tabName || ""}`, 24));
-  return div().text_size(9).text_color(C.dim).child(truncate(person.tabName || "", 20));
+  const tab = tabLabel(person.tabName);
+  if (reports) return div().text_size(9).font_weight(700).text_color(C.accent).child(truncate(`leads ${reports}${tab ? ` · ${tab}` : ""}`, 24));
+  return div().text_size(9).text_color(C.dim).child(truncate(tab, 20));
 }
 
-function wavingArm(person, id) {
+// The raised arm, drawn apart from the body so it can wave. Measured off the
+// hand SVGs (viewBox 80x96 drawn at 68x80): the arm is x 58..70, the hand is a
+// circle at (64, 22). The body art is the same pose with that arm taken out.
+// In calm, someone who needs you waves only for their first WAVE_MS of
+// waiting, then holds the hand up: a loop repaints the window 30 times a
+// second, and a question can wait for hours. The header's QUESTIONS and the
+// ! on their name still say so.
+const WAVE_MS = 20000;
+const stillWaving = (person) => Date.now() - (person.since || 0) < WAVE_MS;
+
+function wavingArm(person, id, urgent) {
   const color = castBody(person.cast);
   return div().id(`arm-${id}`).absolute().left(46).w(16).h(30)
-    .map(pulse("top", { from: 14, to: 4, period: 360 }, { urgent: true }))
+    .map(pulse("top", { from: 14, to: 4, period: 360 }, { urgent, rest: 4 }))
     .child(div().absolute().left(3).top(6).w(10).h(20).rounded(5).bg(color))
     .child(div().id(`palm-${id}`).absolute().top(0).size(14).rounded(7).bg(color)
-      .map(pulse("left", { from: -3, to: 6, period: 240 }, { urgent: true })));
+      .map(pulse("left", { from: -3, to: 6, period: 240 }, { urgent, rest: 0 })));
 }
 
 export function personToken(person, spot, model, view) {
   const id = safeId(person.address);
   const st = statusOf(person.status);
   const blocked = person.status === "blocked";
+  const waving = blocked && stillWaving(person);
   const seated = spot.where === "desk";
   // At the desk the hands are on the keyboard (deskArt), so the body is drawn
   // without its resting arms; otherwise there would be four hands.
@@ -97,9 +107,9 @@ export function personToken(person, spot, model, view) {
         ? { from: 0, to: -4, period: 440 }
         : person.status === "working"
         ? { from: 0, to: 2, period: 520 }
-        : { from: 0, to: 3, period: 2800 }, { urgent: blocked }))
-    .when(blocked, (el) => el.child(wavingArm(person, id)))
-    .child(image(`mods/jazz-office/${person.cast}-${pose}.svg`).absolute().left(Math.round(2 * scale)).top(0).w(Math.round(68 * scale)).h(Math.round(80 * scale)))
+        : { from: 0, to: 3, period: 2800 }, { urgent: waving }))
+    .when(blocked, (el) => el.child(wavingArm(person, id, waving)))
+    .child(image(`mods/jazz-office/assets/people/${person.cast}-${pose}.svg`).absolute().left(Math.round(2 * scale)).top(0).w(Math.round(68 * scale)).h(Math.round(80 * scale)))
     // Held in front of the body, so drawn after it.
     .when(!!activity && activity !== "nap", (el) => el.child(activityProp(activity, id)));
   // A walk: as long as the distance needs at a stroll, after a small delay
@@ -118,7 +128,7 @@ export function personToken(person, spot, model, view) {
     // Just the name off the desk: the tab name is already under their desk
     // (deskArt), and seated people have both there instead.
     .when(!seated, (el) => el
-      .child(nameTag(person, model.selected?.address === person.address, view)));
+      .child(nameTag(person, model.selected?.address === person.address)));
   // Lounge spots are measured up from the floor's bottom. "bottom" cannot be
   // animated, so the token sits on the bottom edge and is lifted by a
   // relative top offset, which can.
@@ -196,13 +206,13 @@ function monitorText(person, id) {
   if (person.status === "idle" || person.status === "done") {
     const rows = [];
     for (let r = 0; r < STAR_ROWS; r += 1) {
-      rows.push(mono(div().id(`star${r}-${id}`)).text_size(6).text_color("#dfe8ff").map(ticks(starRow(r), STAR_MS)));
+      rows.push(mono(div().id(`star${r}-${id}`)).text_size(6).text_color(ART.star).map(ticks(starRow(r), STAR_MS)));
     }
     return v_flex().children(rows);
   }
   if (person.status === "working" && person.command) {
     return v_flex()
-      .child(mono(div()).font_weight(700).text_color(C.ink).child(centered(person.command)))
+      .child(mono(div()).font_weight(700).text_color(C.screenInk).child(centered(person.command)))
       .child(mono(div().id(`chug-${id}`)).text_color(st.fg).map(ticks(chugFrames(), FRAME_MS)));
   }
   return v_flex()
@@ -246,7 +256,7 @@ function helperBlob(helper, i, view, more = 0) {
     // Busy and idle are placed the same way (a loop) so they line up exactly;
     // idle just breathes slowly instead of bobbing.
     .map(pulse("top", busy ? { from: top, to: top - 3, period: 480 + i * 70 } : { from: top - 1, to: top - 2, period: 3200 }, { urgent: st === "blocked" }))
-    .child(image(`mods/jazz-office/${cast}-${pose}.svg`).w(30).h(34).opacity(busy || st === "blocked" ? 1 : 0.7))
+    .child(image(`mods/jazz-office/assets/people/${cast}-${pose}.svg`).w(30).h(34).opacity(busy || st === "blocked" ? 1 : 0.7))
     // A one-liner under each: what it runs, else its name.
     // Both labels stay inside the card's frame (desk-local -14..178).
     .when(!!label, (el) => el.child(div().absolute().top(33).left(-15).w(60).flex().justify_center()
@@ -268,8 +278,6 @@ const AWAY_WORDS = { lounge: "☕ in the lounge", shelf: "at the shelf" };
 // Claude desks, other agents and plain terminals look different: a Claude
 // desk has a warm trim and Claude's spark on its front, another agent its
 // program's icon (or initial), a plain terminal a steel front with >_.
-const CLAUDE = "#d97757";
-const STEEL = "#3b4452";
 export const isClaude = (person) => person.app === "claude-code" || /^claude/.test(person.programKey || "");
 function deskKind(person) {
   if (isClaude(person)) return "claude";
@@ -279,15 +287,15 @@ function deskKind(person) {
 function deskBadge(kind, person, id) {
   const box = div().id(`badge-${id}`).absolute().left(68).top(53).w(20).h(16).rounded(4).flex().items_center().justify_center();
   if (kind === "claude") {
-    return box.bg("#2a1c16").border(1).border_color(CLAUDE).tooltip("Claude Code")
-      .child(svg("mods/jazz-office/claude-mark.svg").size(10).text_color(CLAUDE));
+    return box.bg(ART.claudeBadge).border(1).border_color(ART.claude).tooltip("Claude Code")
+      .child(svg("mods/jazz-office/assets/ui/claude-mark.svg").size(10).text_color(ART.claude));
   }
   if (kind === "shell") {
-    return box.bg("#1b2029").border(1).border_color("#6b7a8f").tooltip("Terminal")
-      .child(div().font_family("Geist Mono").text_size(7).font_weight(700).text_color("#9fb4c8").child(">_"));
+    return box.bg(ART.badge).border(1).border_color(ART.shellEdge).tooltip("Terminal")
+      .child(div().font_family("Geist Mono").text_size(7).font_weight(700).text_color(ART.shellInk).child(">_"));
   }
   const name = person.programName || person.app || "agent";
-  return box.bg("#1b2029").border(1).border_color(C.faint).tooltip(name)
+  return box.bg(ART.badge).border(1).border_color(C.faint).tooltip(name)
     .child(person.icon
       ? image(person.icon).size(11)
       : div().text_size(8).font_weight(700).text_color(C.soft).child(String(name).slice(0, 1).toUpperCase()));
@@ -318,11 +326,11 @@ export function deskArt(desk, person, view, helpers = [], space = null, where = 
     .on_click((e, cx) => { cx.stop_propagation(); if (view.consumeDragClick()) return; view.focusAgent(person.address, cx, (e && e.click_count >= 2) === true); })
     // Their pane has the keyboard: Herdr's own focus color, as on the pane
     // border below. On screen but not focused (a split tab): a faint outline.
-    .when(person.focused || person.shown, (el) => el.child(div().absolute().left(-14).top(-18).w(192).h(148).rounded(12)
+    .when(person.focused || person.shown, (el) => el.child(div().absolute().left(-14).top(-8).w(192).h(138).rounded(12)
       .border(person.focused ? 2 : 1).border_color(person.focused ? C.accent : C.loungeEdge)
-      .bg(person.focused ? C.accentWash : "#00000000")))
+      .bg(person.focused ? C.accentWash : C.clear)))
     .child(div().absolute().left(68).top(0).w(66).h(36).rounded(3).bg(C.screen).border(2)
-      .border_color(here ? st.fg : kind === "claude" ? `${CLAUDE}99` : C.faint)
+      .border_color(here ? st.fg : kind === "claude" ? `${ART.claude}99` : C.faint)
       .px(3).py(3).overflow_hidden()
       .child(monitorText(person, id)))
     .child(div().absolute().left(98).top(36).w(6).h(4).bg(C.faint))
@@ -342,14 +350,14 @@ export function deskArt(desk, person, view, helpers = [], space = null, where = 
     .when(typing && person.statusMs >= 1000 && !walkingNow(view, person.address), (el) => el
       .child(div().id(`tapl-${id}`).absolute().left(12).w(9).h(5).rounded(3).bg(color).map(pulse("top", { from: 40, to: 37, period: 260 })))
       .child(div().id(`tapr-${id}`).absolute().left(31).w(9).h(5).rounded(3).bg(color).map(pulse("top", { from: 37, to: 40, period: 310 }))))
-    .child(div().absolute().left(6).top(50).w(152).h(22).rounded(2).bg(kind === "shell" ? STEEL : C.deskFront))
+    .child(div().absolute().left(6).top(50).w(152).h(22).rounded(2).bg(kind === "shell" ? ART.steel : C.deskFront))
     // A Claude desk's warm edge along the top of its front.
-    .when(kind === "claude", (el) => el.child(div().absolute().left(6).top(50).w(152).h(2).rounded(1).bg(CLAUDE)))
+    .when(kind === "claude", (el) => el.child(div().absolute().left(6).top(50).w(152).h(2).rounded(1).bg(ART.claude)))
     .child(deskBadge(kind, person, id))
     .children(helpers.slice(0, HELPERS_SHOWN).map((helper, i) => helperBlob(helper, i, view,
       i === HELPERS_SHOWN - 1 ? Math.max(0, helpers.length - HELPERS_SHOWN) : 0)))
     // Name and tab at the bottom of the (taller) desk card.
     .child(v_flex().absolute().left(0).top(93).w(164).items_center().pb(4)
-      .child(nameTag(person, false, view))
+      .child(nameTag(person, false))
       .child(away ? div().text_size(9).text_color(C.soft).child(away) : orgLine(person)));
 }

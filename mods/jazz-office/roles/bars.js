@@ -1,0 +1,65 @@
+// The bars around the floor: the header, the agent strip and the bottom bar
+// (rail). The rail also handles every jazz-office.<command>.
+import { InputState } from "gpui-base";
+import { shared, setShared, nextCommand } from "herdr";
+import { look } from "../core/source.js";
+import { loadJira } from "../integrations/jira.js";
+import { loadBrand } from "../office/brand.js";
+
+// The header's clock runs on its own timer: a quiet floor writes nothing
+// shared, so nothing else repaints it.
+export function startHeader(view, given, cx) {
+  setShared("office.brandDefault", { title: given.title || null, tagline: given.tagline || null });
+  loadBrand();
+  let minute = Math.floor(Date.now() / 60000);
+  cx.timer.every(1000, (cx2) => {
+    const now = Math.floor(Date.now() / 60000);
+    if (now !== minute) { minute = now; cx2.notify(); }
+  });
+}
+
+// The strip's turn timer, reset countdowns and "Ns ago": every second during
+// a turn, every ten otherwise.
+export function startClaude(view, given, cx) {
+  let n = 0;
+  cx.timer.every(1000, (cx2) => {
+    n += 1;
+    const d = look("office.claude");
+    if ((d && d.turnStart && !d.turnEnd) || n % 10 === 0) cx2.notify();
+  });
+}
+
+export function setupRail(view) {
+  view.filterInput = InputState.new({ placeholder: "filter names, tabs, status…", value: typeof shared("office.filter") === "string" ? shared("office.filter") : "" });
+  view.filterInput.on("change", () => {
+    setShared("office.filter", view.filterInput.value() || "");
+  });
+}
+
+export function startRail(view, given, cx) {
+  loadJira();
+  // One listener for every jazz-office.<command> (palette, keys.json's
+  // layout:jazz-office, toasts): each is delivered to every shown copy that
+  // asks, so only the rail asks: it stays on screen in every arrangement,
+  // also with the floor collapsed. See command().
+  cx.spawn(async (cx2) => {
+    for (;;) {
+      let command = "";
+      try {
+        command = await nextCommand();
+      } catch {
+        return;
+      }
+      view.command(command);
+      cx2.notify();
+    }
+  });
+  // The terminal side follows the layout option, also when it is changed
+  // in Settings > Look (one rail copy at a time does this).
+  cx.timer.every(800, () => view.syncTerminalSide());
+  // The Salesforce default org of the focused project (the bar's org item).
+  cx.timer.every(2000, (cx2) => view.watchSfOrg(cx2));
+  // Whether the focused terminal is in a git repo (the Prune button).
+  cx.timer.every(2000, (cx2) => view.watchPruneRepo(cx2));
+  cx.timer.every(200, (cx2) => view.syncShutterTerminal(cx2));
+}

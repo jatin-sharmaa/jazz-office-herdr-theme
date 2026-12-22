@@ -61,6 +61,11 @@
    "words": "jira site url atlassian tickets browse"
   },
   {
+   "title": "Show the setup checklist",
+   "command": "jazz-office.setup",
+   "words": "setup install checklist missing jq status line jira git-diff"
+  },
+  {
    "title": "Answer a helper who wants to go home",
    "command": "jazz-office.homeNext"
   },
@@ -75,6 +80,11 @@
   {
    "title": "Salesforce: Open Default Org",
    "command": "jazz-office.orgOpen"
+  },
+  {
+   "title": "Prune branches whose remote branch is gone (focused repo)",
+   "command": "jazz-office.prune",
+   "words": "git branch prune delete gone merged clean fetch"
   }
  ],
  "cloned_from": {

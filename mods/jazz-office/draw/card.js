@@ -2,13 +2,13 @@
 import { div, image } from "gpui-kit";
 import { v_flex, h_flex, Input } from "gpui-base";
 import { layoutOptions } from "herdr";
-import { C, statusOf } from "../theme.js";
-import { safeId, truncate, formatDuration } from "../text.js";
-import { dirtWords } from "../dirt.js";
-import { headWords } from "../head.js";
-import { CAST } from "../identity.js";
-import { HIRE, MAX_LIMIT, TALK, TALK_WORDS, inForce } from "../permissions.js";
-import { quickBlock } from "../quick.js";
+import { C, statusOf } from "../core/theme.js";
+import { safeId, truncate, formatDuration } from "../core/text.js";
+import { dirtWords } from "../agents/dirt.js";
+import { headWords } from "../agents/head.js";
+import { CAST } from "../floor/identity.js";
+import { HIRE, MAX_LIMIT, TALK, TALK_WORDS, inForce } from "../agents/permissions.js";
+import { quickBlock } from "../agents/quick.js";
 import { stop, line, wideKey, keyWords } from "./ui.js";
 import { wantsHome } from "../office/home.js";
 
@@ -39,7 +39,7 @@ function helperRows(helpers, view) {
     .children(helpers.map((h) => stop(h_flex().id(`hrow-${safeId(h.address)}`).h(30).px(4).gap(8).items_center().rounded(6).cursor_pointer()
       .hover((s) => s.bg(C.chip))
       .on_click((_e, cx) => { cx.stop_propagation(); view.openHelper(h.parent, h.address, cx); })
-      .child(image(`mods/jazz-office/${h.cast}-${helperPose(h)}.svg`).w(18).h(22))
+      .child(image(`mods/jazz-office/assets/people/${h.cast}-${helperPose(h)}.svg`).w(18).h(22))
       .child(v_flex().flex_1()
         .child(div().text_size(11).font_weight(700).text_color(C.ink).child(truncate(h.name, 20)))
         .child(div().font_family("Geist Mono").text_size(9).text_color(C.soft).child(h.command ? truncate(h.command, 22) : "—")))
@@ -68,12 +68,12 @@ function helperCard(parent, h, model, view) {
   const id = safeId(h.address);
   return cardShell(view)
     .child(h_flex().items_center().gap(8)
-      .child(stop(div().id("detail-back").px(4).cursor_pointer().text_color(C.soft).on_click((_e, cx) => { cx.stop_propagation(); view.back(cx); }).child("←")))
-      .child(image(`mods/jazz-office/${h.cast}-${helperPose(h)}.svg`).w(30).h(36))
+      .child(stop(div().id("detail-back").px(4).cursor_pointer().text_color(C.soft).hover((s) => s.text_color(C.ink)).on_click((_e, cx) => { cx.stop_propagation(); view.back(cx); }).child("←")))
+      .child(image(`mods/jazz-office/assets/people/${h.cast}-${helperPose(h)}.svg`).w(30).h(36))
       .child(v_flex().flex_1().gap(1)
         .child(div().text_size(14).font_weight(800).text_color(C.ink).child(truncate(h.name, 18)))
         .child(div().text_size(11).font_weight(700).text_color(helperColor(h)).child(helperWord(h))))
-      .child(stop(div().id("detail-close").px(6).cursor_pointer().text_color(C.dim).on_click((_e, cx) => view.clear(cx)).child("×"))))
+      .child(stop(div().id("detail-close").px(6).cursor_pointer().text_color(C.dim).hover((s) => s.text_color(C.ink)).on_click((_e, cx) => view.clear(cx)).child("×"))))
     .child(line("helper of", parent.name))
     .child(line("status", `${helperWord(h)} for ${formatDuration(h.statusMs) || "0s"}`))
     .when(wantsHome(h.address), (el) => el.child(homeBlock(h.address, view, safeId(h.address))))
@@ -109,11 +109,13 @@ export function detailCard(model, view) {
   // (cardShell). Pressing a person reopens it on release, so that still works.
   return cardShell(view)
     .child(h_flex().items_center().gap(8)
-      .child(image(`mods/jazz-office/${person.cast}-${person.status === "blocked" ? "hand" : person.status === "idle" || person.status === "unsure" ? "doze" : "sit"}.svg`).w(36).h(42))
+      .child(image(`mods/jazz-office/assets/people/${person.cast}-${person.status === "blocked" ? "hand" : person.status === "idle" || person.status === "unsure" ? "doze" : "sit"}.svg`).w(36).h(42))
       .child(v_flex().flex_1().gap(1)
         .child(div().text_size(14).font_weight(800).text_color(C.ink).child(`${truncate(person.name, 20)}  ${person.programName}`))
         .child(div().text_size(11).font_weight(700).text_color(st.fg).child(st.label)))
-      .child(stop(div().id("detail-close").px(6).cursor_pointer().text_color(C.dim).on_click((_e, cx) => view.clear(cx)).child("×"))))
+      .child(stop(div().id("detail-close").px(6).cursor_pointer().text_color(C.dim).hover((s) => s.text_color(C.ink)).on_click((_e, cx) => view.clear(cx)).child("×"))))
+    // Waiting on you: the question and its answers come first.
+    .when(person.status === "blocked", (el) => el.child(askBlock(person, model, view, id)))
     .child(renameRow("name", person.name === person.castName ? person.name : `${person.name} (${person.castName})`, `rename-agent-${id}`,
       () => view.renameAgent(person.address)))
     .child(line("status", `${st.label} for ${person.assumed ? "~" : ""}${formatDuration(person.statusMs) || "0s"}`))
@@ -128,7 +130,6 @@ export function detailCard(model, view) {
     .child(line("context", headWords(person.head) || "not read yet"))
     .when(!!person.model, (el) => el.child(line("model", person.model)))
     .when(wantsHome(person.address), (el) => el.child(homeBlock(person.address, view, id)))
-    .when(person.status === "blocked", (el) => el.child(askBlock(person, model, view, id)))
     .when(view.replyFor === person.address && !!view.replyInput, (el) => el.child(
       v_flex().gap(6).mt(4)
         .child(Input.new(view.replyInput).h(30).px(8).rounded(6).border(1).border_color(C.line).bg(C.bg).text_size(12).text_color(C.ink))
@@ -204,7 +205,7 @@ function permsBlock(person, model, view, id) {
   const p = view.permsOf(person.address);
   const outside = typeof view.permsOutside === "function" ? view.permsOutside(person.address) : [];
   const hireWord = { off: "Off", helpers: "Helpers" };
-  const talkWord = { off: "Off", family: "Family", space: "Space", all: "Anyone" };
+  const talkWord = { off: "Off", family: "Family", space: "Wing", all: "Anyone" };
   return v_flex().gap(5).mt(4).pt(6).border_t(1).border_color(C.line)
     .child(div().text_size(10).font_weight(700).text_color(C.dim).child("permissions"))
     .child(h_flex().gap(8).items_center()
@@ -212,9 +213,11 @@ function permsBlock(person, model, view, id) {
       .child(choices(`hire-${id}`, HIRE, p.hire, (o) => hireWord[o], (o, cx) => view.setPerm(person.address, { hire: o }, cx)))
       .when(p.hire !== "off", (el) => el.child(h_flex().gap(3).items_center()
         .child(stop(div().id(`max-dn-${id}`).px(5).h(18).flex().items_center().rounded(4).bg(C.infoBg).text_size(11).text_color(C.soft).cursor_pointer()
+          .hover((s) => s.bg(C.hover))
           .on_click((_e, cx) => { cx.stop_propagation(); view.setPerm(person.address, { max: Math.max(1, p.max - 1) }, cx); }).child("−")))
         .child(div().text_size(11).font_weight(700).text_color(C.ink).child(`${p.max}`))
         .child(stop(div().id(`max-up-${id}`).px(5).h(18).flex().items_center().rounded(4).bg(C.infoBg).text_size(11).text_color(C.soft).cursor_pointer()
+          .hover((s) => s.bg(C.hover))
           .on_click((_e, cx) => { cx.stop_propagation(); view.setPerm(person.address, { max: Math.min(MAX_LIMIT, p.max + 1) }, cx); }).child("+"))))))
     .child(h_flex().gap(8).items_center()
       .child(div().w(64).flex_none().text_size(11).text_color(C.dim).child("talk"))
@@ -236,10 +239,10 @@ function lookRow(person, view) {
     .child(h_flex().flex_1().gap(2).children(CAST.map((cast, i) => {
       const on = cast.id === person.cast;
       return stop(div().id(`look-${safeId(person.address)}-${cast.id}`).w(24).h(26).rounded(6).cursor_pointer()
-        .border(on ? 2 : 1).border_color(on ? C.ink : "#00000000")
+        .border(on ? 2 : 1).border_color(on ? C.ink : C.clear)
         .hover((s2) => s2.bg(C.chip))
         .on_click((_e, cx) => { cx.stop_propagation(); view.pickLook(person.address, i, cx); })
-        .child(image(`mods/jazz-office/${cast.id}-sit.svg`).w(20).h(23).ml(1)));
+        .child(image(`mods/jazz-office/assets/people/${cast.id}-sit.svg`).w(20).h(23).ml(1)));
     })));
 }
 

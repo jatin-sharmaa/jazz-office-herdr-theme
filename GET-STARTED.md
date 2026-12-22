@@ -23,7 +23,10 @@ it changes, and is safe to run again. To update later: pull, then
 ## After you install
 
 The installer copies files and merges settings. These are the things it can't
-do for you.
+do for you. The office lists the ones it can see are missing (jq, the status
+line, the Tickets hook, the Jira site, a git-diff mod) in a **Finish setting
+up** card on the floor; Hide removes an item, and "Show the setup checklist"
+in the command palette brings them back.
 
 ### Must do
 
@@ -121,13 +124,21 @@ each if your team uses another.
 The strip under the header shows the focused Claude agent's context, limits
 and cost. It's fed by `~/.claude/statusline.sh`, set as `statusLine` in
 `~/.claude/settings.json`, and needs `jq`. If you already had your own status
-line, the installer left it alone: you pick one.
+line, the installer left it alone: you pick one. A project that sets its own
+status line in its `.claude/settings.json` keeps it: agents in that project
+show no figures in the strip and don't count towards TODAY.
 
 ### Claude Code Tickets hook (optional)
 
-A `UserPromptSubmit` hook (`mods/jazz-office/ticket-hook.py`) sees the Jira
-keys in the prompts you give your agents and adds them to the Tickets panel.
-It reads only what you type and makes no network requests.
+Hooks (`mods/jazz-office/ticket-hook.py`) put the Jira keys your agents work
+on in the Tickets panel. They see three things:
+- the prompts you type (`UserPromptSubmit`), for the keys you name;
+- every Bash command an agent runs and its output (`PostToolUse` on Bash), to
+  spot `gh pr create` and mark the ticket done;
+- replies from Jira tools (`PostToolUse` on Jira MCP tools), to leave epics out.
+
+Nothing leaves your machine: the hook only appends lines to
+`data/office-tickets.jsonl` in Herdr's home.
 
 ### Settings › Look
 
@@ -173,7 +184,7 @@ palette: felt, burgundy, brass, teal, plum and olive.
 - Click a desk to focus that agent's pane; double-click (or ⌘⇧I) to open its
   card.
 - Drag a desk to another wing to move its terminal there.
-- Home desks stick: a new agent takes the next free seat in its space.
+- Home desks stick: a new agent takes the next free seat in its wing.
 
 **The lounge.** Where idle and finished agents go.
 - Nobody chats. Only an agent that finished while you were elsewhere speaks:
@@ -182,10 +193,12 @@ palette: felt, burgundy, brass, teal, plum and olive.
 - Idle people of a folded wing still sit in the lounge.
 
 **Header.** Rockwell title and tagline, the counters and your wings.
-- WORKING, IDLE and QUESTIONS counters; QUESTIONS lights up amber when someone
-  needs you.
+- QUESTIONS, UNREAD, WORKING and IDLE counters. QUESTIONS (waiting on you)
+  and UNREAD (finished, not looked at yet) light up; click one to show only
+  those agents.
 - A pill per wing with its status, people and repos, and `+` for a new wing.
-- A filter box, today's Claude cost and a clock.
+- Today's Claude cost for all agents, and a clock. The filter box is in the
+  bottom bar.
 
 **Agent strip** (optional). The focused Claude agent at a glance.
 - Name and model; context, session and weekly limit rings.
@@ -210,7 +223,7 @@ palette: felt, burgundy, brass, teal, plum and olive.
 **Worktrees.** New and Remove worktree dialogs (the `jazz-worktree` mod).
 - Checkouts go in `<main checkout>/.claude/worktrees/<branch>`, fetching
   origin first.
-- A worktree's ⋯: Hire here, terminal here, View changes, Remove worktree.
+- A worktree's ⋯: Hire…, terminal here, View changes, Remove worktree.
 - A repo's ⋯: its worktrees, remove the repo.
 
 **View changes.** A diff window for any checkout.
@@ -236,7 +249,7 @@ palette: felt, burgundy, brass, teal, plum and olive.
 - **Send home** closes its terminal and tells its parent; **Not yet** keeps it.
   Nothing closes without your press.
 
-**Wings.** Arrange and tidy your spaces.
+**Wings.** Arrange and tidy your wings.
 - Drag a wing by its name onto another to move it, or Move up / Move down in
   its ⋯; the sidebar and ⌃1–⌃9 follow.
 - A wing's ⋯: rename, archive, delete. Fold a wing to just its strip; it
@@ -253,6 +266,17 @@ palette: felt, burgundy, brass, teal, plum and olive.
 - Authorize an org or Dev Hub, create a scratch org, and remove deleted or
   expired orgs.
 - Needs the Salesforce CLI; nothing shows outside a Salesforce project.
+
+**Prune branches.** Clean up local branches whose remote branch is gone.
+- **Prune** in the bottom bar (for the focused terminal's repo), a repo's ⋯, or
+  the command palette.
+- It runs `git fetch -p`, then lists the branches; nothing is deleted until you
+  confirm. The current branch, any worktree's, and main / master / develop are
+  never deleted, and the result lists how to restore each.
+
+**Terminal menu.** Right-click a terminal for **Copy** (when text is
+selected) and **Paste**, plus Herdr's own items. If a program takes the mouse,
+Shift+right-click still opens it.
 
 **Office peek.** Herdr's peek, with **Promote to desk**: look at a terminal
 without switching to it, and give it a desk on the floor.
@@ -297,11 +321,16 @@ something else, the installer kept yours.
 | A `git-diff` mod (optional) | the View changes window |
 | Rockwell font (comes with macOS) | the header; elsewhere another serif |
 
-**What it runs and reads.** The mods run `git` (status reads take no locks;
-the worktree dialog fetches, adds and removes worktrees when you ask),
-`/bin/ps` to show what a desk is running, `open` for Jira links and `sh` to
-read the agent-strip files. They read files only in Herdr's home and make no
-network requests of their own.
+**What it runs and reads.** The mods run:
+- `git`: status reads take no locks; the worktree dialog fetches, adds and
+  removes worktrees when you ask; **Prune** fetches, then deletes local
+  branches whose remote branch is gone, after you confirm;
+- the Salesforce CLI `sf`, to list and open orgs;
+- `/bin/ps` to show what a desk is running, `open` for Jira links, and `sh` to
+  read the agent-strip files and run small git scripts.
+
+They read files only in Herdr's home. The only network use is `git fetch` and
+`sf`, and only when you ask for them.
 
 ## Undo or update
 
@@ -309,7 +338,9 @@ Everything the installer changed is backed up in
 `~/.config/herdr-app/backups/jazz-office-<time>/`.
 
 **To update:** pull the new version and run `./install.sh --update`. Files of
-yours that differ are replaced only with `--update`, and backed up first.
+yours that differ are replaced only with `--update`, and backed up first. Your
+own files in `~/.claude` and the helper templates are replaced only while you
+haven't edited them.
 
 | Installer option | |
 | --- | --- |
@@ -317,12 +348,13 @@ yours that differ are replaced only with `--update`, and backed up first.
 | `--core` | only the layout, themes, mods and shortcuts |
 | `--update` | replace files from an older copy (backed up first) |
 | `--no-switch` | don't offer to switch the layout at the end |
+| `--uninstall` | remove Jazz Office (backed up first) |
 
-**To remove Jazz Office**, delete from `~/.config/herdr-app/`:
-`layouts/jazz-office.json`, `themes/jazz*.json`, the `jazz-office`,
-`jazz-worktree` and `office-peek` mods, and the `layout:jazz-office` section of
-`keys.json`. If you added them, also remove the `statusLine` and the
-`ticket-hook.py` hook from `~/.claude/settings.json`.
+**To remove Jazz Office**, run `./install.sh --uninstall`. It takes out the
+layout, themes and mods, the `layout:jazz-office` shortcuts, the Hire presets,
+the Claude Code status line and hooks it added, the office's data files, and
+the templates and status line script while you haven't changed them. Everything
+is backed up first, and files you edited are left in place.
 
 ---
 
