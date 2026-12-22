@@ -26,7 +26,7 @@ export const MAX_LIMIT = 6;
 export const TALK_WORDS = {
   off: "Nobody (reports to its parent only)",
   family: "Its parent and helpers",
-  space: "Agents in its space",
+  space: "Agents in its wing",
   all: "Any agent",
 };
 

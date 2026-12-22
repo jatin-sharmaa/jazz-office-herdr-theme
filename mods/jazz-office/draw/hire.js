@@ -53,7 +53,7 @@ function hireWhere(space, view) {
   const trees = wingTrees(space.id, space.machine ?? null, repos, look("office.wingRepos"));
   const step = view.hireAsk && spaces().length > 1 ? "2 · REPO" : "REPO";
   if (!trees.length) return v_flex().gap(4).child(stepLabel(step))
-    .child(div().text_size(11).text_color(C.dim).child("No repos in this space: it starts in the space's folder."));
+    .child(div().text_size(11).text_color(C.dim).child("No repos in this wing: it starts in the wing's folder."));
   const byRepo = new Map();
   for (const t of trees) {
     if (!byRepo.has(t.repo)) byRepo.set(t.repo, []);
@@ -61,7 +61,7 @@ function hireWhere(space, view) {
   }
   return v_flex().id("hire-where").gap(6).when(trees.length > 6, (el) => el.max_h(170).overflow_y_scrollbar())
     .child(stepLabel(step))
-    .child(h_flex().child(hireChip("hire-tree-none", "No repo · space folder", !view.hireFolder, () => { view.hireFolder = null; })))
+    .child(h_flex().child(hireChip("hire-tree-none", "No repo · wing folder", !view.hireFolder, () => { view.hireFolder = null; })))
     .children([...byRepo].map(([repo, list], r) => h_flex().flex_wrap().gap(4).items_center()
       .child(div().w_full().text_size(10).font_weight(700).text_color(C.dim).child(String(repo).toUpperCase()))
       .children(list.map((t, i) => {

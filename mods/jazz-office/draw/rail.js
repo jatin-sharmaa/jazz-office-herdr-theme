@@ -25,7 +25,7 @@ function spaceChips() {
     .cursor_pointer()
     .hover((s) => s.bg(C.hover))
     .on_click(() => run("space.select", { id: space.id }))
-    .child(truncate(space.name || "space", 16))));
+    .child(truncate(space.name || "wing", 16))));
   if (list.length > shown.length) chips.push(div().text_size(11).text_color(C.dim).child(`+${list.length - shown.length}`));
   return chips;
 }
@@ -39,7 +39,7 @@ export function drawRail(view) {
   const wide = fits(view, 1350);
   const roomy = fits(view, 1150);
   return measure(h_flex().id("office-rail"), view).size_full().items_center().px(10).gap(8).bg(C.header)
-    .when(wide, (el) => el.child(div().text_size(12).text_color(C.soft).child(`${truncate(active?.name || "space", 18)}  /  ${truncate(tab?.name || "tab", 18)}`)))
+    .when(wide, (el) => el.child(div().text_size(12).text_color(C.soft).child(`${truncate(active?.name || "wing", 18)}  /  ${truncate(tab?.name || "tab", 18)}`)))
     .child(Input.new(view.filterInput).id("office-filter").w(wide ? 280 : roomy ? 200 : 150).h(24).px(8).rounded(6).border(1).border_color(C.line).bg(C.bg).text_size(12).text_color(C.ink))
     .child(stop(div().id("hire-btn").px(10).h(24).flex().items_center().rounded(6).bg(C.goodBg).text_size(12).font_weight(700).text_color(C.goodInk).cursor_pointer()
       .hover((s) => s.opacity(0.85))

@@ -8,6 +8,17 @@ Check every change with `herdr-app check <path to this folder>` and
 `herdr-app status` (it lists runtime errors). The check writes
 `gpui-kit.d.ts` and `jsconfig.json`; they are not part of the mod.
 
+## Words on screen
+
+- **wing**: a Herdr space. Say "space" only where it is Herdr's own word
+  (its sidebar, `space.*` commands, text sent to agents about `hc`).
+- **room**: a git repo inside a wing; a worktree is an alcove in it.
+- **person** / **people**: who sits at a desk, so headcounts say "3 people".
+  **agent** is the program: "Hire an agent", "End agent…".
+- **desk**: the seat. "N desks ▾" is the picker that lists them.
+- **Hire**: "+ Hire" on the bottom bar, "Hire…" on every other button and
+  menu row (they all open the Hire dialog).
+
 ## Roles
 
 One mod draws several parts of the layout. Each node of

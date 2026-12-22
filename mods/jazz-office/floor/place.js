@@ -90,7 +90,7 @@ export const WING_HEAD = 40;
 export const REPO_FOLDED_H = 46;
 export const ALCOVE_HEAD = 50;
 const ALCOVE_PAD = 12;
-// An empty worktree is one slim strip under its head: "Empty desk · Hire here".
+// An empty worktree is one slim strip under its head: "Empty desk · Hire…".
 export const ALCOVE_EMPTY_H = 34;
 const ALCOVE_GAP = 10;
 

@@ -32,7 +32,7 @@ export function drawSpaces(view) {
     .hover((s) => s.bg(C.raised))
     .on_click(() => view.newSpace())
     .child(div().w(7).text_size(12).text_color(C.good).child("+"))
-    .child(div().flex_1().text_size(12).font_weight(600).text_color(C.good).child("New space"))
+    .child(div().flex_1().text_size(12).font_weight(600).text_color(C.good).child("New wing"))
     .child(div().text_size(10).text_color(C.dim).child(props()?.folder ? dirBase(props().folder) || "" : "")));
   const now = Date.now();
   const live = new Map(spaces().map((sp) => [sp.id, sp]));
@@ -95,7 +95,7 @@ export function drawRoomMenu(view) {
   if (p.alcove) {
     return box
       .child(head(truncate(String(p.branch || "worktree").toUpperCase(), 30)))
-      .child(row("alcove-menu-hire", "Hire here…", C.good, () => view.openHire(p.space, p.path)))
+      .child(row("alcove-menu-hire", "Hire…", C.good, () => view.openHire(p.space, p.path)))
       .child(row("alcove-menu-term", "Open a terminal here", C.ink, () => view.openTerminalIn(p.space, p.path)))
       .child(row("alcove-menu-diff", "View changes", C.ink, () => view.openDiff(p.machine, p.path, p.branchName)))
       .when(!!p.linked, (el) => el

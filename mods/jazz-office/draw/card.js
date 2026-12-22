@@ -205,7 +205,7 @@ function permsBlock(person, model, view, id) {
   const p = view.permsOf(person.address);
   const outside = typeof view.permsOutside === "function" ? view.permsOutside(person.address) : [];
   const hireWord = { off: "Off", helpers: "Helpers" };
-  const talkWord = { off: "Off", family: "Family", space: "Space", all: "Anyone" };
+  const talkWord = { off: "Off", family: "Family", space: "Wing", all: "Anyone" };
   return v_flex().gap(5).mt(4).pt(6).border_t(1).border_color(C.line)
     .child(div().text_size(10).font_weight(700).text_color(C.dim).child("permissions"))
     .child(h_flex().gap(8).items_center()

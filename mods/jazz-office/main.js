@@ -345,7 +345,7 @@ export default class Office extends View {
     this.share("office.cast", { ...this.casts });
     const blocked = people.filter((person) => person.status === "blocked").length;
     const name = brandNow({}).title;
-    const title = blocked ? `${name} · ${blocked} need you` : `${name} · ${people.length} desks`;
+    const title = blocked ? `${name} · ${blocked} need you` : `${name} · ${people.length} ${people.length === 1 ? "person" : "people"}`;
     if (title !== this.title) {
       this.title = title;
       setWindowTitle(title);

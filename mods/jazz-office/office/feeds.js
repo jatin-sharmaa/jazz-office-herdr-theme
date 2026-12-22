@@ -172,11 +172,11 @@ export class Feeds {
       const { expire, wake, deleted, keep } = sweep(list, spaces(), agents(), Date.now());
       for (const entry of expire) run("space.close", { id: entry.id, confirmed: true });
       for (const entry of deleted) {
-        notify({ title: "Archived space deleted", body: `${entry.name || "A space"} was archived ${ARCHIVE_DAYS} days ago.` });
+        notify({ title: "Archived wing deleted", body: `${entry.name || "A wing"} was archived ${ARCHIVE_DAYS} days ago.` });
       }
       for (const entry of wake) {
         this.unsettleSpace(entry.id);
-        notify({ title: "Back from the archive", body: `Someone in ${entry.name || "an archived space"} needs you.`, action: { name: "space.select", args: { id: entry.id } } });
+        notify({ title: "Back from the archive", body: `Someone in ${entry.name || "an archived wing"} needs you.`, action: { name: "space.select", args: { id: entry.id } } });
       }
       if (JSON.stringify(keep) !== JSON.stringify(list)) setShared("office.archive", keep);
     }

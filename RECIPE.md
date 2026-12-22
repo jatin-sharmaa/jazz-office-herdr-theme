@@ -19,7 +19,7 @@ Top to bottom (terminal on the right; it can also sit at the bottom):
   letter-spaced to the title's width). Counters QUESTIONS / UNREAD / WORKING / IDLE
   (tiles, or pills when compact; QUESTIONS and UNREAD light up when >0; a click
   filters the floor). WINGS: a
-  pill per space (status dot, name, people, repos), `+` for a new wing.
+  pill per wing (status dot, name, people, repos), `+` for a new wing.
   Today's Claude cost for all agents, clock. (The filter box is on the rail.)
 - **Agent strip**, `office-claude`, 52px (optional): the focused Claude agent's
   name and model, context / session / weekly rings, a turn progress bar,
@@ -35,7 +35,7 @@ Top to bottom (terminal on the right; it can also sit at the bottom):
   a "NO REPO" room.
 - **Terminal**, `office-work`: the active tab's panes, radius 10, 1px border,
   no coloured focus ring.
-- **Rail**, `office-rail`, 34px: space / tab, filter, + Hire, Standup, desk
+- **Rail**, `office-rail`, 34px: wing / tab, filter, + Hire, Standup, desk
   count, Terminal [Bottom | Right], and (terminal at bottom) a collapse
   chevron. With the terminal on the right it runs the full width like a
   status bar.
@@ -72,7 +72,7 @@ accent `#d9700a`), following the system's appearance.
 - "N changed" chip or a worktree's ⋯ → View changes: a window with the diff
   (Uncommitted / vs the base branch, Refresh, Close).
 - A wing's ⋯: rename, archive, delete; a repo's ⋯: worktrees, remove; a
-  worktree's ⋯: Hire here, terminal here, View changes, Remove worktree.
+  worktree's ⋯: Hire…, terminal here, View changes, Remove worktree.
 - When an agent finishes with uncommitted files, a toast "Review <name>'s
   changes" opens the diff when clicked.
 - Settings › Look options: Terminal (bottom/right), Lounge (compact/hidden),

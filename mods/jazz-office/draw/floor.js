@@ -108,7 +108,7 @@ function drawRepoRug(world, rug, scene, view, drag, roomDrag) {
         .px(10).rounded(8).bg(C.shade).items_center().gap(8)
         .child(div().text_size(10).text_color(C.dim).child("Empty desk: nobody in this worktree"))
         .child(div().flex_1())
-        .child(pillKey(`alcove-hire-${aid}`, "Hire here", C.good, () => view.openHire(a.space, a.top))));
+        .child(pillKey(`alcove-hire-${aid}`, "Hire…", C.good, () => view.openHire(a.space, a.top))));
     }
   }
 }

@@ -181,7 +181,7 @@ palette: felt, burgundy, brass, teal, plum and olive.
 - Click a desk to focus that agent's pane; double-click (or ⌘⇧I) to open its
   card.
 - Drag a desk to another wing to move its terminal there.
-- Home desks stick: a new agent takes the next free seat in its space.
+- Home desks stick: a new agent takes the next free seat in its wing.
 
 **The lounge.** Where idle and finished agents go.
 - Nobody chats. Only an agent that finished while you were elsewhere speaks:
@@ -220,7 +220,7 @@ palette: felt, burgundy, brass, teal, plum and olive.
 **Worktrees.** New and Remove worktree dialogs (the `jazz-worktree` mod).
 - Checkouts go in `<main checkout>/.claude/worktrees/<branch>`, fetching
   origin first.
-- A worktree's ⋯: Hire here, terminal here, View changes, Remove worktree.
+- A worktree's ⋯: Hire…, terminal here, View changes, Remove worktree.
 - A repo's ⋯: its worktrees, remove the repo.
 
 **View changes.** A diff window for any checkout.
@@ -246,7 +246,7 @@ palette: felt, burgundy, brass, teal, plum and olive.
 - **Send home** closes its terminal and tells its parent; **Not yet** keeps it.
   Nothing closes without your press.
 
-**Wings.** Arrange and tidy your spaces.
+**Wings.** Arrange and tidy your wings.
 - Drag a wing by its name onto another to move it, or Move up / Move down in
   its ⋯; the sidebar and ⌃1–⌃9 follow.
 - A wing's ⋯: rename, archive, delete. Fold a wing to just its strip; it
