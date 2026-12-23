@@ -8,7 +8,8 @@ import { drawHeader } from "../draw/header.js";
 import { drawClaude } from "../draw/strip.js";
 import { drawRail, drawPane } from "../draw/rail.js";
 import { drawSpaces, drawDesks, drawRoomMenu, drawTicketMenu } from "../draw/menus.js";
-import { drawHire, drawStandup } from "../draw/hire.js";
+import { drawHire } from "../draw/hire.js";
+import { drawStandup } from "../draw/standup.js";
 import { drawTicketAdd, drawBrandEditor, drawAddRepo } from "../draw/editors.js";
 import { drawDiffBar } from "../draw/diffbar.js";
 import { drawOrgPicker } from "../draw/sforg.js";
@@ -25,7 +26,8 @@ export const ROLES = {
   rail: { setup: setupRail, start: startRail, draw: drawRail },
   pane: { draw: drawPane },
   hire: { setup: setupHire, start: startHire, draw: drawHire },
-  standup: { setup: setupReply, draw: drawStandup },
+  // Redrawn every 2s while open, so answers fill in.
+  standup: { setup: setupReply, start: (view, given, cx) => cx.timer.every(2000, (cx2) => cx2.notify()), draw: drawStandup },
   spaces: { draw: drawSpaces },
   sforg: { setup: (view) => view.initOrgPicker(), draw: drawOrgPicker },
   prune: { setup: (view, given, cx) => view.initPrune(given, cx), draw: drawPrune },

@@ -235,11 +235,18 @@ palette: felt, burgundy, brass, teal, plum and olive.
   changes" opens it.
 - Needs a `git-diff` mod (not bundled).
 
-**Hire and Standup.** Start agents, and brief everyone who is free.
+**Hire and Standup.** Start agents, ask them how it's going, and brief
+everyone who is free.
 - **+ Hire** (⌘⇧N) lists the agents you have installed, plus the Claude
   presets if you added them.
-- **Standup** (⌘⇧S) lists who is idle and sends them all one message at once,
-  if sending is turned on in the layout.
+- **Standup** (⌘⇧S) lists your agents, with the idle and finished ones
+  ticked (helpers aren't listed; "This wing only" narrows it). Needs sending
+  turned on in the layout.
+  - **Ask for status**: each picked agent says what it did, what's next and
+    what blocks it. The answers fill in as a board, blockers in red, and a
+    toast says when everyone has answered. Copy summary gives you the board
+    as text to paste into a chat.
+  - **Give a job**: types the same line into each picked agent.
 
 **Helpers and going home.** Agents can start helper agents with `hc run`.
 - Each agent may start as many as Settings › Look › Helpers allows (default

@@ -13,7 +13,7 @@ import { readJson, writeJson, CATALOG_STORE, ARCHIVE_STORE, LOUNGE_STORE, CAST_S
 
 // The card's reply box; Standup uses the same field for its job.
 export function setupReply(view) {
-  const placeholder = view.role === "standup" ? "a job for everyone idle" : "answer in words";
+  const placeholder = view.role === "standup" ? "a job for everyone picked" : "answer in words";
   view.replyInput = InputState.new({ placeholder });
   view.replyInput.on("change", (_e, cx2) => {
     view.replyText = view.replyInput.value();

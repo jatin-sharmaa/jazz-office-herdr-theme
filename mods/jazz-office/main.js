@@ -33,6 +33,7 @@ import { Helpers } from "./office/helpers.js";
 import { Spaces } from "./office/spaces.js";
 import { Commands } from "./office/commands.js";
 import { Setup } from "./office/setup.js";
+import { Standup } from "./office/standup.js";
 import { mix } from "./office/mix.js";
 import { ROLES } from "./roles/index.js";
 import { motion } from "./core/motion.js";
@@ -279,6 +280,7 @@ export default class Office extends View {
     this.watchHelpers(cx);
     this.applyHelperDefault(cx);
     this.watchHome();
+    this.watchStandup();
     this.autoPromote();
     this.watchClaude(cx);
     if (this.ticks % 2 === 0) this.readCommands(cx);
@@ -397,4 +399,4 @@ export default class Office extends View {
 }
 
 // The Office's methods live in office/*.js, one file per area.
-mix(Office, Commands, Feeds, Tickets, Brand, LayoutOptions, Repos, Diff, Drag, Helpers, ClaudeFeed, Hire, Spaces, AgentActions, Perms, Home, SfOrg, Prune, Setup);
+mix(Office, Commands, Feeds, Tickets, Brand, LayoutOptions, Repos, Diff, Drag, Helpers, ClaudeFeed, Hire, Spaces, AgentActions, Perms, Home, SfOrg, Prune, Setup, Standup);

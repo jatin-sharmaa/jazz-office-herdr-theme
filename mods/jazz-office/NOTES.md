@@ -43,8 +43,8 @@ One mod draws several parts of the layout. Each node of
 - `rail`: the bottom bar (`draw/rail.js`, `draw/sforg.js`).
 - `pane`: the terminal pane's header (`drawPane` in `draw/rail.js`);
   `foot`: the strip under the terminal.
-- popups: the ⋯ menus, spaces and desks pickers (`draw/menus.js`), Hire and
-  Standup (`draw/hire.js`), office name, new ticket and + Add repo
+- popups: the ⋯ menus, spaces and desks pickers (`draw/menus.js`), Hire
+  (`draw/hire.js`), Standup (`draw/standup.js`), office name, new ticket and + Add repo
   (`draw/editors.js`), the diff window's bar (`draw/diffbar.js`), the
   Salesforce org picker (`draw/sforg.js`), Prune (`draw/prune.js`) and the
   Jira site editor (`integrations/jira.js`).
@@ -169,6 +169,18 @@ finished) and `layout.show` at once on opening.
 - **Helpers by default** (`applyHelperDefault` in `office/perms.js`): the
   layout option sets how many helpers each agent may start; a change on
   the agent's card wins.
+- **Standup** (`office/standup.js`, `agents/standup.js`, `draw/standup.js`):
+  one list of agents (not helpers, not archived wings; idle and done ticked
+  at first; "This wing only") and two tabs. *Give a job* types one line into
+  each. *Ask for status* starts a round (shared `office.standup`: round id,
+  time, who was asked) and asks each agent to answer with
+  `hc label $HC_TERMINAL_ID office.standup=<round> office.standup.did=…
+  office.standup.next=… office.standup.blocked=…`. The board reads those
+  labels; the round id keeps an older answer from showing. An agent that
+  answers in words instead shows what it printed after the question
+  (`screenAfterAsk`, then `lastWords`). The floor posts one toast when all
+  have answered, or after five minutes. Copy summary puts it on the
+  clipboard as plain text.
 - **Going home** (`office/home.js`): a helper says it is finished with
   `hc label $HC_TERMINAL_ID office.done=1`; Send home closes its terminal.
 - **Salesforce org** (`integrations/sforg.js`, `office/sforg.js`, `draw/sforg.js`): the
