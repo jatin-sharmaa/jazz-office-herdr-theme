@@ -223,7 +223,9 @@ export class Feeds {
     const dir = `${appHome()}/claude-status`;
     // Status files untouched for STATUS_KEEP_DAYS are deleted first: one is
     // written per terminal and nothing else ever removes them.
+    // So are the office hook's transcript notes (sessions/<terminal>.txt).
     const script = `find "$1" -maxdepth 1 -name '*.json' -mtime +${STATUS_KEEP_DAYS} -delete 2>/dev/null; `
+      + `find "$1/sessions" -maxdepth 1 -name '*.txt' -mtime +${STATUS_KEEP_DAYS} -delete 2>/dev/null; `
       + 'for f in "$1"/*.json; do [ -f "$f" ] && { printf "%s\\t" "${f##*/}"; cat "$f"; echo; }; done';
     exec("/bin/sh", ["-c", script, "sh", dir], { timeout: 4000 })
       .then((res) => {

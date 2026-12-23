@@ -18,7 +18,7 @@
 # Only for terminals in Herdr ($HC_TERMINAL_ID). It never blocks anything:
 # any error exits 0 with no output. Kept in $TMPDIR/herdr-office-hook: the
 # last text told, per terminal and session.
-import hashlib, json, os, shutil, subprocess, sys
+import hashlib, json, os, shutil, subprocess, sys, time
 
 MAX_LIMIT = 6
 TALK = {
@@ -37,7 +37,8 @@ def hc_path():
 
 
 def terminal(hc, tid):
-    r = subprocess.run([hc, "get", tid, "--json"], capture_output=True, text=True, timeout=3)
+    # Short: this runs on every prompt, and a hung Herdr must not hold it up.
+    r = subprocess.run([hc, "get", tid, "--json"], capture_output=True, text=True, timeout=1.5)
     if r.returncode != 0:
         return None
     t = json.loads(r.stdout)
@@ -75,6 +76,18 @@ def rules(t):
                      "That asks the person whether you can go home; do not exit or end yourself.")
     lines.append("These are the office.* labels in `hc get $HC_TERMINAL_ID`; you are told again if they change.")
     return "\n".join(lines)
+
+
+def prune(folder, days):
+    # One small file per session: those untouched for `days` are dropped.
+    cutoff = time.time() - days * 86400
+    try:
+        for name in os.listdir(folder):
+            full = os.path.join(folder, name)
+            if os.path.isfile(full) and os.path.getmtime(full) < cutoff:
+                os.unlink(full)
+    except OSError:
+        pass
 
 
 def note_transcript(tid, path):
@@ -130,6 +143,8 @@ def main():
     os.makedirs(state_dir, exist_ok=True)
     with open(state, "w") as f:
         f.write(digest)
+    if event == "SessionStart":
+        prune(state_dir, 7)
     print(json.dumps({"hookSpecificOutput": {"hookEventName": event, "additionalContext": text}}))
 
 

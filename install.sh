@@ -61,17 +61,24 @@ backup() {
 # isn't plain JSON (comments, trailing commas) and leaves it alone; save()
 # backs the file up, then writes through a temp file so it is never half written.
 JO_PY='
-import json, os, shutil, sys, tempfile
+import json, os, re, shlex, shutil, sys, tempfile
 def load(path):
     if not os.path.exists(path):
         return {}
     try:
         with open(path) as f:
-            return json.load(f)
-    except ValueError as e:
+            data = json.load(f)
+    except (ValueError, OSError) as e:
         print(f"  ! {path} could not be read as JSON ({e}): left alone, change it by hand")
         sys.exit(0)
+    if not isinstance(data, dict) or not isinstance(data.get("hooks", {}), dict):
+        print(f"  ! {path} is not the JSON object expected: left alone, change it by hand")
+        sys.exit(0)
+    return data
 def save(path, data, keep):
+    # Through a symlink to the real file (a dotfiles repo keeps its link), and
+    # with the file'"'"'s own permissions.
+    path = os.path.realpath(path)
     if os.path.exists(path):
         os.makedirs(os.path.dirname(keep), exist_ok=True)
         shutil.copy2(path, keep)
@@ -81,7 +88,15 @@ def save(path, data, keep):
     with os.fdopen(fd, "w") as f:
         json.dump(data, f, indent=2, ensure_ascii=False)
         f.write("\n")
+    if os.path.exists(path):
+        shutil.copymode(path, tmp)
+    else:
+        os.chmod(tmp, 0o644)
     os.replace(tmp, path)
+# One of ours: the exact commands this installer writes, not any that mention the name.
+OURS = re.compile(r"(^|/)mods/jazz-office/(ticket|office)-hook[.]py$|(^|/)[.]claude/hooks/keep-statusline[.]sh$")
+def ours(command):
+    return bool(OURS.search((command or "").strip().strip(chr(39) + chr(34))))
 '
 export JO_PY
 
@@ -213,7 +228,7 @@ hooks = s.get("hooks", {})
 for event in list(hooks):
     groups = []
     for g in hooks[event]:
-        kept = [h for h in g.get("hooks", []) if not any(x in (h.get("command") or "") for x in ("ticket-hook.py", "office-hook.py", "keep-statusline.sh"))]
+        kept = [h for h in g.get("hooks", []) if not ours(h.get("command"))]
         if len(kept) != len(g.get("hooks", [])):
             changed.append(event + " hook")
         if kept:
@@ -395,7 +410,7 @@ for event, extra in (("UserPromptSubmit", {}), ("PostToolUse", {"matcher": TOOLS
     groups = hooks.setdefault(event, [])
     mine = [g for g in groups if any("ticket-hook.py" in (h.get("command") or "") for h in g.get("hooks", []))]
     if not mine:
-        groups.append({**extra, "hooks": [{"type": "command", "command": hook, "timeout": 5}]})
+        groups.append({**extra, "hooks": [{"type": "command", "command": shlex.quote(hook), "timeout": 5}]})
         added.append(event)
     elif event == "PostToolUse" and all(g.get("matcher") == "Bash" for g in mine):
         for g in mine:
@@ -423,7 +438,7 @@ added = []
 for event in ("SessionStart", "UserPromptSubmit"):
     groups = hooks.setdefault(event, [])
     if not any("office-hook.py" in (h.get("command") or "") for g in groups for h in g.get("hooks", [])):
-        groups.append({"hooks": [{"type": "command", "command": hook, "timeout": 5}]})
+        groups.append({"hooks": [{"type": "command", "command": shlex.quote(hook), "timeout": 5}]})
         added.append(event)
 if not added:
     print("  · office hook (already set)")
