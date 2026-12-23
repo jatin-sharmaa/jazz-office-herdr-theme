@@ -65,8 +65,12 @@ function header(view, agent, name) {
 export function clock(ts) {
   const d = ts ? new Date(ts) : null;
   if (!d || Number.isNaN(d.getTime())) return "";
-  const time = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-  return d.toDateString() === new Date().toDateString() ? time : `${d.toLocaleDateString([], { day: "numeric", month: "short" })}, ${time}`;
+  // Built by hand: the runtime's toLocaleTimeString ignores its options
+  // and gives "02:48:54 PM".
+  const h = d.getHours();
+  const time = `${h % 12 || 12}:${String(d.getMinutes()).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
+  const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  return d.toDateString() === new Date().toDateString() ? time : `${d.getDate()} ${MONTHS[d.getMonth()]}, ${time}`;
 }
 
 // Markdown as Herdr draws it: bold, lists, code, links; selectable, so it
@@ -101,17 +105,6 @@ function userBubble(view, it, i, names) {
 
 function reply(it, i) {
   return div().id(`chat-t-${i}`).w_full().child(md(`chat-t-${i}-md`, it.text));
-}
-
-// Your latest message, pinned under the header like VS Code's: a click
-// brings it into view.
-function pinned(view, it, at) {
-  return stop(h_flex().id("chat-pin").flex_shrink_0().mx(12).mt(8).px(12).py(7).gap(10).items_start().rounded(8).bg(C.chip).border(1).border_color(C.line).cursor_pointer()
-    .hover((s) => s.bg(C.hover2))
-    .tooltip("Your latest message: click to go to it")
-    .on_click((_e, cx) => { cx.stop_propagation(); try { view.chatScroll.scroll_to_item(at); } catch { /* fine */ } view.chatStick = false; cx.notify(); })
-    .child(div().flex_1().min_w(0).text_size(B - 1).line_height(1.4).text_color(C.soft).child(truncate(String(it.text).replace(/\s+/g, " "), 220)))
-    .child(div().flex_shrink_0().text_size(B - 3).text_color(C.dim).child(clock(it.ts))));
 }
 
 function stepRow(view, s, i, j) {
@@ -340,11 +333,7 @@ export function drawChat(view) {
   const items = past ? past.items || [] : view.chatItems || [];
   const children = [];
   if ((past ? past.cut : view.chatCut) && items.length) children.push(note("Earlier messages: in the terminal, or under ◷.", "cut"));
-  let pin = null;
-  items.forEach((it, i) => {
-    if (it.kind === "user" && !it.from) pin = { it, at: children.length };
-    children.push(item(view, it, i, names));
-  });
+  items.forEach((it, i) => children.push(item(view, it, i, names)));
   if (!past) {
     for (const [i, p] of (view.chatPending || []).entries()) children.push(userBubble(view, { text: p.text }, `p${i}`, names));
     if (view.chatQuestion) children.push(questionCard(view, view.chatQuestion));
@@ -366,7 +355,6 @@ export function drawChat(view) {
     .when(!!past, (el) => el.child(h_flex().h(32).px(12).gap(8).items_center().bg(C.infoBg).flex_shrink_0()
       .child(div().flex_1().text_size(B - 2).text_color(C.soft).overflow_hidden().whitespace_nowrap().text_ellipsis().child(`Earlier: ${past.title || "a conversation"} · read only`))
       .child(button("chat-live", "Back to the live one", { edge: C.line, h: 24 }, (cx) => view.chatBackToLive(cx)))))
-    .when(!!pin, (el) => el.child(pinned(view, pin.it, pin.at)))
     .child(list)
     .when(!!view.chatNote, (el) => el.child(div().px(14).pb(6).text_size(B - 2).text_color(C.warmInk).child(view.chatNote)))
     .when(!past, (el) => el.child(overBox(view) || div()).child(box(view, agent)));
