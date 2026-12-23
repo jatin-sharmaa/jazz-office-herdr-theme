@@ -112,7 +112,8 @@ The rail does not run `tick()`; it has its own timers.
 - `office/*.js`: one file per area: `commands`, `layout` (layout options,
   floor collapse, terminal side, shutter), `tickets`, `brand`, `repos`,
   `diff`, `drag`, `helpers`, `home`, `claude-feed`, `hire`, `spaces`,
-  `agent`, `perms`, `feeds`, `sforg`, `setup`, `store`.
+  `agent`, `perms`, `feeds`, `sforg`, `setup`, `store`, `update`.
+- `version.js`: this package's `VERSION` and where to read the newest one.
 - `draw/*.js`: everything drawn. `draw/ui.js` has the small shared pieces.
 - Plain helpers (no `this`), by concern:
   - `core/`: what everything else leans on: `source.js` (Herdr's data, or
@@ -270,6 +271,17 @@ finished) and `layout.show` at once on opening.
   `data/jazz-office-setup.json` (shared `office.setupHidden`);
   `jazz-office.setup` brings them back. Never shown in demo mode or while
   the card is open.
+- **Update check** (`office/update.js`, `draw/update.js`,
+  `core/versions.js`): the rail reads `version.js` from GitHub's `main`
+  (`LATEST_URL`) at start and then hourly, at most once a day per success.
+  State is `data/jazz-office-update.json` (`checked`, `latest`, `told`,
+  `hidden`), written with `writeTextFile`'s expected text so only one copy
+  posts the toast. `data/jazz-office-source.json` is where `install.sh` ran,
+  for the command the popup shows. Shared `office.update` feeds the header
+  chip; `updateNow()` drops it once this copy's `VERSION` caught up.
+  Commands: `jazz-office.update` (toast, chip) and `jazz-office.updateCheck`
+  (palette: reads now). **Raise `VERSION` with every change meant for
+  people**; `scripts/check.sh` warns when you didn't.
 - **Review toasts** (`watchFinished` in `office/diff.js`): an agent that
   finishes with uncommitted files posts "Review <name>'s changes".
 

@@ -5,6 +5,7 @@ import { shared, setShared, nextCommand, notify } from "herdr";
 import { look } from "../core/source.js";
 import { loadJira } from "../integrations/jira.js";
 import { loadBrand } from "../office/brand.js";
+import { startUpdates } from "../office/update.js";
 
 // The header's clock runs on its own timer: a quiet floor writes nothing
 // shared, so nothing else repaints it.
@@ -71,6 +72,8 @@ export function startRail(view, given, cx) {
   cx.timer.every(200, (cx2) => view.syncShutterTerminal(cx2));
   // Chat or terminal in the work area (office/chat.js).
   cx.timer.every(300, () => view.syncChatView());
+  // A newer Jazz Office on GitHub (office/update.js): the header shows it.
+  startUpdates(cx);
 }
 
 // The chat: its box and its scroll position, then a read every second.

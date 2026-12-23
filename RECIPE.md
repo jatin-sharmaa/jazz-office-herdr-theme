@@ -77,12 +77,17 @@ accent `#d9700a`), following the system's appearance.
   Archive, Close wing…; a repo's ⋯: + New worktree…, Prune gone branches…,
   Fold, Remove from wing (files stay); a worktree's ⋯: Hire…, terminal here,
   View changes, Remove worktree.
+- A newer version on GitHub (`version.js` on `main`, read about once a day):
+  one toast per version and an Update chip in the header (✕ hides it until
+  the next one) whose popup shows `git pull && ./install.sh --update` for the
+  person's copy. Nothing is installed for them.
 - When an agent finishes with uncommitted files, a toast "Review <name>'s
   changes" opens the diff when clicked.
 - Settings › Look options: Terminal (bottom/right), Lounge (compact/hidden),
   Tickets panel, Header (full/compact), Agent strip, Agent card
   (drawer/floating), Claude agents (chat/terminal), Chat text
-  (small/normal/large/larger, also A− / A+ in the chat), Helpers (off/2/4/6),
+  (small/normal/large/larger, also A− / A+ in the chat), Update check
+  (on/off), Helpers (off/2/4/6),
   Talk (off/family/wing/anyone),
   Animations (full/calm/off; calm by default, see
   `core/motion.js`). The office's own buttons write the same options.

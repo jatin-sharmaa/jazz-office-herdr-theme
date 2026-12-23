@@ -9,6 +9,7 @@ import { safeId, truncate } from "../core/text.js";
 import { withShells } from "../floor/people.js";
 import { wingReposOf } from "../floor/wings.js";
 import { stop, rule, windowButtons, fits, measure } from "./ui.js";
+import { updateChip } from "./update.js";
 
 // Header (design A, "Marquee"): office name and tagline, three counters that
 // filter the floor, and the wings (spaces) as badges.
@@ -96,6 +97,7 @@ export function drawHeader(view) {
   // counters). The filter box is on the rail.
   const compact = layoutOptions().header === "compact";
   const ruleH = compact ? 22 : 36;
+  const chip = updateChip(compact);
   return measure(h_flex().id("office-header"), view).size_full().items_center().when(!compact, (el) => el.pt(15).pb(10)).pl(16).pr(16).gap(compact ? 10 : 14).text_color(C.ink)
     .border_b(2).border_color(C.accent)
     .when(mac, (el) => el.pl(84))
@@ -136,6 +138,8 @@ export function drawHeader(view) {
       .tooltip(`Claude spend since midnight across ${costToday.sessions} session${costToday.sessions === 1 ? "" : "s"} (API list prices, as Claude Code reports them)`)
       .child(div().font_family("Geist Mono").text_size(16).font_weight(700).line_height(1).text_color(C.bubbleInk).child(`$${costToday.total.toFixed(2)}`))
       .child(div().text_size(9).font_weight(600).text_color(C.soft).child("ALL AGENTS TODAY"))))
+    // A newer Jazz Office is out (office/update.js), until updated or hidden.
+    .when(!!chip, (el) => el.child(chip))
     .child(rule(ruleH))
     .child(div().font_family("Geist Mono").font_weight(800).text_size(13).text_color(C.ink).pl(4).flex_shrink_0().whitespace_nowrap().child(hm))
     .when(!!os?.buttons, (el) => el.child(windowButtons(os)));

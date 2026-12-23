@@ -307,6 +307,11 @@ place "$HERE/themes/jazz-light.json" "$HERDR_HOME/themes/jazz-light.json" "theme
 for mod in jazz-office jazz-worktree office-peek jazz-menu; do
   place "$HERE/mods/$mod" "$HERDR_HOME/mods/$mod" "mod: $mod" "mods/$mod"
 done
+# Where this copy is, so the office's Update chip can show the command to run
+# here (mods/jazz-office/office/update.js). Removed with --uninstall.
+mkdir -p "$HERDR_HOME/data"
+python3 -c 'import json, sys; json.dump({"path": sys.argv[1]}, open(sys.argv[2], "w"))' "$HERE" "$HERDR_HOME/data/jazz-office-source.json" \
+  || warn "couldn't note where this copy is: the Update chip will show the steps without the folder"
 
 # keys.json: add the layout:jazz-office section; a key you already set wins.
 KEYS="$HERDR_HOME/keys.json"
