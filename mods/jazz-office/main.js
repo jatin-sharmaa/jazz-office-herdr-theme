@@ -281,6 +281,7 @@ export default class Office extends View {
     this.watchHelpers(cx);
     this.applyHelperDefault(cx);
     this.watchHome();
+    this.dropStaleTrust();
     this.watchStandup();
     this.autoPromote();
     this.watchClaude(cx);

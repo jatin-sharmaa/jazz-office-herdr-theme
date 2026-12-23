@@ -167,6 +167,16 @@ export class Feeds {
     });
   }
 
+  // Right before keys go: read the screen again and give the choice only if
+  // it is still the prompt the person saw (fp: question and command). A
+  // numbered menu's "1" would otherwise approve whatever prompt came next.
+  async liveChoice(address, seenFp, stale) {
+    const result = await hc(["read", address, "--lines", "40"]);
+    const now = readAsk((result && result.stdout) || "");
+    if (!now.ask || (seenFp != null && now.fp !== seenFp)) return null;
+    return stale?.menu ? stillSameMenu(stale, now.choice) : (now.choice || stale);
+  }
+
   async freshChoice(address, stale) {
     if (!stale?.menu) return stale;
     const result = await hc(["read", address, "--lines", "40"]);

@@ -93,7 +93,7 @@ function helperCard(parent, h, model, view) {
         .child(wideKey(`end-ok-${id}`, "End it (stops and removes)", C.danger, (cx) => view.endHelper(h.address, cx)))
         .child(wideKey(`end-no-${id}`, "Cancel", C.dim, (cx) => view.cancelEnd(cx)))
       : h_flex().child(wideKey(`end-${id}`, "End", C.danger, (cx) => view.endHelper(h.address, cx))))
-    .when(!!view.note, (el) => el.child(div().text_size(11).text_color(C.bubbleInk).child(view.note)));
+    .when(!!view.note && (!view.noteFor || view.noteFor === h.address), (el) => el.child(div().text_size(11).text_color(C.bubbleInk).child(view.note)));
 }
 
 export function detailCard(model, view) {
@@ -142,7 +142,7 @@ export function detailCard(model, view) {
         .child(wideKey(`end-agent-ok-${id}`, "End it (stops it, closes its pane)", C.danger, (cx) => view.endAgent(person.address, cx)))
         .child(wideKey(`end-agent-keep-${id}`, "Keep", C.soft, (cx) => view.armEnd(person.address, cx)))
       : h_flex().mt(4).child(wideKey(`end-agent-${id}`, "End agent…", C.danger, (cx) => view.armEnd(person.address, cx)))))
-    .when(!!view.note, (el) => el.child(div().text_size(11).text_color(C.bubbleInk).child(view.note)));
+    .when(!!view.note && (!view.noteFor || view.noteFor === person.address), (el) => el.child(div().text_size(11).text_color(C.bubbleInk).child(view.note)));
 }
 
 // The TUI card's blocked section: what they are stuck on, what they last said,

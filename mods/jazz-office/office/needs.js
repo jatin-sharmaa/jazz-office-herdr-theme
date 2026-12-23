@@ -57,6 +57,14 @@ export class Needs {
     return { kind: "stuck", what: s.what };
   }
 
+  // An Always… armed for someone who is no longer asking is dropped, so it
+  // can't be confirmed later against a different prompt.
+  dropStaleTrust() {
+    if (!this.trust) return;
+    const who = this.personOf(this.trust.address);
+    if (!who || who.status !== "blocked" || (this.trust.fp != null && who.askFp != null && who.askFp !== this.trust.fp)) this.trust = null;
+  }
+
   needsOpen() { return shared("office.needsOpen") !== false; }
   toggleNeeds(cx) { setShared("office.needsOpen", !this.needsOpen()); if (cx) cx.notify(); }
 

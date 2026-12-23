@@ -26,7 +26,9 @@ function needsRow(r, view, model) {
   const where = [r.parentName ? `helper of ${r.parentName}` : null, r.dir || null].filter(Boolean).join(" · ");
   const openChat = (strong) => wideKey(`needs-open-${id}`, "Open chat", strong ? amber : C.soft, (cx) => view.focusAgent(r.address, cx));
   let actions;
-  if (sent && sent.kind === "sent") {
+  if (view.isSending(r.address)) {
+    actions = div().text_size(10).text_color(C.soft).child("Sending…");
+  } else if (sent && sent.kind === "sent") {
     actions = div().text_size(10).text_color(C.goodSoft).child(`Sent ${sent.what} · waiting for ${truncate(r.name, 14)} to move on…`);
   } else if (armed) {
     actions = h_flex().gap(5).flex_wrap()
@@ -42,7 +44,10 @@ function needsRow(r, view, model) {
   } else {
     actions = h_flex().child(openChat(true));
   }
-  const foot = sent && sent.kind === "stuck" ? { text: `Sent ${sent.what}, but it is still asking: open its chat`, color: amber }
+  // A message about this agent (an answer that didn't go) comes first.
+  const told = view.note && view.noteFor === r.address && !sent ? view.note : null;
+  const foot = told ? { text: told, color: amber }
+    : sent && sent.kind === "stuck" ? { text: `Sent ${sent.what}, but it is still asking: open its chat`, color: amber }
     : !model.allowSend ? { text: "Sending is off (Settings › Look), so answer in its chat", color: C.dim }
     : !choice ? { text: "Couldn't read the question from its screen", color: C.dim }
     : armed ? { text: `Always sends ${keyWords(armed.keys)}`, color: C.dim }

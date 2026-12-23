@@ -239,6 +239,8 @@ export function readAsk(raw) {
     bubble: bubbleText(lines),
     said: command.length ? [] : lastSaid(before),
     choice: approvalChoice(lines, raw),
-    fp: ask ? fnv(normalize(ask)) : null,
+    // The command too: Claude asks "Do you want to proceed?" for every
+    // permission, so the question alone can't tell two prompts apart.
+    fp: ask ? fnv(`${normalize(ask)}\n${command.join("\n")}`) : null,
   };
 }

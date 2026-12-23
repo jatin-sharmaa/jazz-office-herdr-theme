@@ -1,7 +1,7 @@
 // The bars around the floor: the header, the agent strip and the bottom bar
 // (rail). The rail also handles every jazz-office.<command>.
 import { InputState } from "gpui-base";
-import { shared, setShared, nextCommand } from "herdr";
+import { shared, setShared, nextCommand, notify } from "herdr";
 import { look } from "../core/source.js";
 import { loadJira } from "../integrations/jira.js";
 import { loadBrand } from "../office/brand.js";
@@ -50,7 +50,14 @@ export function startRail(view, given, cx) {
       } catch {
         return;
       }
-      view.command(command);
+      // One command that throws must not end the loop: every later palette
+      // command, key and toast action goes through here.
+      try {
+        view.command(command);
+      } catch (e) {
+        console.error(`jazz-office: ${command} failed`, e);
+        notify({ title: "That office command failed", body: String(e?.message || e).slice(0, 200), level: "warning" });
+      }
       cx2.notify();
     }
   });

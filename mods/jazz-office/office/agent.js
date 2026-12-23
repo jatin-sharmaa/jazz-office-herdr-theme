@@ -31,7 +31,13 @@ export class AgentActions {
     if (key === "escape") { this.clear(cx); cx.stop_propagation(); return; }
     const kind = key === "y" ? "approve" : key === "n" ? "deny" : key === "s" ? "s" : null;
     if (kind) { cx.stop_propagation(); this.answer(address, kind, cx); return; }
-    if (key === "shift-a" || key === "A") { cx.stop_propagation(); if (this.trust) this.confirmTrust(cx); else this.armTrust(address, cx); }
+    if (key === "shift-a" || key === "A") {
+      cx.stop_propagation();
+      // Only the agent this card shows: an Always… armed on the Needs you
+      // panel for someone else is replaced, never confirmed from here.
+      if (this.trust && this.trust.address === address) this.confirmTrust(cx);
+      else this.armTrust(address, cx);
+    }
   }
 
   // A click focuses the agent and shows no card, which was getting in the
@@ -160,6 +166,7 @@ export class AgentActions {
   // opening its card, and notes what was sent (sentTo) for the panel's row.
   answer(address, kind, cx, stay = false) {
     if (!stay) this.selected = address;
+    if (this.isSending(address)) return;
     if (kind === "s") {
       this.replyFor = address;
       this.note = null;
@@ -168,13 +175,13 @@ export class AgentActions {
     }
     const person = this.personOf(address);
     if (!person || person.status !== "blocked") {
-      this.note = "They are not waiting on you.";
+      this.tell(address, "They are not waiting on you.");
       if (cx) cx.notify();
       return;
     }
     if (!demoOn() && !stay) run("agent.focus", { terminal: address });
     if (shared("office.allowSend") !== true) {
-      this.note = "Sending is off. Focused them.";
+      this.tell(address, stay ? "Sending is off, so nothing was sent." : "Sending is off. Focused them.");
       if (cx) cx.notify();
       return;
     }
@@ -182,13 +189,13 @@ export class AgentActions {
     if (kind === "words") {
       const text = answerText(this.replyText);
       if (!text) {
-        this.note = "Nothing to send.";
+        this.tell(address, "Nothing to send.");
         cx.notify();
         return;
       }
       cx.spawn(async (cx2) => {
         const result = await deliver((args) => hc(args), address, text, true, { answering: true });
-        this.note = result.ok ? `answered ${person.name}` : `could not answer ${person.name}`;
+        this.tell(address, result.ok ? `answered ${person.name}` : `could not answer ${person.name}`);
         if (result.ok && this.clocks) this.clocks.answer();
         cx2.notify();
       });
@@ -196,29 +203,49 @@ export class AgentActions {
     }
     const choice = person.choice;
     if (!choice) {
-      this.note = `still reading ${person.name}'s screen, try again in a second`;
+      this.tell(address, `still reading ${person.name}'s screen, try again in a second`);
       cx.notify();
       return;
     }
+    this.setSending(address, true);
+    cx.notify();
     cx.spawn(async (cx2) => {
-      let live = choice;
       try {
-        live = await this.freshChoice(address, choice);
-      } catch {
-        live = null;
-      }
-      if (!live) {
-        this.note = `could not confirm ${person.name}'s prompt, so nothing was sent`;
+        let live = null;
+        try {
+          live = await this.liveChoice(address, person.askFp, choice);
+        } catch {
+          live = null;
+        }
+        if (!live) {
+          this.tell(address, `${person.name}'s prompt changed, so nothing was sent`);
+          return;
+        }
+        const keys = kind === "approve" ? live.approve : live.deny;
+        const result = await deliverKeys((args) => hc(args), address, keys, shared("office.allowSend") === true);
+        this.tell(address, result.ok ? `sent ${keys.join(" ")} to ${person.name}` : `could not answer ${person.name}`);
+        if (result.ok) this.noteSent(address, kind === "approve" ? "Yes" : "No", person.askFp);
+        if (result.ok && this.clocks) this.clocks.answer();
+      } finally {
+        this.setSending(address, false);
         cx2.notify();
-        return;
       }
-      const keys = kind === "approve" ? live.approve : live.deny;
-      const result = await deliverKeys((args) => hc(args), address, keys, shared("office.allowSend") === true);
-      this.note = result.ok ? `sent ${keys.join(" ")} to ${person.name}` : `could not answer ${person.name}`;
-      if (result.ok) this.noteSent(address, kind === "approve" ? "Yes" : "No", person.askFp);
-      if (result.ok && this.clocks) this.clocks.answer();
-      cx2.notify();
     });
+  }
+
+  // The last message for one agent: the card shows it only on that agent's
+  // card, the Needs you panel on that agent's row.
+  tell(address, text) {
+    this.note = text;
+    this.noteFor = address || null;
+  }
+
+  // An answer on its way to an agent: further clicks for it are ignored until
+  // it has gone, so a double click can't answer the next prompt too.
+  isSending(address) { return !!this.sendingTo && this.sendingTo.has(address); }
+  setSending(address, on) {
+    if (!this.sendingTo) this.sendingTo = new Set();
+    if (on) this.sendingTo.add(address); else this.sendingTo.delete(address);
   }
 
   // "Yes, and don't ask again" changes what the agent does from now on, so it
@@ -228,10 +255,10 @@ export class AgentActions {
     const person = this.personOf(address);
     if (!stay) this.selected = address;
     if (!person || person.status !== "blocked" || !person.choice?.always) {
-      this.note = "Their prompt does not offer a \"don't ask again\".";
+      this.tell(address, "Their prompt does not offer a \"don't ask again\".");
     } else {
-      this.trust = { address, name: person.name, keys: person.choice.always.keys, label: person.choice.always.label, menu: person.choice.menu || null, stay };
-      this.note = null;
+      this.trust = { address, name: person.name, keys: person.choice.always.keys, label: person.choice.always.label, menu: person.choice.menu || null, stay, fp: person.askFp ?? null };
+      this.tell(address, null);
     }
     if (cx) cx.notify();
   }
@@ -247,37 +274,41 @@ export class AgentActions {
     this.trust = null;
     const person = this.personOf(armed.address);
     if (!person || person.status !== "blocked") {
-      this.note = `${armed.name} is not waiting on you any more`;
+      this.tell(armed.address, `${armed.name} is not waiting on you any more`);
       cx.notify();
       return;
     }
     if (!demoOn() && !armed.stay) run("agent.focus", { terminal: armed.address });
     if (shared("office.allowSend") !== true) {
-      this.note = "Sending is off. Focused them.";
+      this.tell(armed.address, armed.stay ? "Sending is off, so nothing was sent." : "Sending is off. Focused them.");
       cx.notify();
       return;
     }
+    if (this.isSending(armed.address)) return;
+    this.setSending(armed.address, true);
+    cx.notify();
     cx.spawn(async (cx2) => {
-      let live = person.choice;
-      if (armed.menu) {
+      try {
+        let live = null;
         try {
-          live = await this.freshChoice(armed.address, armed);
+          live = await this.liveChoice(armed.address, armed.fp, armed.menu ? armed : person.choice);
         } catch {
           live = null;
         }
-      }
-      const now = live?.always;
-      if (!now || now.label !== armed.label || (!armed.menu && now.keys.join() !== armed.keys.join())) {
-        this.note = `${armed.name}'s prompt changed, so nothing was sent`;
+        const now = live?.always;
+        if (!now || now.label !== armed.label || (!armed.menu && now.keys.join() !== armed.keys.join())) {
+          this.tell(armed.address, `${armed.name}'s prompt changed, so nothing was sent`);
+          return;
+        }
+        const keys = armed.menu ? now.keys : armed.keys;
+        const result = await deliverKeys((args) => hc(args), armed.address, keys, shared("office.allowSend") === true);
+        this.tell(armed.address, result.ok ? `granted: ${armed.label}` : `could not answer ${armed.name}`);
+        if (result.ok) this.noteSent(armed.address, "Always", person.askFp);
+        if (result.ok && this.clocks) this.clocks.answer();
+      } finally {
+        this.setSending(armed.address, false);
         cx2.notify();
-        return;
       }
-      const keys = armed.menu ? now.keys : armed.keys;
-      const result = await deliverKeys((args) => hc(args), armed.address, keys, shared("office.allowSend") === true);
-      this.note = result.ok ? `granted: ${armed.label}` : `could not answer ${armed.name}`;
-      if (result.ok) this.noteSent(armed.address, "Always", person.askFp);
-      if (result.ok && this.clocks) this.clocks.answer();
-      cx2.notify();
     });
   }
 }

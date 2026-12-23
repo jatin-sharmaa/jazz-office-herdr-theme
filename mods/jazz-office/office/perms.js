@@ -92,19 +92,21 @@ export class Perms {
       }
       if (!ok) {
         this.permPending.delete(address);
-        this.note = "Could not save that permission.";
+        if (!extra?.byDefault) this.tell(address, "Could not save that permission.");
         cx2.notify();
         return;
       }
       const text = noticeText(said, after);
       const who = this.personOf(address);
+      // A default applied by the floor tick says nothing on the card.
+      const say = (words) => { if (!extra?.byDefault) this.tell(address, words); };
       if (text && this.hookTells(address)) {
-        this.note = "Saved. The office hook tells the agent at its next prompt.";
+        say("Saved. The office hook tells the agent at its next prompt.");
       } else if (text && shared("office.allowSend") === true && who && who.status !== "blocked") {
         await deliver((a) => hc(a), address, text, true);
-        this.note = "Saved, and told the agent.";
+        say("Saved, and told the agent.");
       } else {
-        this.note = text ? "Saved. Sending is off, so the agent was not told." : "Saved.";
+        say(text ? "Saved. Sending is off, so the agent was not told." : "Saved.");
       }
       // terminals() now carries the labels; drop the optimistic copy.
       setTimeout(() => { if (this.permPending) this.permPending.delete(address); }, 4000);
