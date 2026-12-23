@@ -3,6 +3,7 @@ import { spaces, demoOn } from "../core/source.js";
 import { setShared, focused, shared } from "herdr";
 import { openJiraEditor } from "../integrations/jira.js";
 import { chatWanted } from "./chat.js";
+import { openUpdate } from "./update.js";
 
 export class Commands {
   // jazz-office.<command>, from the palette, keys.json or a toast's action.
@@ -23,6 +24,9 @@ export class Commands {
     else if (command === "rename") this.openBrandEditor();
     else if (command === "jira") openJiraEditor();
     else if (command === "setup") this.showSetup();
+    // The update toast and the header chip; updateCheck (palette) reads GitHub now.
+    else if (command === "update") openUpdate(false);
+    else if (command === "updateCheck") openUpdate(true);
     else if (command === "card") {
       let address = null;
       try { address = focused()?.terminal || null; } catch { address = null; }

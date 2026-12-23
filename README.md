@@ -190,7 +190,7 @@ tests, Review changes, Commit, Open PR, Summarise). Your own list goes in
 
 Settings › Look, with Jazz Office shown: Terminal (bottom / right), Lounge,
 Tickets panel, Header (full / compact), Agent strip, Agent card (drawer /
-floating), Claude agents (chat / terminal), Chat text (small to larger), Helpers, Talk, Animations (full /
+floating), Claude agents (chat / terminal), Chat text (small to larger), Update check, Helpers, Talk, Animations (full /
 calm / off).
 
 **Battery.** Animations is Calm by default: people stay still unless they need
@@ -199,6 +199,20 @@ everything bob, type and steam, but any looping animation on screen makes
 Herdr redraw the whole window about 30 times a second: on one Mac that was
 about 40% CPU for Full against about 15–20% for Calm or Off with two agents
 working. Off stops the rest, including the waving.
+
+## Updates
+
+About once a day the office reads the version on GitHub's `main` branch
+(`mods/jazz-office/version.js`). When a newer one is out you get one toast,
+and an **Update** chip in the header until you update or hide it (✕ hides it
+until the next version). The chip shows the command to run in your copy:
+`git pull && ./install.sh --update`. Nothing is installed for you, and nothing
+about you is sent. Turn it off with Settings › Look › Update check, or check
+now with "Check for Jazz Office updates" in the palette.
+
+**Releasing a change:** raise `VERSION` in `mods/jazz-office/version.js`
+before it reaches `main`. `scripts/check.sh` reminds you when the installed
+files changed and the version didn't.
 
 ## Licence
 

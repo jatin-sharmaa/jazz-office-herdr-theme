@@ -15,6 +15,8 @@ import { drawDiffBar } from "../draw/diffbar.js";
 import { drawOrgPicker } from "../draw/sforg.js";
 import { drawPrune } from "../draw/prune.js";
 import { drawChat } from "../draw/chat.js";
+import { drawUpdate } from "../draw/update.js";
+import { startUpdatePopup } from "../office/update.js";
 import { drawJiraEditor } from "../integrations/jira.js";
 import { setupFloor, startFloor } from "./floor.js";
 import { startHeader, startClaude, setupRail, startRail, setupChat, startChat } from "./bars.js";
@@ -40,4 +42,5 @@ export const ROLES = {
   brand: { setup: setupBrand, draw: drawBrandEditor },
   jira: { setup: setupJira, draw: drawJiraEditor },
   addrepo: { setup: setupAddRepo, draw: drawAddRepo },
+  update: { start: startUpdatePopup, draw: drawUpdate },
 };

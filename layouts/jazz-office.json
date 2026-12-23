@@ -193,6 +193,12 @@
         }
       ]
     },
+    "update_check": {
+      "kind": "switch",
+      "label": "Update check",
+      "description": "Once a day, read Jazz Office's version from GitHub and show an Update chip in the header when a newer one is out. Nothing about you is sent.",
+      "default": true
+    },
     "animations": {
       "kind": "choice",
       "label": "Animations",

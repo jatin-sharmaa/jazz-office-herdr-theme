@@ -57,6 +57,11 @@
    "words": "agent card info details permissions"
   },
   {
+   "title": "Check for Jazz Office updates",
+   "command": "jazz-office.updateCheck",
+   "words": "update version upgrade new release install"
+  },
+  {
    "command": "jazz-office.rename",
    "title": "Rename the office (title and tagline)"
   },

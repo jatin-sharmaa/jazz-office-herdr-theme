@@ -176,6 +176,7 @@ settings.
 | Agent card | **Drawer** · Floating | Drawer docks on the floor's right edge and the floor moves aside. Floating sits over the floor. |
 | Claude agents | **Chat** · Terminal | Chat: a Claude agent shows as a conversation where its terminal was. Terminal: as it runs. |
 | Chat text | Small · **Normal** · Large · Larger | The size of the chat's text. A− and A+ in the chat's header change it too. |
+| Update check | **On** · Off | Once a day, read Jazz Office's version from GitHub; when a newer one is out, a toast and an Update chip in the header show how to update. |
 | Helpers | Off · **2** · 4 · 6 | How many helper agents each agent may start with `hc run`, unless its card says otherwise. |
 | Talk | Off · Family · **Wing** · Anyone | Who each agent may message with `hc send`, unless its card says otherwise. Family: its parent and helpers. |
 | Animations | Full · **Calm** · Off | Calm saves battery: people stay still unless they need you (they still wave), and desk screens change every few seconds. Full moves everything, which keeps Herdr redrawing about 30 times a second. Off: nothing moves. |
@@ -418,7 +419,9 @@ use is `git fetch` and `sf`, and only when you ask for them.
 Everything the installer changed is backed up in
 `~/.config/herdr-app/backups/jazz-office-<time>/`.
 
-**To update:** pull the new version and run `./install.sh --update`. Files of
+**To update:** pull the new version and run `./install.sh --update`. The
+office tells you when there is one: a toast, and an **Update** chip in the
+header that shows the command for your copy. Files of
 yours that differ are replaced only with `--update`, and backed up first. Your
 own files in `~/.claude` and the helper templates are replaced only while you
 haven't edited them.
