@@ -7,12 +7,23 @@ import { exec, hc, appHome, shared, focused, layoutOptions, checking, run, layou
 import { agents, panes, demoOn } from "../core/source.js";
 import { readAsk } from "../agents/ask.js";
 import { deliverAsPerson, deliverChatKeys, deliverKeys, deliverAnswerKeys } from "../agents/send.js";
-import { parseChatRead, parseLines, chatItems, screenFacts, modelRows, modelKeys, BUILTIN_COMMANDS, completing, pick, screenQuestion, answerKeys } from "../agents/chat.js";
+import { parseChatRead, parseLines, chatItems, screenFacts, modelRows, modelKeys, BUILTIN_COMMANDS, completing, pick, screenQuestion, answerKeys, splitImages, imageMarks } from "../agents/chat.js";
 import { modelName } from "../agents/transcript.js";
 import { setLayoutOption } from "./layout.js";
 import { VIEW_ID, CHAT_ID, TERM_ID, chatStack } from "../core/collapse.js";
 
 const READER = () => `${appHome()}/mods/jazz-office/agents/chat-read.pl`;
+// Images pasted into the chat: saved here, kept a week.
+const IMAGES = () => `${appHome()}/data/chat-images`;
+const CLIPBOARD_PNG = [
+  "on run argv",
+  "set d to the clipboard as «class PNGf»",
+  "set fh to open for access (POSIX file (item 1 of argv)) with write permission",
+  "set eof fh to 0",
+  "write d to fh",
+  "close access fh",
+  "end run",
+];
 const isClaude = (a) => !!a && (a.app === "claude-code" || a.program?.key === "claude");
 const MAX_EVENTS = 4000;
 const PENDING_MS = 90000;
@@ -131,6 +142,7 @@ export class Chat {
     this.chatMenu = null;
     this.chatPast = null;
     this.chatPending = [];
+    this.chatImages = [];
     this.chatNote = null;
     this.chatReading = false;
     this.chatLoaded = false;
@@ -146,7 +158,7 @@ export class Chat {
     // A message sent from the box shows at once, until the transcript has it.
     const said = new Set(items.filter((i) => i.kind === "user").map((i) => i.text.trim()));
     const now = Date.now();
-    this.chatPending = (this.chatPending || []).filter((p) => !said.has(p.text.trim()) && now - p.at < PENDING_MS);
+    this.chatPending = (this.chatPending || []).filter((p) => !said.has(splitImages(p.text).text) && now - p.at < PENDING_MS);
     this.chatItems = items;
     let model = null;
     let title = null;
@@ -195,8 +207,43 @@ export class Chat {
     const text = String(this.chatInput?.value() || "");
     const list = this.chatCompletions();
     if (list && list.items.length) { this.chatComplete(list.items[0], cx); return; }
-    if (!text.trim()) return;
-    this.chatSend(text.trim(), cx);
+    const images = this.chatImages || [];
+    if (!text.trim() && !images.length) return;
+    if (images.length && /^\//.test(text.trim())) { this.chatSay("A command can't carry images: send them with a message.", cx); return; }
+    this.chatImages = [];
+    this.chatSend([text.trim(), imageMarks(images)].filter(Boolean).join("\n\n"), cx);
+  }
+
+  // ▣: the image on the clipboard, saved as a file the message points to
+  // (Claude reads it). Copy a screenshot first (Cmd-Ctrl-Shift-4).
+  chatPasteImage(cx) {
+    if (!cx || this.chatPasting) return;
+    if ((this.chatImages || []).length >= 5) { this.chatSay("Five images at most in one message.", cx); return; }
+    this.chatPasting = true;
+    cx.notify();
+    cx.spawn(async (cx2) => {
+      try {
+        const dir = IMAGES();
+        try { await exec("/bin/mkdir", ["-p", dir], { timeout: 5000 }); } catch { /* osascript says */ }
+        const file = `${dir}/paste-${Date.now()}.png`;
+        let r = null;
+        try { r = await exec("/usr/bin/osascript", [...CLIPBOARD_PNG.flatMap((l) => ["-e", l]), file], { timeout: 10000 }); } catch { r = null; }
+        if (!r || r.code !== 0) { this.chatNote = "No image on the clipboard: copy a screenshot first (Cmd-Ctrl-Shift-4)."; return; }
+        this.chatImages = [...(this.chatImages || []), file];
+        this.chatNote = null;
+        try { this.chatInput?.focus(); } catch { /* fine */ }
+        // Our own folder only: pastes older than a week go.
+        exec("/usr/bin/find", [dir, "-name", "paste-*.png", "-mtime", "+7", "-delete"], { timeout: 5000 }).catch(() => {});
+      } finally {
+        this.chatPasting = false;
+        cx2.notify();
+      }
+    });
+  }
+
+  chatDropImage(i, cx) {
+    this.chatImages = (this.chatImages || []).filter((_p, n) => n !== i);
+    cx.notify();
   }
 
   chatSend(text, cx, { clearBox = true } = {}) {

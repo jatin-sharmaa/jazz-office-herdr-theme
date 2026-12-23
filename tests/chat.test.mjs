@@ -11,7 +11,7 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   screenFacts, modelRows, modelKeys, screenQuestion, answerKeys, completing, pick,
-  userLine, chatItems, parseChatRead, stepLabel, stepDiff,
+  userLine, chatItems, parseChatRead, stepLabel, stepDiff, splitImages, imageMarks,
 } from "../mods/jazz-office/agents/chat.js";
 import { readAsk } from "../mods/jazz-office/agents/ask.js";
 
@@ -136,6 +136,14 @@ test("your messages: what shows and what doesn't", () => {
   assert.equal(userLine("<system-reminder>x</system-reminder>"), null);
   assert.equal(userLine("<command-name>/clear</command-name><command-args></command-args>").kind, "cmd");
   assert.equal(userLine('<hc from="t5">hi there</hc>').from, "t5");
+});
+
+test("images pasted in the chat: sent as paths, shown as a count", () => {
+  const sent = ["look at this", imageMarks(["/h/data/chat-images/paste-1.png", "/h/data/chat-images/paste-2.png"])].join("\n\n");
+  assert.deepEqual(splitImages(sent), { text: "look at this", images: 2 });
+  assert.deepEqual(userLine(sent), { kind: "user", from: null, text: "look at this", images: 2 });
+  assert.deepEqual(userLine(imageMarks(["/a/b.png"])), { kind: "user", from: null, text: "", images: 1 });
+  assert.deepEqual(splitImages("a [image: not a picture] b"), { text: "a [image: not a picture] b", images: 0 });
 });
 
 test("steps: labels and coloured edits", () => {

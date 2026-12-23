@@ -6,7 +6,7 @@ import { h_flex, v_flex, Input, TextView } from "gpui-base";
 import { agents, panes, look } from "../core/source.js";
 import { C, STATUS, statusOf, officeStatus, mix } from "../core/theme.js";
 import { truncate, safeId, formatDuration } from "../core/text.js";
-import { stepLabel, stepDetail, stepDiff } from "../agents/chat.js";
+import { stepLabel, stepDetail, stepDiff, splitImages } from "../agents/chat.js";
 import { chatTarget } from "../office/chat.js";
 import { stop } from "./ui.js";
 import { layoutOptions } from "herdr";
@@ -308,9 +308,18 @@ function box(view, agent) {
   const ctx = strip && strip.address === agent.address && Number.isFinite(Number(strip.ctx_pct)) ? `ctx ${Math.round(Number(strip.ctx_pct))}%` : null;
   const can = view.chatCan();
   return v_flex().mx(12).mb(10).rounded(12).border(1).border_color(view.chatAsk ? C.line : C.accent).bg(C.chip).flex_shrink_0()
+    .when((view.chatImages || []).length > 0, (el) => el.child(h_flex().px(10).pt(8).gap(6).flex_wrap()
+      .children(view.chatImages.map((_p, i) => h_flex().id(`chat-img-${i}`).h(24).pl(8).pr(2).gap(4).items_center().rounded(6).bg(C.raised)
+        .child(div().w(12).h(9).rounded(2).border(1).border_color(C.soft))
+        .child(div().text_size(B - 2).text_color(C.ink).child(`Image ${i + 1}`))
+        .child(stop(div().id(`chat-img-x-${i}`).w(18).h(18).flex().items_center().justify_center().rounded(4).text_size(B - 3).text_color(C.dim).cursor_pointer()
+          .hover((s) => s.bg(C.hover).text_color(C.ink)).tooltip("Remove it")
+          .on_click((_e, cx) => { cx.stop_propagation(); view.chatDropImage(i, cx); })
+          .child("✕")))))))
     .child(Input.new(view.chatInput).h(42).px(12).text_size(B).text_color(C.ink))
     .child(h_flex().h(40).px(6).gap(4).items_center().border_t(1).border_color(C.line)
       .child(iconButton("chat-plus", "+", "Add a file (@)", (cx) => view.chatInsert("@", cx)))
+      .child(iconButton("chat-image", view.chatPasting ? "…" : "▣", "Paste an image from the clipboard (copy a screenshot first: Cmd-Ctrl-Shift-4)", (cx) => view.chatPasteImage(cx)))
       .child(iconButton("chat-slash", "/", "Commands", (cx) => view.chatInsert("/", cx)))
       .child(button("chat-model", view.chatModelLabel(), { bg: C.raised, fg: C.ink, tip: "The model for this conversation (Claude Code's /model, this session only)", h: 26 }, (cx) => view.chatOpenModels(cx)))
       .when(!!ctx, (el) => el.child(div().pl(6).text_size(B - 2).text_color(C.dim).child(ctx)))
@@ -340,7 +349,7 @@ export function drawChat(view) {
   if ((past ? past.cut : view.chatCut) && items.length) children.push(note("Earlier messages: in the terminal, or under ◷.", "cut"));
   items.forEach((it, i) => children.push(item(view, it, i, names)));
   if (!past) {
-    for (const [i, p] of (view.chatPending || []).entries()) children.push(userBubble(view, { text: p.text }, `p${i}`, names));
+    for (const [i, p] of (view.chatPending || []).entries()) children.push(userBubble(view, splitImages(p.text), `p${i}`, names));
     if (view.chatQuestion) children.push(questionCard(view, view.chatQuestion));
     else if (view.chatAsk) children.push(askCard(view, view.chatAsk));
     else if (agent.status === "working") children.push(div().id("chat-working").text_size(B - 1).text_color(C.accent).child(`✻ ${view.chatScreen?.working || "Working…"}`));

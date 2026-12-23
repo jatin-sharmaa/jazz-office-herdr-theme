@@ -278,8 +278,12 @@ terminal was; the terminal keeps running underneath.
   one (`/clear`), after asking.
 - **Terminal** in the header shows the terminal, **Chat** on the
   terminal's header comes back. Commands that open a menu of their own
-  (`/config`, `/permissions`, `/resume`) show the terminal. Pasting images
-  and replies word by word are not possible in the chat.
+  (`/config`, `/permissions`, `/resume`) show the terminal. Replies word
+  by word are not possible in the chat.
+- **▣** adds the image on your clipboard (copy a screenshot first:
+  Cmd-Ctrl-Shift-4). It is saved in Herdr's `data/chat-images` folder
+  (kept a week) and the message points Claude to it; your bubble shows
+  "1 image". Up to five in one message; ✕ on a chip takes one off.
 - Shells and other agents always show their terminal.
 
 **Worktrees.** New and Remove worktree dialogs (the `jazz-worktree` mod).

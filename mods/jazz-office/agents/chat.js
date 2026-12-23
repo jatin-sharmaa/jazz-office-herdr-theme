@@ -36,6 +36,18 @@ const tag = (text, name) => {
 
 // What a user line is: a message (from a person, or from another agent or
 // the office through hc), a slash command, its output, or nothing to show.
+// Images the chat pastes go into the message as "[image: /path.png]", and
+// Claude reads the file. In a bubble they show as a count, not the path.
+const IMAGE_MARK = /\[image: ([^\]\n]+?\.(?:png|jpe?g|gif|webp))\]/gi;
+
+export function splitImages(text) {
+  let images = 0;
+  const t = String(text || "").replace(IMAGE_MARK, () => { images += 1; return ""; }).replace(/\n{3,}/g, "\n\n").trim();
+  return { text: t, images };
+}
+
+export const imageMarks = (paths) => (paths || []).map((p) => `[image: ${p}]`).join("\n");
+
 export function userLine(text) {
   const t = String(text || "");
   const name = tag(t, "command-name");
@@ -51,7 +63,9 @@ export function userLine(text) {
   if (bashOut != null) return { kind: "cmdout", text: stripAnsi(bashOut).trim() };
   const hc = /^\s*<hc from="([^"]*)">([\s\S]*?)<\/hc>\s*$/.exec(t);
   if (hc) return { kind: "user", from: hc[1], text: hc[2].trim() };
-  const clean = t.replace(/<pasted_content[^>]*>[\s\S]*?<\/pasted_content>/g, "[pasted text]").trim();
+  const pasted = t.replace(/<pasted_content[^>]*>[\s\S]*?<\/pasted_content>/g, "[pasted text]").trim();
+  const { text: clean, images } = splitImages(pasted);
+  if (images) return { kind: "user", from: null, text: clean, images };
   return clean ? { kind: "user", from: null, text: clean } : null;
 }
 
@@ -95,7 +109,7 @@ export function chatItems(events, max = 160) {
         continue;
       }
       group = null;
-      items.push({ ...u, ts: e.ts || null, ...(images && u.kind === "user" ? { images } : {}) });
+      items.push({ ...u, ts: e.ts || null, ...(images && u.kind === "user" ? { images: (u.images || 0) + images } : {}) });
     }
   }
   return items.length > max ? items.slice(-max) : items;

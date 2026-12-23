@@ -152,7 +152,8 @@ accent `#d9700a`), following the system's appearance.
   steps as rows that open (edits in colour, with +added −removed), the
   question card (Yes, Always…, No; a question with choices as buttons,
   then Submit answers), and a box
-  with + (a file, @), / (commands and skills), the model (this session
+  with + (a file, @), ▣ (an image from the clipboard), / (commands and
+  skills), the model (this session
   only), the mode (Shift-Tab), Stop and Send. ◷ opens earlier
   conversations read only; + starts a new one (/clear, asked first).
   Terminal in its header shows the terminal; Chat on the terminal's header
