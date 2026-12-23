@@ -1,5 +1,5 @@
 // The office floor: wings, repo rooms, lounge, scrolling, and the card drawer.
-import { K, MIN_K, setScale } from "../core/scale.js";
+import { MIN_K, setScale, floorTop } from "../core/scale.js";
 import { div, svg, image } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { shared, layoutOptions } from "herdr";
@@ -181,13 +181,13 @@ function floorScroller(world, scene, view, k) {
 
 export function drawFloor(model, view) {
   // Layout works in unscaled units; the builders scale everything. At the
-  // normal size K, unless the pane is too short for the office: then the
-  // floor shrinks (down to MIN_K) until it fits, and grows back when there
-  // is room. Twice, because a smaller scale fits more desks per row.
+  // top size (K, or smaller with the Desk size option), unless the pane is
+  // too short for the office: then the floor shrinks (down to MIN_K, or the
+  // top if that is smaller) until it fits, and grows back when there is room.
   const lay = (k) => layoutFloor({ width: view.width / k, height: view.height / k, groups: model.groups, loungeW: view.loungeW, loungeSeats: view.loungeSeats, tickets: model.tickets ? true : "tab", lounge: layoutOptions().lounge === "hidden" ? "hidden" : "compact", reserve: model.selected && layoutOptions().card !== "float" ? CARD_DRAWER_W : 0, snug: typeof view.terminalSideNow === "function" && view.terminalSideNow() === "right", wander: { now: Date.now(), asleep: (address) => activityOf(address) === "nap" } });
   // The largest scale that fits: a smaller scale can fit more desks per row
   // and need fewer rows, so "shrink by the overflow" overshoots. A short
-  // binary search over [MIN_K, K] finds the biggest one that fits.
+  // binary search over [low, top] finds the biggest one that fits.
   // "Fits" is judged at the app's zoom 1: view.height is in zoomed points,
   // so comparing against it would shrink the office by exactly the zoom and
   // the app's zoom would do nothing. Zooming in makes it bigger (and it may
@@ -198,26 +198,28 @@ export function drawFloor(model, view) {
   // frames lay out once at that scale and search again only when the pane
   // changed size or zoom, or the floor's height at that scale did (people
   // came or went, a repo folded, a panel opened).
-  const sizeKey = `${view.width}|${view.height}|${view.zoom || 1}`;
+  const top = floorTop(layoutOptions().desk_size);
+  const low = Math.min(MIN_K, top);
+  const sizeKey = `${view.width}|${view.height}|${view.zoom || 1}|${top}`;
   const memo = view.floorFit;
-  let k = K;
+  let k = top;
   let best = null;
-  if (memo && memo.key === sizeKey && memo.k < K) {
+  if (memo && memo.key === sizeKey && memo.k < top) {
     const t = fits(memo.k);
     if (t.ok && Math.abs(t.sc.contentH - memo.h) < 0.5) { k = memo.k; best = t; }
   }
   if (!best) {
-    best = fits(K);
-    if (!best.ok) {
-      let lo = MIN_K;
-      let hi = K;
+    best = fits(top);
+    if (!best.ok && low < top) {
+      let lo = low;
+      let hi = top;
       let found = null;
       for (let i = 0; i < 7; i += 1) {
         const mid = (lo + hi) / 2;
         const t = fits(mid);
         if (t.ok) { found = { k: mid, t }; lo = mid; } else hi = mid;
       }
-      if (found) { k = found.k; best = found.t; } else { k = MIN_K; best = fits(MIN_K); }
+      if (found) { k = found.k; best = found.t; } else { k = low; best = fits(low); }
     }
     view.floorFit = { key: sizeKey, k, h: best.sc.contentH };
   }
