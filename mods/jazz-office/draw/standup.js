@@ -1,4 +1,5 @@
 // The Standup dialog. Two tabs on one list of agents:
+// Agents are grouped by wing; a wing's box ticks all of it.
 // - Ask for status: each picked agent is asked what it did, what is next and
 //   what blocks it; the answers fill in as a board (office/standup.js).
 // - Give a job: one line typed into each picked agent.
@@ -31,26 +32,44 @@ function statusChip(status) {
   return div().text_size(10).font_weight(700).text_color(st.fg).flex_shrink_0().child(st.label || status);
 }
 
+// Rows grouped by wing, in wing order: [{ wing, wingName, rows }].
+function byWing(rows) {
+  const groups = [];
+  for (const r of rows) {
+    const last = groups[groups.length - 1];
+    if (last && last.wing === r.wing) last.rows.push(r);
+    else groups.push({ wing: r.wing, wingName: r.wingName, rows: [r] });
+  }
+  return groups;
+}
+
+const wingTitle = (name) => div().text_size(11).font_weight(800).text_color(C.soft).child(truncate(String(name || "wing").toUpperCase(), 30));
+
 function picker(view) {
   const people = view.standupPeople();
   const picked = new Set(view.standupPicked(people).map((p) => p.address));
   return v_flex().flex_1().min_h(0).gap(6)
-    .child(h_flex().items_center()
-      .child(div().flex_1().text_size(12).font_weight(700).text_color(C.soft).child("Who"))
-      .child(stop(h_flex().id("standup-wing").gap(6).items_center().cursor_pointer()
-        .on_click((_e, cx) => view.standupWingOnly(cx))
-        .child(check(!!view.standupWing))
-        .child(div().text_size(11).text_color(C.soft).child("This wing only")))))
+    .child(div().text_size(12).font_weight(700).text_color(C.soft).child("Who"))
     .child(v_flex().id("standup-who").flex_1().min_h(0).gap(2).overflow_y_scroll()
       .when(!people.length, (el) => el.child(div().p(8).text_size(12).text_color(C.dim).child("No agents here.")))
-      .children(people.map((p) => {
-        const blocked = p.status === "blocked";
-        return stop(h_flex().id(`standup-who-${p.address}`).h(30).px(6).gap(8).items_center().rounded(6)
-          .when(!blocked, (el) => el.cursor_pointer().hover((s) => s.bg(C.hover)).on_click((_e, cx) => view.standupPick(p.address, cx)))
-          .child(check(picked.has(p.address), blocked))
-          .child(div().text_size(12).font_weight(600).text_color(blocked ? C.dim : C.ink).flex_shrink_0().child(truncate(p.name, 22)))
-          .child(div().flex_1().min_w(0).overflow_hidden().whitespace_nowrap().text_ellipsis().text_size(11).text_color(C.dim).child(p.where))
-          .child(blocked ? div().text_size(10).text_color(C.dim).child("waiting on you") : statusChip(p.status)));
+      .children(byWing(people).map((g, gi) => {
+        const can = g.rows.filter((p) => p.status !== "blocked");
+        const n = can.filter((p) => picked.has(p.address)).length;
+        return v_flex().gap(2).when(gi > 0, (el) => el.mt(6))
+          .child(stop(h_flex().id(`standup-wing-${gi}`).h(26).px(6).gap(8).items_center().rounded(6)
+            .when(can.length > 0, (el) => el.cursor_pointer().hover((s) => s.bg(C.hover)).on_click((_e, cx) => view.standupPickWing(g.wing, cx)))
+            .child(check(can.length > 0 && n === can.length, !can.length))
+            .child(wingTitle(g.wingName))
+            .child(div().text_size(10).text_color(C.dim).child(`${n} of ${g.rows.length}`))))
+          .children(g.rows.map((p) => {
+            const blocked = p.status === "blocked";
+            return stop(h_flex().id(`standup-who-${p.address}`).h(30).pl(28).pr(6).gap(8).items_center().rounded(6)
+              .when(!blocked, (el) => el.cursor_pointer().hover((s) => s.bg(C.hover)).on_click((_e, cx) => view.standupPick(p.address, cx)))
+              .child(check(picked.has(p.address), blocked))
+              .child(div().text_size(12).font_weight(600).text_color(blocked ? C.dim : C.ink).flex_shrink_0().child(truncate(p.name, 22)))
+              .child(div().flex_1().min_w(0).overflow_hidden().whitespace_nowrap().text_ellipsis().text_size(11).text_color(C.dim).child(p.where))
+              .child(blocked ? div().text_size(10).text_color(C.dim).child("waiting on you") : statusChip(p.status)));
+          }));
       })))
     .child(div().text_size(11).text_color(C.dim).child("Ticked at first: everyone idle or finished. Helpers report to their parent, so they aren't listed."));
 }
@@ -99,7 +118,9 @@ function board(view, b) {
       .child(wideKey("standup-copy", "Copy summary", C.soft, (cx) => view.copyStandup(cx)))
       .child(wideKey("standup-new", "New round", C.good, (cx) => { view.standupNew = true; view.note = null; cx.notify(); })))
     .child(v_flex().id("standup-board").flex_1().min_h(0).gap(6).overflow_y_scroll()
-      .children(b.rows.map(boardRow)));
+      .children(byWing(b.rows).map((g, gi) => v_flex().gap(6).when(gi > 0, (el) => el.mt(6))
+        .child(wingTitle(g.wingName))
+        .children(g.rows.map(boardRow)))));
 }
 
 export function drawStandup(view) {

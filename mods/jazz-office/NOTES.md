@@ -170,8 +170,8 @@ finished) and `layout.show` at once on opening.
   layout option sets how many helpers each agent may start; a change on
   the agent's card wins.
 - **Standup** (`office/standup.js`, `agents/standup.js`, `draw/standup.js`):
-  one list of agents (not helpers, not archived wings; idle and done ticked
-  at first; "This wing only") and two tabs. *Give a job* types one line into
+  one list of agents grouped by wing (not helpers, not archived wings; idle
+  and done ticked at first; a wing's box ticks all of it) and two tabs. *Give a job* types one line into
   each. *Ask for status* starts a round (shared `office.standup`: round id,
   time, who was asked) and asks each agent to answer with
   `hc label $HC_TERMINAL_ID office.standup=<round> office.standup.did=…

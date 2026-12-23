@@ -127,8 +127,9 @@ accent `#d9700a`), following the system's appearance.
   `~/.sf/config.json`; `sf org list --skip-connection-status --json`),
   `office/sforg.js` (rail timer, picker steps), `draw/sforg.js` (bar item,
   dialog role `sforg`).
-- **Standup**: a dialog with one list of agents (idle and done ticked;
-  helpers and archived wings left out; "This wing only") and two tabs.
+- **Standup**: a dialog with one list of agents under their wings (idle and
+  done ticked; helpers and archived wings left out; a wing's box ticks all of
+  it) and two tabs.
   Ask for status asks each to answer with `hc label` (did / next / blocked,
   tagged with the round), and shows a board of the answers, blockers in red,
   with Copy summary and New round; a toast when all have answered. Give a

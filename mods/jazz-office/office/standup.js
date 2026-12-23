@@ -23,20 +23,23 @@ export class Standup {
 
   // Everyone Standup can ask: agents at a desk, not helpers (they report to
   // their parent), not in an archived wing. `free` ones are ticked at first.
-  standupPeople(onlyWing = !!this.standupWing) {
+  // In wing order (Herdr's space order), each with its wing's id and name.
+  standupPeople() {
     const hidden = archivedIds(shared("office.archive"));
     const casts = shared("office.cast") || {};
     const byTerm = new Map(panes().map((p) => [p.terminal, p]));
     const parents = new Map(terminals().map((t) => [t.address, t.parent]));
-    const active = spaces().find((s) => s.active)?.id || null;
+    const wings = new Map(spaces().map((s, i) => [s.id, { name: s.name || "wing", order: s.index ?? i }]));
     return agents()
       .filter((a) => !hidden.has(a.space) && !parents.get(a.address))
-      .filter((a) => !onlyWing || a.space === active)
       .map((a) => {
         const pane = byTerm.get(a.address);
         const where = [base(pane?.cwd), pane?.branch].filter(Boolean).join(" · ");
-        return { address: a.address, name: personName(a, pane, castByIndex(casts[a.address])), status: a.status, free: FREE.has(a.status), where };
-      });
+        const wing = wings.get(a.space);
+        return { address: a.address, name: personName(a, pane, castByIndex(casts[a.address])), status: a.status, free: FREE.has(a.status), where,
+          wing: a.space || "", wingName: wing?.name || a.space_name || "wing", order: wing?.order ?? 999 };
+      })
+      .sort((x, y) => x.order - y.order);
   }
 
   standupPicked(people) {
@@ -52,8 +55,16 @@ export class Standup {
     cx.notify();
   }
 
-  standupWingOnly(cx) {
-    this.standupWing = !this.standupWing;
+  // A wing's box: ticks every agent in it that can be asked, or unticks them
+  // all when they are all ticked already.
+  standupPickWing(wing, cx) {
+    if (!this.standupPicks) this.standupPicks = new Set();
+    const people = this.standupPeople().filter((p) => p.wing === wing && p.status !== "blocked");
+    const all = people.length > 0 && people.every((p) => this.standupPicks.has(p.address));
+    for (const p of people) {
+      if (all) this.standupPicks.delete(p.address);
+      else this.standupPicks.add(p.address);
+    }
     cx.notify();
   }
 
@@ -112,7 +123,7 @@ export class Standup {
     const r = shared("office.standup");
     if (!r?.round) return null;
     const byAddr = new Map(terminals().map((t) => [t.address, t]));
-    const people = new Map(this.standupPeople(false).map((p) => [p.address, p]));
+    const people = new Map(this.standupPeople().map((p) => [p.address, p]));
     if (!this.standupSaid || this.standupSaidRound !== r.round) { this.standupSaid = new Map(); this.standupSaidRound = r.round; }
     const rows = r.asked.map((address) => {
       const t = byAddr.get(address);
@@ -120,8 +131,9 @@ export class Standup {
       const answer = t ? answerOf(t.labels, r.round) : null;
       const status = p?.status || t?.status || "gone";
       if (!answer && t && status !== "working" && Date.now() - r.at > 8000) this.readStandupScreen(address, r.round);
-      return { address, name: p?.name || t?.name || address, where: p?.where || "", status, answer, said: answer ? null : this.standupSaid.get(address) || null, gone: !t };
-    });
+      return { address, name: p?.name || t?.name || address, where: p?.where || "", status, answer, said: answer ? null : this.standupSaid.get(address) || null, gone: !t,
+        wing: p?.wing || "", wingName: p?.wingName || "Gone", order: p?.order ?? 1000 };
+    }).sort((x, y) => x.order - y.order);
     return { ...r, rows, answered: rows.filter((x) => x.answer || x.said).length };
   }
 

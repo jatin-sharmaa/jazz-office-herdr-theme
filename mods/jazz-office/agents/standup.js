@@ -41,17 +41,19 @@ export function screenAfterAsk(screen, round) {
   return at < 0 ? null : lines.slice(at + 1).join("\n");
 }
 
-// Plain text to paste into a chat: one line per agent.
+// Plain text to paste into a chat: a line per wing, then one per agent.
 export function summaryText(when, rows) {
   const out = [`Standup ${when}`];
+  let wing = null;
   for (const r of rows) {
+    if (r.wingName && r.wingName !== wing) { wing = r.wingName; out.push("", wing); }
     const where = r.where ? ` (${r.where})` : "";
     if (r.answer) {
       const parts = [`did: ${r.answer.did || "?"}`, `next: ${r.answer.next || "?"}`];
       if (r.answer.blocked) parts.push(`BLOCKED: ${r.answer.blocked}`);
-      out.push(`- ${r.name}${where}: ${parts.join(" · ")}`);
-    } else if (r.said) out.push(`- ${r.name}${where}: ${r.said}`);
-    else out.push(`- ${r.name}${where}: no answer`);
+      out.push(`  - ${r.name}${where}: ${parts.join(" · ")}`);
+    } else if (r.said) out.push(`  - ${r.name}${where}: ${r.said}`);
+    else out.push(`  - ${r.name}${where}: no answer`);
   }
   return out.join("\n");
 }

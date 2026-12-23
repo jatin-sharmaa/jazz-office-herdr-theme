@@ -239,8 +239,8 @@ palette: felt, burgundy, brass, teal, plum and olive.
 everyone who is free.
 - **+ Hire** (⌘⇧N) lists the agents you have installed, plus the Claude
   presets if you added them.
-- **Standup** (⌘⇧S) lists your agents, with the idle and finished ones
-  ticked (helpers aren't listed; "This wing only" narrows it). Needs sending
+- **Standup** (⌘⇧S) lists your agents under their wings, with the idle and
+  finished ones ticked (helpers aren't listed; a wing's box ticks all of it). Needs sending
   turned on in the layout.
   - **Ask for status**: each picked agent says what it did, what's next and
     what blocks it. The answers fill in as a board, blockers in red, and a
