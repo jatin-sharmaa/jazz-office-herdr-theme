@@ -99,6 +99,15 @@ export async function deliverAsPerson(exec, address, text, allowed) {
 // The chat's keys: Esc (stop), Shift-Tab (next mode), and the walk through
 // Claude Code's /model menu (up, down, s for this session only, esc).
 const CHAT_KEY = /^(?:esc|shift\+tab|up|down|s|enter)$/;
+// Answering a question with choices: option numbers, the cursor and Enter.
+const ANSWER_KEY = /^(?:[1-9]|up|down|enter)$/;
+
+export async function deliverAnswerKeys(hc, address, keys, allowed) {
+  if (allowed !== true || !address) return { ok: false, skipped: true };
+  if (!Array.isArray(keys) || !keys.length || keys.length > 40 || !keys.every((k) => ANSWER_KEY.test(k))) return { ok: false, skipped: true };
+  const r = await hc(["keys", String(address), ...keys]);
+  return { ok: !!r && r.code === 0, skipped: false };
+}
 
 export async function deliverChatKeys(hc, address, keys, allowed) {
   if (allowed !== true || !address) return { ok: false, skipped: true };

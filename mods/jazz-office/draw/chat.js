@@ -4,9 +4,9 @@
 import { div } from "gpui-kit";
 import { h_flex, v_flex, Input, TextView } from "gpui-base";
 import { agents, panes, look } from "../core/source.js";
-import { C, STATUS, statusOf, officeStatus } from "../core/theme.js";
+import { C, STATUS, statusOf, officeStatus, mix } from "../core/theme.js";
 import { truncate, safeId, formatDuration } from "../core/text.js";
-import { stepLabel, stepDetail } from "../agents/chat.js";
+import { stepLabel, stepDetail, stepDiff } from "../agents/chat.js";
 import { chatTarget } from "../office/chat.js";
 import { stop } from "./ui.js";
 import { layoutOptions } from "herdr";
@@ -118,7 +118,8 @@ function stepRow(view, s, i, j) {
   const l = stepLabel(s);
   const open = view.chatOpen && view.chatOpen.has(s.id);
   const dot = !s.done ? C.accent : s.error ? C.red : C.good;
-  const detail = open ? stepDetail(s) : "";
+  const diff = stepDiff(s);
+  const detail = open && !diff ? stepDetail(s) : "";
   return v_flex().when(j > 0, (el) => el.border_t(1).border_color(C.line))
     .child(stop(h_flex().id(`chat-s-${safeId(s.id || `${i}-${j}`)}`).h(30).px(10).gap(8).items_center().cursor_pointer()
       .hover((st) => st.bg(C.hover2))
@@ -127,8 +128,29 @@ function stepRow(view, s, i, j) {
       .child(div().flex_shrink_0().text_size(B - 1).font_weight(600).text_color(C.soft).child(truncate(l.verb, 24)))
       .child(div().flex_1().min_w(0).overflow_hidden().whitespace_nowrap().text_ellipsis().font_family(MONO).text_size(B - 2).text_color(C.ink).child(l.what || ""))
       .when(!!l.meta, (el) => el.child(div().flex_shrink_0().max_w("35%").overflow_hidden().whitespace_nowrap().text_ellipsis().text_size(B - 2).text_color(C.dim).child(l.meta)))
+      .when(!!diff && diff.added > 0, (el) => el.child(div().flex_shrink_0().font_family(MONO).text_size(B - 2).text_color(C.good).child(`+${diff.added}`)))
+      .when(!!diff && diff.removed > 0, (el) => el.child(div().flex_shrink_0().font_family(MONO).text_size(B - 2).text_color(C.red).child(`−${diff.removed}`)))
       .child(div().w(10).flex_shrink_0().text_size(B - 3).text_color(C.dim).child(open ? "▾" : "▸"))))
+    .when(open && !!diff, (el) => el.child(diffView(s, diff, i, j)))
     .when(open && !!detail, (el) => el.child(div().px(12).py(8).bg(C.card2).font_family(MONO).text_size(B - 2).line_height(1.5).text_color(s.error ? C.dangerInk : C.soft).child(detail)));
+}
+
+// An edit the way VS Code shows it: removed lines on red, added on green,
+// with a sign column; long lines wrap.
+function diffView(s, diff, i, j) {
+  const id = `chat-d-${safeId(s.id || `${i}-${j}`)}`;
+  return v_flex().id(id).py(6).bg(C.card2).font_family(MONO).text_size(B - 2).line_height(1.5)
+    .children(diff.lines.map((l, n) => {
+      const removed = l.sign === "-";
+      const added = l.sign === "+";
+      if (l.sign === "…") return div().id(`${id}-${n}`).h(1).my(4).bg(C.line);
+      return h_flex().id(`${id}-${n}`).items_start().px(4)
+        .when(removed, (el) => el.bg(mix(C.red, C.card2, 0.8)))
+        .when(added, (el) => el.bg(mix(C.good, C.card2, 0.82)))
+        .child(div().w(16).flex_shrink_0().text_color(removed ? C.red : added ? C.good : C.faint).child(l.sign.trim()))
+        .child(div().flex_1().min_w(0).text_color(removed ? C.dangerInk : added ? C.ink : C.dim).child(l.text || " "));
+    }))
+    .when(diff.more > 0, (el) => el.child(div().px(20).pt(4).text_color(C.dim).child(`${diff.more} more lines: open the terminal for the rest`)));
 }
 
 function steps(view, it, i) {
@@ -185,6 +207,53 @@ function askCard(view, ask) {
             .when(!!ask.choice?.always, (e2) => e2.child(button("chat-always", "Always…", { edge: C.line, h: 32, tip: ask.choice.always.label }, (cx) => view.chatAnswer("always", cx))))
             .child(button("chat-no", "No", { edge: C.line, h: 32 }, (cx) => view.chatAnswer("deny", cx))))
           .child(button("chat-ask-term", answerable ? "Open terminal" : "Answer in the terminal", { edge: answerable ? null : amber, fg: answerable ? C.soft : amber, h: 32 }, () => view.chatShowTerminal())));
+}
+
+// Claude asks with choices (one question at a time, as its screen shows
+// them). Pick one: a click answers. Pick any: tick, then Next. At the end,
+// its review: Submit answers.
+function questionCard(view, q) {
+  const amber = STATUS.blocked.fg;
+  const card = v_flex().id("chat-question").gap(10).p(12).rounded(10).border(1).border_color(amber).bg(C.dirtBg);
+  const busy = view.chatAnswering;
+  const sending = div().text_size(B - 1).text_color(C.dim).child("Sending…");
+  const terminal = button("chat-q-term", q.review ? "Change in the terminal" : "Write my own in the terminal", { fg: C.soft, h: 32 }, () => view.chatShowTerminal());
+  if (q.review) {
+    return card
+      .child(div().text_size(B - 3).font_weight(700).text_color(amber).child("NEEDS YOU · CHECK YOUR ANSWERS"))
+      .children(q.summary.map((x, n) => v_flex().id(`chat-q-sum-${n}`).gap(1)
+        .child(div().text_size(B - 1).text_color(C.soft).child(x.question))
+        .child(div().text_size(B).font_weight(600).text_color(C.ink).child(`→ ${x.answer || "—"}`))))
+      .child(busy ? sending : h_flex().gap(8).items_center().flex_wrap()
+        .child(button("chat-q-submit", "Submit answers", { bg: C.goodBg, fg: C.goodInk, bold: true, h: 32 }, (cx) => view.chatSendAnswer([], cx)))
+        .child(terminal));
+  }
+  const picks = view.chatPicks || [];
+  const many = q.tabs.length > 1;
+  const at = q.tabs.findIndex((t) => !t.done);
+  return card
+    .child(h_flex().gap(8).items_center().flex_wrap()
+      .child(div().text_size(B - 3).font_weight(700).text_color(amber).child("NEEDS YOU"))
+      .when(many, (el) => el.children(q.tabs.map((t, n) => div().id(`chat-q-tab-${n}`).px(6).h(18).flex().items_center().rounded(4)
+        .bg(t.done ? C.goodBg : n === at ? C.chip : null).text_size(B - 3).font_weight(700)
+        .text_color(t.done ? C.goodInk : n === at ? C.ink : C.dim).child(`${t.done ? "✓ " : ""}${t.label}`))))
+      .when(!many && !!q.tabs[0], (el) => el.child(div().px(6).h(18).flex().items_center().rounded(4).bg(C.chip).text_size(B - 3).font_weight(700).text_color(C.soft).child(q.tabs[0].label)))
+      .child(div().text_size(B - 3).text_color(C.dim).child(q.multi ? "pick any" : "pick one")))
+    .child(div().text_size(B).font_weight(600).text_color(C.ink).child(q.question))
+    .children(q.options.map((o) => {
+      const on = q.multi && picks.includes(o.n);
+      return stop(h_flex().id(`chat-q-o-${o.n}`).gap(10).px(10).py(7).items_start().rounded(8)
+        .border(1).border_color(on ? C.accent : C.line).bg(on ? C.chip : C.card2)
+        .when(!busy, (el) => el.cursor_pointer().hover((s) => s.border_color(C.accent))
+          .on_click((_e, cx) => { cx.stop_propagation(); view.chatPick(o.n, cx); }))
+        .child(div().w(18).flex_shrink_0().text_size(B).text_color(on ? C.accent : C.dim).child(q.multi ? (on ? "☑" : "☐") : `${o.n}.`))
+        .child(v_flex().flex_1().min_w(0).gap(2)
+          .child(div().text_size(B - 1).font_weight(600).text_color(C.ink).child(o.label))
+          .when(!!o.description, (el) => el.child(div().text_size(B - 2).text_color(C.dim).child(o.description)))));
+    }))
+    .child(busy ? sending : h_flex().gap(8).items_center().flex_wrap()
+      .when(q.multi, (el) => el.child(button("chat-q-next", many ? "Next" : "Submit", { bg: C.goodBg, fg: C.goodInk, bold: true, h: 32 }, (cx) => view.chatSendAnswer(picks, cx))))
+      .child(terminal));
 }
 
 // What shows over the box: completion, the model menu, earlier
@@ -278,9 +347,10 @@ export function drawChat(view) {
   });
   if (!past) {
     for (const [i, p] of (view.chatPending || []).entries()) children.push(userBubble(view, { text: p.text }, `p${i}`, names));
-    if (view.chatAsk) children.push(askCard(view, view.chatAsk));
+    if (view.chatQuestion) children.push(questionCard(view, view.chatQuestion));
+    else if (view.chatAsk) children.push(askCard(view, view.chatAsk));
     else if (agent.status === "working") children.push(div().id("chat-working").text_size(B - 1).text_color(C.accent).child(`✻ ${view.chatScreen?.working || "Working…"}`));
-    if (!items.length && !(view.chatPending || []).length && !view.chatAsk) {
+    if (!items.length && !(view.chatPending || []).length && !view.chatAsk && !view.chatQuestion) {
       children.push(note(!view.chatLoaded ? "Reading the conversation…" : "No conversation yet: say something below.", "empty"));
     }
   } else if (!past.items) children.push(note("Reading…", "past"));

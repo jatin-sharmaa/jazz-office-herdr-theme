@@ -149,7 +149,9 @@ accent `#d9700a`), following the system's appearance.
 - **Chat**: the focused Claude agent shows as a conversation in place of its
   terminal (Settings › Look › Claude agents, or the palette's "Show Claude
   agents as a chat or as their terminal"). Your messages, its replies, its
-  steps as rows that open, the question card (Yes, Always…, No), and a box
+  steps as rows that open (edits in colour, with +added −removed), the
+  question card (Yes, Always…, No; a question with choices as buttons,
+  then Submit answers), and a box
   with + (a file, @), / (commands and skills), the model (this session
   only), the mode (Shift-Tab), Stop and Send. ◷ opens earlier
   conversations read only; + starts a new one (/clear, asked first).

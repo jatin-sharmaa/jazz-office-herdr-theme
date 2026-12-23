@@ -6,8 +6,8 @@
 import { exec, hc, appHome, shared, focused, layoutOptions, checking, run, layout } from "herdr";
 import { agents, panes, demoOn } from "../core/source.js";
 import { readAsk } from "../agents/ask.js";
-import { deliverAsPerson, deliverChatKeys, deliverKeys } from "../agents/send.js";
-import { parseChatRead, parseLines, chatItems, screenFacts, modelRows, modelKeys, BUILTIN_COMMANDS, completing, pick } from "../agents/chat.js";
+import { deliverAsPerson, deliverChatKeys, deliverKeys, deliverAnswerKeys } from "../agents/send.js";
+import { parseChatRead, parseLines, chatItems, screenFacts, modelRows, modelKeys, BUILTIN_COMMANDS, completing, pick, screenQuestion, answerKeys } from "../agents/chat.js";
 import { modelName } from "../agents/transcript.js";
 import { setLayoutOption } from "./layout.js";
 import { VIEW_ID, CHAT_ID, TERM_ID, chatStack } from "../core/collapse.js";
@@ -86,15 +86,21 @@ export class Chat {
         }
         if (!this.chatLoaded) { this.chatLoaded = true; changed = true; }
         if (changed) this.chatRebuild();
-        const screen = await hc(["read", address, "--lines", "40"]);
+        const screen = await hc(["read", address, "--lines", "60"]);
         if (token !== this.chatToken) return;
         const raw = (screen && screen.stdout) || "";
         const facts = screenFacts(raw);
         const blocked = agents().find((a) => a.address === address)?.status === "blocked";
-        const ask = blocked ? readAsk(raw) : null;
-        const key = JSON.stringify([facts, ask && ask.fp, ask && ask.ask]);
+        // A question with choices; else a yes/no prompt. Both off its screen.
+        const question = blocked ? screenQuestion(raw) : null;
+        const ask = blocked && !question ? readAsk(raw) : null;
+        const key = JSON.stringify([facts, ask && ask.fp, ask && ask.ask, question && question.fp, question && question.cursorRow]);
         if (key !== this.chatScreenKey) { this.chatScreenKey = key; changed = true; }
         this.chatScreen = facts;
+        if ((question && question.fp) !== (this.chatQuestion && this.chatQuestion.fp)) {
+          this.chatPicks = question && !question.review ? question.options.filter((o) => o.checked).map((o) => o.n) : [];
+        }
+        this.chatQuestion = question;
         this.chatAsk = ask && ask.ask ? ask : null;
         if (!this.chatAsk) this.chatTrust = null;
       } catch {
@@ -118,6 +124,8 @@ export class Chat {
     this.chatScreen = null;
     this.chatScreenKey = null;
     this.chatAsk = null;
+    this.chatQuestion = null;
+    this.chatPicks = [];
     this.chatTrust = null;
     this.chatOpen = new Set();
     this.chatMenu = null;
@@ -195,7 +203,7 @@ export class Chat {
     const address = this.chatAddr;
     if (!address || !cx) return;
     if (!this.chatCan()) { this.chatSay("Sending is off in this layout: type in the terminal.", cx); return; }
-    if (this.chatAsk) { this.chatSay("It is waiting on the question above: answer that first.", cx); return; }
+    if (this.chatAsk || this.chatQuestion) { this.chatSay("It is waiting on the question above: answer that first.", cx); return; }
     if (this.chatSending) return;
     const command = /^\/([\w:.-]+)/.exec(text);
     const builtin = command ? BUILTIN_COMMANDS.find((c) => c.name === command[1]) : null;
@@ -238,7 +246,7 @@ export class Chat {
   chatStop(cx) { this.chatKeys(["esc"], cx); }
 
   chatNextMode(cx) {
-    if (this.chatAsk) { this.chatSay("Answer the question first.", cx); return; }
+    if (this.chatAsk || this.chatQuestion) { this.chatSay("Answer the question first.", cx); return; }
     this.chatKeys(["shift+tab"], cx);
   }
 
@@ -247,7 +255,7 @@ export class Chat {
   chatOpenModels(cx) {
     const address = this.chatAddr;
     if (!address || !cx) return;
-    if (this.chatAsk) { this.chatSay("Answer the question first.", cx); return; }
+    if (this.chatAsk || this.chatQuestion) { this.chatSay("Answer the question first.", cx); return; }
     if (agents().find((a) => a.address === address)?.status === "working") { this.chatSay("Change the model once it has stopped working.", cx); return; }
     if (!this.chatCan()) { this.chatSay("Sending is off in this layout: type /model in the terminal.", cx); return; }
     this.chatMenu = { kind: "model", rows: null };
@@ -476,6 +484,43 @@ export class Chat {
         if (r.ok) this.chatAnswered = { fp: ask.fp, what: kind === "approve" ? "Yes" : kind === "deny" ? "No" : "Always", at: Date.now() };
       } finally {
         this.chatTrust = null;
+        this.chatAnswering = false;
+        cx2.notify();
+      }
+    });
+  }
+
+  // A choice on the question card. Pick one: sent at once. Pick any:
+  // ticked here, sent with Next.
+  chatPick(n, cx) {
+    const q = this.chatQuestion;
+    if (!q || q.review || this.chatAnswering) return;
+    if (!q.multi) { this.chatSendAnswer([n], cx); return; }
+    const now = this.chatPicks || [];
+    this.chatPicks = now.includes(n) ? now.filter((x) => x !== n) : [...now, n];
+    cx.notify();
+  }
+
+  // Type the answer: the screen is read again first, and nothing goes
+  // unless the same question is still there.
+  chatSendAnswer(chosen, cx) {
+    const address = this.chatAddr;
+    const q = this.chatQuestion;
+    if (!address || !q || !cx || this.chatAnswering) return;
+    if (!this.chatCan()) { this.chatSay("Sending is off in this layout: answer in the terminal.", cx); return; }
+    const keys = q.review ? ["1"] : answerKeys(q, chosen);
+    if (!keys) { this.chatSay(q.multi ? "Open the terminal to answer this one." : "Pick an answer first.", cx); return; }
+    this.chatAnswering = true;
+    cx.notify();
+    cx.spawn(async (cx2) => {
+      try {
+        const live = await hc(["read", address, "--lines", "60"]);
+        const now = screenQuestion((live && live.stdout) || "");
+        if (!now || now.fp !== q.fp || (!q.review && now.cursorRow !== q.cursorRow)) { this.chatNote = "The question changed, so nothing was sent."; return; }
+        const r = await deliverAnswerKeys((args) => hc(args), address, keys, this.chatCan());
+        this.chatNote = r.ok ? null : "Couldn't answer it.";
+        if (r.ok) this.chatQuestion = null;
+      } finally {
         this.chatAnswering = false;
         cx2.notify();
       }

@@ -136,6 +136,152 @@ export function stepDetail(step) {
   return text.length > 4000 ? `${text.slice(0, 4000)}…` : text;
 }
 
+// An edit as diff lines: removed (-), added (+) and a little unchanged
+// context (" ") where the old and new text agree at the start or the end.
+const DIFF_MAX = 240;
+const CONTEXT = 2;
+
+function diffPair(oldText, newText) {
+  const a = String(oldText || "").split("\n");
+  const b = String(newText || "").split("\n");
+  if (!oldText) return b.map((text) => ({ sign: "+", text }));
+  let head = 0;
+  while (head < a.length && head < b.length && a[head] === b[head]) head += 1;
+  let tail = 0;
+  while (tail < a.length - head && tail < b.length - head && a[a.length - 1 - tail] === b[b.length - 1 - tail]) tail += 1;
+  const ctx = (lines) => lines.map((text) => ({ sign: " ", text }));
+  return [
+    ...ctx(a.slice(Math.max(0, head - CONTEXT), head)),
+    ...a.slice(head, a.length - tail).map((text) => ({ sign: "-", text })),
+    ...b.slice(head, b.length - tail).map((text) => ({ sign: "+", text })),
+    ...ctx(a.slice(a.length - tail, a.length - tail + CONTEXT)),
+  ];
+}
+
+export function stepDiff(step) {
+  const i = (step && step.input) || {};
+  let lines = null;
+  if (step?.name === "Edit" && (i.old_string != null || i.new_string != null)) lines = diffPair(i.old_string, i.new_string);
+  else if (step?.name === "MultiEdit" && Array.isArray(i.edits)) {
+    lines = [];
+    i.edits.forEach((e, n) => {
+      if (n > 0) lines.push({ sign: "…", text: "" });
+      lines.push(...diffPair(e.old_string, e.new_string));
+    });
+  } else if (step?.name === "Write" && typeof i.content === "string") lines = diffPair("", i.content);
+  if (!lines) return null;
+  const added = lines.filter((l) => l.sign === "+").length;
+  const removed = lines.filter((l) => l.sign === "-").length;
+  const more = Math.max(0, lines.length - DIFF_MAX);
+  return { lines: lines.slice(0, DIFF_MAX), added, removed, more };
+}
+
+// Claude asking with choices (AskUserQuestion), read off its screen: the
+// transcript has the question only once it is answered. One question shows
+// at a time, under a row of tabs when there are several:
+//   ←  ☒ Colour  ☐ Toppings  ✔ Submit  →
+//   Which toppings?
+//   ❯ 1. [✔] Cheese
+//          Melted mozzarella
+//     2. [ ] Olives
+//     3. [ ] Type something
+//        Submit
+//   Enter to select · Tab/Arrow keys to navigate · Esc to cancel
+// and at the end a review: "Ready to submit your answers?" 1. Submit answers.
+const Q_FOOT = /Enter to select\s*·/;
+const Q_TAB = /([☐☒])\s+([^☐☒✔←→]+?)(?=\s{2,}|\s*[☐☒✔→]|\s*$)/gu;
+const Q_ROW = /^(\s*)(❯\s*)?(\d+)\.\s+(?:\[([ ✔✓x])\]\s+)?(.*?)\s*$/u;
+const Q_OWN = /^(?:type something|chat about this)\.?$/i;
+
+export function screenQuestion(raw) {
+  const lines = stripAnsi(String(raw || "")).split("\n").map((l) => l.replace(/\s+$/, ""));
+  let foot = -1;
+  for (let n = lines.length - 1; n >= Math.max(0, lines.length - 12); n -= 1) if (Q_FOOT.test(lines[n])) { foot = n; break; }
+  const reviewAt = lines.findLastIndex((l) => /Ready to submit your answers\?/.test(l));
+  if (reviewAt >= 0 && lines.slice(reviewAt).some((l) => /^\s*(?:❯\s*)?1\.\s*Submit answers/.test(l))) {
+    const start = lines.findLastIndex((l, n) => n < reviewAt && /Review your answers/.test(l));
+    const summary = [];
+    for (const l of lines.slice(start + 1, reviewAt)) {
+      const q = /^\s*●\s+(.*)$/.exec(l);
+      const a = /^\s*→\s+(.*)$/.exec(l);
+      if (q) summary.push({ question: q[1].trim(), answer: "" });
+      else if (a && summary.length) summary[summary.length - 1].answer = a[1].trim();
+    }
+    return { review: true, summary, fp: `review:${JSON.stringify(summary)}` };
+  }
+  if (foot < 0) return null;
+  // The tabs (or the single question's ☐ header), then the question, then rows.
+  let tabsAt = -1;
+  for (let n = foot - 1; n >= Math.max(0, foot - 40); n -= 1) if (/^\s*(?:←\s+)?[☐☒]\s+\S/u.test(lines[n])) { tabsAt = n; break; }
+  if (tabsAt < 0) return null;
+  const tabs = [...lines[tabsAt].matchAll(Q_TAB)].map((m) => ({ done: m[1] === "☒", label: m[2].trim() }));
+  const options = [];
+  let submitAt = -1;
+  let col = null;
+  const question = [];
+  for (let n = tabsAt + 1; n < foot; n += 1) {
+    const l = lines[n];
+    if (/^\s*─{6,}/.test(l)) continue;
+    const row = Q_ROW.exec(l);
+    if (row) {
+      const label = row[5].trim();
+      if (Q_OWN.test(label)) { col = null; continue; }
+      options.push({ n: Number(row[3]), label, description: "", checked: row[4] != null ? row[4] !== " " : null, row: options.length });
+      col = row[1].length;
+      continue;
+    }
+    if (!l.trim()) continue;
+    if (!options.length) { question.push(l.trim()); continue; }
+    if (/^\s*(?:❯\s*)?(?:Submit|Next)\s*$/.test(l)) { submitAt = n; col = null; continue; }
+    if (col != null && l.length - l.trimStart().length > col) {
+      const o = options[options.length - 1];
+      o.description = `${o.description} ${l.trim()}`.trim();
+    }
+  }
+  if (!question.length || !options.length) return null;
+  const multi = options.some((o) => o.checked != null);
+  // Where Submit sits among the rows, for walking the cursor there: after
+  // the numbered rows above it, "Type something" included.
+  const rowsAbove = submitAt < 0 ? 0 : lines.slice(tabsAt + 1, submitAt).filter((l) => Q_ROW.test(l)).length;
+  const cursorRow = (() => {
+    for (let n = tabsAt + 1; n < foot; n += 1) {
+      const m = Q_ROW.exec(lines[n]);
+      if (m && m[2]) return Number(m[3]) - 1;
+      if (/^\s*❯\s*(?:Submit|Next)\s*$/.test(lines[n])) return rowsAbove;
+    }
+    return 0;
+  })();
+  const text = question.join(" ");
+  return {
+    review: false,
+    question: text,
+    tabs,
+    multi,
+    options: options.map(({ n, label, description, checked }) => ({ n, label, description, checked: !!checked })),
+    cursorRow,
+    submitRow: multi && submitAt >= 0 ? rowsAbove : null,
+    fp: `${text}\n${options.map((o) => o.label).join("\n")}`,
+  };
+}
+
+// The keys for an answer to the question on screen. Pick one: its number
+// (Claude moves on by itself). Pick any: the numbers whose tick should
+// change, then the cursor walked down to Submit and Enter.
+export function answerKeys(q, chosen) {
+  if (!q || q.review) return null;
+  const want = new Set((chosen || []).filter((n) => q.options.some((o) => o.n === n)));
+  if (!q.multi) {
+    if (want.size !== 1) return null;
+    const n = [...want][0];
+    return n >= 1 && n <= 9 ? [String(n)] : null;
+  }
+  if (q.submitRow == null) return null;
+  const flips = q.options.filter((o) => o.checked !== want.has(o.n)).map((o) => o.n);
+  if (flips.some((n) => n < 1 || n > 9)) return null;
+  const steps = q.submitRow - q.cursorRow;
+  return [...flips.map(String), ...Array(Math.abs(steps)).fill(steps > 0 ? "down" : "up"), "enter"];
+}
+
 const MODES = [
   [/⏸\s*plan mode on/i, "plan", "Plan"],
   [/⏵⏵\s*accept edits on/i, "accept", "Accept edits"],

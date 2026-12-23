@@ -261,10 +261,15 @@ left).
 **Chat.** Click a Claude agent and its conversation shows where its
 terminal was; the terminal keeps running underneath.
 - Your messages, its replies, and each step it took (read a file, ran a
-  command, edited a file) as a row; click a row for the edit, the command
-  or what came back.
+  command, edited a file) as a row; click a row for the command or what
+  came back. An edit shows its lines added and removed (+12 −3), and opens
+  in colour: removed lines on red, added on green.
 - A question it asks shows as a card with **Yes**, **Always…** (asks you to
-  confirm) and **No**; questions the office can't read go to the terminal.
+  confirm) and **No**. A question with choices shows its options as
+  buttons, one question at a time: pick one answers at once; pick any is
+  ticked, then **Next**; at the end **Submit answers**. To write your own
+  answer, the card opens the terminal. Questions the office can't read go
+  to the terminal.
 - The box: **+** adds a file (`@`), **/** lists commands and your skills,
   the model chip switches the model for this conversation only (never your
   default), the mode chip goes to the next mode (like Shift-Tab), and

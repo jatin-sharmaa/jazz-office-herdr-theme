@@ -54,7 +54,10 @@ sub slim {
       my @t = grep { ref $_ eq 'HASH' } @$v;
       $o{todos} = [ map { { content => cut($_->{content}, 120), status => $_->{status} // '' } } @t[0 .. ($#t < 11 ? $#t : 11)] ];
     }
-    elsif ($k eq 'edits' && ref $v eq 'ARRAY') { $o{edits} = scalar(@$v); }
+    elsif ($k eq 'edits' && ref $v eq 'ARRAY') {
+      my @e = grep { ref $_ eq 'HASH' } @$v;
+      $o{edits} = [ map { { old_string => cut($_->{old_string}, 1500), new_string => cut($_->{new_string}, 1500) } } @e[0 .. ($#e < 7 ? $#e : 7)] ];
+    }
     elsif ($k eq 'questions' && ref $v eq 'ARRAY') { $o{questions} = scalar(@$v); }
   }
   return \%o;
