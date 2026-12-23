@@ -84,15 +84,23 @@ sub event {
     return if $d->{isMeta};
     if (!ref $c) { out({ k => 'user', text => cut($c, 6000), ts => $ts }); return; }
     return unless ref $c eq 'ARRAY';
+    # Pasted images belong to the message they came with: counted onto its
+    # last text, not sent on as messages of their own.
+    my (@said, $images);
     for my $p (@$c) {
       next unless ref $p eq 'HASH';
       my $pt = $p->{type} // '';
-      if ($pt eq 'text') { out({ k => 'user', text => cut($p->{text}, 6000), ts => $ts }); }
-      elsif ($pt eq 'image') { out({ k => 'user', text => '[image]', ts => $ts }); }
+      if ($pt eq 'text') { push @said, { k => 'user', text => cut($p->{text}, 6000), ts => $ts }; }
+      elsif ($pt eq 'image') { $images++; }
       elsif ($pt eq 'tool_result') {
         out({ k => 'result', id => $p->{tool_use_id} // '', error => ($p->{is_error} ? 1 : 0), text => cut(rtext($p->{content}), 1500) });
       }
     }
+    if ($images) {
+      push @said, { k => 'user', text => '', ts => $ts } unless @said;
+      $said[-1]{images} = $images;
+    }
+    out($_) for @said;
     return;
   }
   if ($t eq 'assistant') {

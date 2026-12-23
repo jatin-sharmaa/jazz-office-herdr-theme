@@ -99,8 +99,13 @@ function userBubble(view, it, i, names) {
   const when = clock(it.ts);
   return v_flex().id(`chat-u-${i}`).items_end().gap(3)
     .when(!!from || !!when, (el) => el.child(div().text_size(B - 3).text_color(C.dim).child([from ? `from ${from}` : null, when].filter(Boolean).join(" · "))))
-    .child(div().max_w("85%").px(12).py(8).rounded(10).bg(from ? C.chip : C.bubble)
-      .child(md(`chat-u-${i}-md`, truncate(it.text, 4000)).text_color(from ? C.soft : C.bubbleInk)));
+    .child(v_flex().max_w("85%").px(12).py(8).gap(6).rounded(10).bg(from ? C.chip : C.bubble)
+      .when(!!it.text, (el) => el.child(md(`chat-u-${i}-md`, truncate(it.text, 4000)).text_color(from ? C.soft : C.bubbleInk)))
+      // Pasted screenshots: counted, not shown (the transcript keeps them
+      // only as data for the model).
+      .when(it.images > 0, (el) => el.child(h_flex().gap(5).items_center().self_end()
+        .child(div().w(12).h(9).rounded(2).border(1).border_color(from ? C.dim : C.bubbleInk).opacity(0.7))
+        .child(div().text_size(B - 3).text_color(from ? C.dim : C.bubbleInk).opacity(0.8).child(it.images === 1 ? "1 image" : `${it.images} images`)))));
 }
 
 function reply(it, i) {

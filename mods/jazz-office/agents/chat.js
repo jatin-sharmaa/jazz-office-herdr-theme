@@ -77,7 +77,17 @@ export function chatItems(events, max = 160) {
     if (e.k === "text") { group = null; items.push({ kind: "text", text: e.text }); continue; }
     if (e.k === "user") {
       const u = userLine(e.text);
-      if (!u) continue;
+      const images = Number(e.images) || 0;
+      if (!u || u.kind !== "user") {
+        // The text was a reminder or empty: its images go with your message
+        // just before, or show on their own.
+        if (images) {
+          const last = items[items.length - 1];
+          if (last && last.kind === "user" && !last.from && last.ts === (e.ts || null)) last.images = (last.images || 0) + images;
+          else { group = null; items.push({ kind: "user", text: "", images, ts: e.ts || null }); }
+        }
+        if (!u) continue;
+      }
       if (u.kind === "cmdout") {
         const last = items[items.length - 1];
         if (last && last.kind === "cmd" && !last.out) last.out = u.text;
@@ -85,7 +95,7 @@ export function chatItems(events, max = 160) {
         continue;
       }
       group = null;
-      items.push({ ...u, ts: e.ts || null });
+      items.push({ ...u, ts: e.ts || null, ...(images && u.kind === "user" ? { images } : {}) });
     }
   }
   return items.length > max ? items.slice(-max) : items;
