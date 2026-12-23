@@ -194,18 +194,32 @@ export function drawFloor(model, view) {
   // scroll); only a pane too short at zoom 1 makes it shrink.
   const room = view.height * (view.zoom || 1);
   const fits = (k) => { const sc = lay(k); return { sc, ok: sc.contentH * k <= room + 1 }; };
+  // The search runs up to nine layouts, so its answer is kept: the next
+  // frames lay out once at that scale and search again only when the pane
+  // changed size or zoom, or the floor's height at that scale did (people
+  // came or went, a repo folded, a panel opened).
+  const sizeKey = `${view.width}|${view.height}|${view.zoom || 1}`;
+  const memo = view.floorFit;
   let k = K;
-  let best = fits(K);
-  if (!best.ok) {
-    let lo = MIN_K;
-    let hi = K;
-    let found = null;
-    for (let i = 0; i < 7; i += 1) {
-      const mid = (lo + hi) / 2;
-      const t = fits(mid);
-      if (t.ok) { found = { k: mid, t }; lo = mid; } else hi = mid;
+  let best = null;
+  if (memo && memo.key === sizeKey && memo.k < K) {
+    const t = fits(memo.k);
+    if (t.ok && Math.abs(t.sc.contentH - memo.h) < 0.5) { k = memo.k; best = t; }
+  }
+  if (!best) {
+    best = fits(K);
+    if (!best.ok) {
+      let lo = MIN_K;
+      let hi = K;
+      let found = null;
+      for (let i = 0; i < 7; i += 1) {
+        const mid = (lo + hi) / 2;
+        const t = fits(mid);
+        if (t.ok) { found = { k: mid, t }; lo = mid; } else hi = mid;
+      }
+      if (found) { k = found.k; best = found.t; } else { k = MIN_K; best = fits(MIN_K); }
     }
-    if (found) { k = found.k; best = found.t; } else { k = MIN_K; best = fits(MIN_K); }
+    view.floorFit = { key: sizeKey, k, h: best.sc.contentH };
   }
   k = setScale(k);
   let scene = best.sc;
