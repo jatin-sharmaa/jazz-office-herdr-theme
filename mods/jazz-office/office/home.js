@@ -56,6 +56,7 @@ export class Home {
   // and ask (one toast each) about helpers that just said so.
   watchHome() {
     if (this.role !== "floor" || checking() || demoOn() || this.ticks % 3 !== 0) return;
+    if (!this.setupFound) return; // see applyHelperDefault
     if (!this.homeTold) this.homeTold = new Set(readJson(HOME_STORE) || []);
     if (!this.homeAsked) this.homeAsked = new Set();
     const live = terminals().filter((t) => t.parent && (!t.state || t.state === "live"));

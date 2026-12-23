@@ -130,6 +130,9 @@ export class Perms {
   // card was set by hand keeps that; a default grant follows the options.
   applyHelperDefault(cx) {
     if (this.role !== "floor" || checking() || demoOn()) return;
+    // Not before the setup check has answered: until then hookTells() can't
+    // know the hook is set, and a notice would be typed in for nothing.
+    if (!this.setupFound) return;
     const grants = cardGrants();
     if (!grants) return;
     const opts = layoutOptions();
