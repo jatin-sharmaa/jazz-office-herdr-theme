@@ -86,7 +86,8 @@ accent `#d9700a`), following the system's appearance.
 - Settings › Look options: Terminal (bottom/right), Lounge (compact/hidden),
   Tickets panel, Header (full/compact), Agent strip, Agent card
   (drawer/floating), Claude agents (chat/terminal), Chat text
-  (small/normal/large/larger, also A− / A+ in the chat), Update check
+  (small/normal/large/larger, also A− / A+ in the chat), Desk size
+  (normal/small/smaller: the floor's scale), Update check
   (on/off), Helpers (off/2/4/6),
   Talk (off/family/wing/anyone),
   Animations (full/calm/off; calm by default, see

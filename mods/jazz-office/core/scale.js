@@ -18,11 +18,19 @@ export const K = 1.15;
 // the terminal, so a pane that is shorter still scrolls instead.
 export const MIN_K = 1.0;
 
+// Layout option `desk_size`: the floor's top scale. Small and Smaller draw
+// desks, people and their names smaller (below MIN_K on purpose: the person
+// chose it), so more desks fit in a row. Only the floor uses it.
+export const DESK_SIZES = { normal: K, small: 0.95, smaller: 0.8 };
+export function floorTop(choice) {
+  return DESK_SIZES[choice] || K;
+}
+
 // The scale in force right now, shared across reloads of this module (the
 // patched builders read it on every call).
 const NOW = (globalThis[Symbol.for("herdr-office.scaleNow")] ||= { v: K });
 export function setScale(v) {
-  NOW.v = Number.isFinite(v) ? Math.max(MIN_K, Math.min(K, v)) : K;
+  NOW.v = Number.isFinite(v) ? Math.max(Math.min(MIN_K, DESK_SIZES.smaller), Math.min(K, v)) : K;
   return NOW.v;
 }
 export function scaleNow() {

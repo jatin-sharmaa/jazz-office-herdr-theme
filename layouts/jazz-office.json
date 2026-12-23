@@ -22,6 +22,26 @@
         }
       ]
     },
+    "desk_size": {
+      "kind": "choice",
+      "label": "Desk size",
+      "description": "How big the office floor is drawn: desks, people and their names. Smaller fits more desks in a row.",
+      "default": "normal",
+      "choices": [
+        {
+          "value": "normal",
+          "label": "Normal"
+        },
+        {
+          "value": "small",
+          "label": "Small"
+        },
+        {
+          "value": "smaller",
+          "label": "Smaller"
+        }
+      ]
+    },
     "lounge": {
       "kind": "choice",
       "label": "Lounge",

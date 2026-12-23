@@ -169,6 +169,7 @@ settings.
 | Setting | Choices | What it does |
 | --- | --- | --- |
 | Terminal | **Bottom** · Right | Where the terminal sits next to the floor. With Right, the rail becomes a full-width status bar at the bottom. |
+| Desk size | **Normal** · Small · Smaller | How big the floor is drawn: desks, people and their names. Smaller fits more desks in a row. |
 | Lounge | **Compact** · Hidden | The lounge above the Tickets panel, or none: idle agents doze at their desks. Also "Show or hide the lounge" in the palette. |
 | Tickets panel | **On** · Off | The Jira keys your agents are working on, in the left column. |
 | Header | **Full** · Compact | Full: title, tagline and big counters (74px). Compact: one 48px line, counters as pills. |

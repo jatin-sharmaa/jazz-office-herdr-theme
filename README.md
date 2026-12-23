@@ -188,7 +188,8 @@ tests, Review changes, Commit, Open PR, Summarise). Your own list goes in
 
 ## Settings
 
-Settings › Look, with Jazz Office shown: Terminal (bottom / right), Lounge,
+Settings › Look, with Jazz Office shown: Terminal (bottom / right), Desk size
+(normal / small / smaller), Lounge,
 Tickets panel, Header (full / compact), Agent strip, Agent card (drawer /
 floating), Claude agents (chat / terminal), Chat text (small to larger), Update check, Helpers, Talk, Animations (full /
 calm / off).
