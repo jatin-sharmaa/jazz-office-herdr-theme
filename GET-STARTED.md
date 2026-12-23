@@ -38,8 +38,8 @@ in the command palette brings them back.
       layouts, or `herdr-app do layout.switch --name jazz-office`.
 - [ ] **Check that Herdr is happy:** `herdr-app status` shows no errors. If the
       office doesn't appear, restart Herdr.
-- [ ] **Restart your Claude Code sessions**, only if you added the agent strip
-      or the Tickets hook. Sessions that were already open don't pick them up;
+- [ ] **Restart your Claude Code sessions**, only if you added the agent strip,
+      the Tickets hook or the office hook. Sessions that were already open don't pick them up;
       new ones do.
 
 ### If you added the Claude Code extras
@@ -140,6 +140,20 @@ on in the Tickets panel. They see three things:
 Nothing leaves your machine: the hook only appends lines to
 `data/office-tickets.jsonl` in Herdr's home.
 
+### Claude Code office hook (optional)
+
+Each agent may start helpers and message other agents as Settings › Look ›
+Helpers and Talk (or its card) allow. Without this hook the office types
+those rules into the agent's prompt, so they show up in your conversation.
+With it (`mods/jazz-office/office-hook.py`), Claude Code adds them to the
+agent's context instead:
+- when a session starts (`SessionStart`), and
+- before a prompt (`UserPromptSubmit`), only when they changed since.
+
+It reads the agent's `office.*` labels with `hc get` and nothing else; a
+helper is also told how to ask to go home. Other agent programs (no hooks)
+still get the rules typed in.
+
 ### Settings › Look
 
 With Jazz Office shown. Defaults in **bold**. The office's own buttons
@@ -155,6 +169,7 @@ settings.
 | Agent strip | **On** · Off | The focused Claude agent's context, limits and cost under the header. |
 | Agent card | **Drawer** · Floating | Drawer docks on the floor's right edge and the floor moves aside. Floating sits over the floor. |
 | Helpers | Off · **2** · 4 · 6 | How many helper agents each agent may start with `hc run`, unless its card says otherwise. |
+| Talk | Off · Family · **Wing** · Anyone | Who each agent may message with `hc send`, unless its card says otherwise. Family: its parent and helpers. |
 | Animations | Full · **Calm** · Off | Calm saves battery: people stay still unless they need you (they still wave), and desk screens change every few seconds. Full moves everything, which keeps Herdr redrawing about 30 times a second. Off: nothing moves. |
 
 ## Everything the office does
@@ -251,7 +266,9 @@ everyone who is free.
 
 **Helpers and going home.** Agents can start helper agents with `hc run`.
 - Each agent may start as many as Settings › Look › Helpers allows (default
-  2); helpers don't hire by default.
+  2), and message whom Talk allows (default: agents in its wing); helpers get
+  neither by default. With the office hook, Claude agents learn these rules
+  without anything typed into their prompt.
 - A finished helper asks to go home: its desk says "Done · can I go home?" and
   a toast asks you.
 - **Send home** closes its terminal and tells its parent; **Not yet** keeps it.

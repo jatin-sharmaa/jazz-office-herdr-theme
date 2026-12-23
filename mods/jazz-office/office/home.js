@@ -2,7 +2,8 @@
 //
 // The helper signals with a label on its own terminal:
 //   hc label $HC_TERMINAL_ID office.done=1
-// Every new helper agent is told this once (when sending is on). While the
+// Every new helper agent is told this once (when sending is on): typed in,
+// or for Claude Code with the office hook set, by the hook (office-hook.py). While the
 // label is set and the helper is not working, its desk shows "Done · can I
 // go home?", a toast asks once, and the card offers Send home (close its
 // terminal) or Not yet (the label is cleared and it is told to stay).
@@ -65,7 +66,8 @@ export class Home {
       if (send && agentSet.has(t.address) && !this.homeTold.has(key(t)) && t.status !== "blocked") {
         this.homeTold.add(key(t));
         told = true;
-        deliver((a) => hc(a), t.address, HOME_NOTICE, true).catch(() => {});
+        // A Claude helper hears it from the office hook instead.
+        if (!this.hookTells(t.address)) deliver((a) => hc(a), t.address, HOME_NOTICE, true).catch(() => {});
       }
       if (wantsHome(t.address)) {
         if (this.homeAsked.has(key(t))) continue;

@@ -90,8 +90,9 @@ The rail does not run `tick()`; it has its own timers.
   `furniture/`, `ui/` (small icons), `rings/`. Referenced by full path,
   `mods/jazz-office/assets/...`.
 - Kept at the root because paths outside the mod point at them:
-  `icons/claude.svg` (`programs.json`), `ticket-hook.py` (the Claude Code
-  hook in people's `~/.claude/settings.json`).
+  `icons/claude.svg` (`programs.json`), `ticket-hook.py` and
+  `office-hook.py` (the Claude Code hooks in people's
+  `~/.claude/settings.json`).
 
 ## Layout tree
 
@@ -166,9 +167,17 @@ finished) and `layout.show` at once on opening.
   re-read every 20s.
 - **Jira site** (`integrations/jira.js`): per person, in `data/jazz-office-jira.json`,
   shared as `office.jira`.
-- **Helpers by default** (`applyHelperDefault` in `office/perms.js`): the
-  layout option sets how many helpers each agent may start; a change on
-  the agent's card wins.
+- **Helpers and Talk by default** (`applyHelperDefault` in
+  `office/perms.js`, every floor tick): the layout options set how many
+  helpers each top-level agent may start (default 2) and whom it may message
+  (default `space`, shown as Wing); a change on the agent's card wins.
+- **Office hook** (`office-hook.py`, a Claude Code hook on SessionStart and
+  UserPromptSubmit): reads the agent's `office.*` labels with `hc get` and
+  adds its rules to its context (at start, then only when they change),
+  plus the go-home instruction for a helper. When the floor's setup check
+  sees it in `~/.claude/settings.json`, `hookTells()` is true for Claude
+  agents and the office types neither the permission notice nor the
+  go-home notice into them. Other agent programs still get both typed.
 - **Standup** (`office/standup.js`, `agents/standup.js`, `draw/standup.js`):
   one list of agents grouped by wing (not helpers, not archived wings; idle
   and done ticked at first; a wing's box ticks all of it) and two tabs. *Give a job* types one line into

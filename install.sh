@@ -213,7 +213,7 @@ hooks = s.get("hooks", {})
 for event in list(hooks):
     groups = []
     for g in hooks[event]:
-        kept = [h for h in g.get("hooks", []) if not any(x in (h.get("command") or "") for x in ("ticket-hook.py", "keep-statusline.sh"))]
+        kept = [h for h in g.get("hooks", []) if not any(x in (h.get("command") or "") for x in ("ticket-hook.py", "office-hook.py", "keep-statusline.sh"))]
         if len(kept) != len(g.get("hooks", [])):
             changed.append(event + " hook")
         if kept:
@@ -408,6 +408,30 @@ else:
     print("  ✓ ticket hook (" + ", ".join(added) + "; set your Jira site from the Tickets panel's JIRA)")
 PY
 else skip "ticket hook"; fi
+
+if ask "Claude Code: tell agents their helper and talk rules through a hook, instead of typing them into their prompt (adds a hook)?"; then
+  mkdir -p "$CLAUDE_HOME"
+  python3 - "$SETTINGS" "$HERDR_HOME/mods/jazz-office/office-hook.py" "$BACKUP/claude/settings.before-office-hook.json" <<'PY'
+import json, os, sys
+exec(os.environ["JO_PY"])
+path, hook = sys.argv[1], sys.argv[2]
+s = load(path)
+hooks = s.setdefault("hooks", {})
+# SessionStart: the rules, as the session starts. UserPromptSubmit: again,
+# only when they changed (a switch on the agent's card).
+added = []
+for event in ("SessionStart", "UserPromptSubmit"):
+    groups = hooks.setdefault(event, [])
+    if not any("office-hook.py" in (h.get("command") or "") for g in groups for h in g.get("hooks", [])):
+        groups.append({"hooks": [{"type": "command", "command": hook, "timeout": 5}]})
+        added.append(event)
+if not added:
+    print("  · office hook (already set)")
+else:
+    save(path, s, sys.argv[3])
+    print("  ✓ office hook (" + ", ".join(added) + "; restart Claude Code sessions to pick it up)")
+PY
+else skip "office hook"; fi
 
 # --- Check and switch -----------------------------------------------------
 say ""

@@ -11,6 +11,7 @@ if [ -f "$s" ] && grep -q '"statusLine"' "$s"; then
   if grep -q 'statusline.sh' "$s" && grep -q 'claude-status' "$c/statusline.sh" 2>/dev/null; then echo status=ours; else echo status=other; fi
 else echo status=none; fi
 [ -f "$s" ] && grep -q 'ticket-hook.py' "$s" && echo hook=1
+[ -f "$s" ] && grep -q 'office-hook.py' "$s" && echo officehook=1
 [ -d "$1/mods/git-diff" ] && echo gitdiff=1
 exit 0
 `;
@@ -39,6 +40,9 @@ export function setupGaps(found, on, jira) {
   }
   if (claude && on.strip && found.status === "other") {
     gaps.push({ key: "status", title: "Claude Code uses another status line", body: "So the strip and TODAY have no figures. Keep yours, or switch: \"Pick a status line\" in GET-STARTED.md." });
+  }
+  if (claude && found.officehook !== "1") {
+    gaps.push({ key: "officehook", title: "Office hook not set", body: "Without it, the office types each agent's helper and talk rules into its prompt. Run ./install.sh and add the office hook." });
   }
   if (claude && on.tickets && found.hook !== "1") {
     gaps.push({ key: "hook", title: "Tickets hook not set", body: "Tickets fill in when an agent names a Jira key. Run ./install.sh and add the Tickets hook." });

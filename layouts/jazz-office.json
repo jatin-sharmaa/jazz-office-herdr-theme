@@ -68,6 +68,30 @@
         }
       ]
     },
+    "talk": {
+      "kind": "choice",
+      "label": "Talk",
+      "description": "Who each agent may message with hc send, unless its card says otherwise.",
+      "default": "space",
+      "choices": [
+        {
+          "value": "off",
+          "label": "Off"
+        },
+        {
+          "value": "family",
+          "label": "Family"
+        },
+        {
+          "value": "space",
+          "label": "Wing"
+        },
+        {
+          "value": "all",
+          "label": "Anyone"
+        }
+      ]
+    },
     "header": {
       "kind": "choice",
       "label": "Header",

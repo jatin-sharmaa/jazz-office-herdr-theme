@@ -117,8 +117,12 @@ accent `#d9700a`), following the system's appearance.
   the Hire menu (entries with `run`); `templates/*.md` are herdr-core
   templates (frontmatter `name`, `description`, `command`; body =
   instructions) for helpers started with `hc run <template> "<task>"`.
-- **Helpers**: layout option `helpers` grants every top-level agent N helpers
-  (`office/perms.js` `applyHelperDefault`, card records marked `byDefault`).
+- **Helpers and Talk**: layout options `helpers` (default 2) and `talk`
+  (default `space`, "Wing") grant every top-level agent N helpers and whom it
+  may message (`office/perms.js` `applyHelperDefault`, card records marked
+  `byDefault`). Claude agents with the office hook (`office-hook.py`,
+  SessionStart + UserPromptSubmit) get these rules in their context; other
+  agents get them typed in.
   A helper asks to go home with the label `office.done=1` (`office/home.js`):
   bubble, toast, card box with its last words (`hc read`), Send home =
   `pane.close` (or `hc kill` + `hc rm`) plus a note to its parent.

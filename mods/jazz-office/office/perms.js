@@ -1,7 +1,7 @@
 // What an agent may do (hire, talk): the card's switches and grants.
 import { terminals, agents, demoOn } from "../core/source.js";
 import { shared, setShared, checking, hc, layoutOptions } from "herdr";
-import { readPerms, settle, cardRecord, seedGrants, recordFor, LABEL, noticeText, MAX_LIMIT } from "../agents/permissions.js";
+import { readPerms, settle, cardRecord, seedGrants, recordFor, LABEL, noticeText, MAX_LIMIT, TALK } from "../agents/permissions.js";
 import { deliver } from "../agents/send.js";
 import { readJson, GRANT_STORE, writeJson } from "./store.js";
 
@@ -98,7 +98,9 @@ export class Perms {
       }
       const text = noticeText(said, after);
       const who = this.personOf(address);
-      if (text && shared("office.allowSend") === true && who && who.status !== "blocked") {
+      if (text && this.hookTells(address)) {
+        this.note = "Saved. The office hook tells the agent at its next prompt.";
+      } else if (text && shared("office.allowSend") === true && who && who.status !== "blocked") {
         await deliver((a) => hc(a), address, text, true);
         this.note = "Saved, and told the agent.";
       } else {
@@ -110,29 +112,40 @@ export class Perms {
     });
   }
 
-  // The "Helpers" layout option (Settings > Look): every agent may start up
-  // to N helpers, unless its card says otherwise. Floor only, every 5 ticks.
-  // Top-level agents only: helpers do not hire by default. An agent whose
-  // card was set by hand keeps that; a default grant follows the option,
-  // and goes back to off when the option is Off.
+  // True when the office hook (office-hook.py, a Claude Code hook) tells this
+  // agent its rules, so the office types nothing into it: a Claude agent, and
+  // the hook is set in ~/.claude/settings.json (the floor's setup check).
+  hookTells(address) {
+    if (this.setupFound?.officehook !== "1") return false;
+    const t = terminals().find((x) => x.address === address);
+    const a = agents().find((x) => x.address === address);
+    return (t?.agent || a?.app) === "claude-code";
+  }
+
+  // The "Helpers" and "Talk" layout options (Settings > Look): every agent
+  // may start up to N helpers and message whom Talk says, unless its card
+  // says otherwise. Floor only, every tick, so a new agent has its labels
+  // within seconds (the office hook reads them at its first prompt).
+  // Top-level agents only: helpers get neither by default. An agent whose
+  // card was set by hand keeps that; a default grant follows the options.
   applyHelperDefault(cx) {
-    if (this.role !== "floor" || checking() || demoOn() || this.ticks % 5 !== 0) return;
+    if (this.role !== "floor" || checking() || demoOn()) return;
     const grants = cardGrants();
     if (!grants) return;
-    const n = Number.parseInt(layoutOptions().helpers, 10);
+    const opts = layoutOptions();
+    const n = Number.parseInt(opts.helpers ?? "2", 10);
     const max = Number.isInteger(n) && n >= 1 ? Math.min(MAX_LIMIT, n) : 0;
+    const talk = TALK.includes(opts.talk) ? opts.talk : "space";
     const agentSet = new Set(agents().map((a) => a.address));
     for (const t of terminals()) {
       if (!agentSet.has(t.address) || t.parent || (t.state && t.state !== "live")) continue;
       if (this.permPending && this.permPending.has(t.address)) continue;
       const rec = cardRecord(grants, t);
       if (rec && !rec.byDefault && rec.hire != null) continue;
-      if (max) {
-        if (rec && rec.byDefault && rec.hire === "helpers" && rec.max === max) continue;
-        this.setPerm(t.address, { hire: "helpers", max }, cx, { byDefault: true });
-      } else if (rec && rec.byDefault && rec.hire !== "off") {
-        this.setPerm(t.address, { hire: "off" }, cx, { byDefault: true });
-      }
+      const want = max ? { hire: "helpers", max, talk } : { hire: "off", talk };
+      if (!rec && want.hire === "off" && want.talk === "off") continue;
+      if (rec && rec.hire === want.hire && rec.talk === want.talk && (!max || rec.max === max)) continue;
+      this.setPerm(t.address, want, cx, { byDefault: true });
     }
   }
 

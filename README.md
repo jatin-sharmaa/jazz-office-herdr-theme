@@ -82,6 +82,9 @@ list, trimmed to what applies.
   `"hooks": { "UserPromptSubmit": [ { "hooks": [ { "type": "command", "command": "~/.config/herdr-app/mods/jazz-office/ticket-hook.py", "timeout": 5 } ] } ], "PostToolUse": [ { "matcher": "Bash|mcp__.*([Aa]tlassian|[Jj]ira).*", "hooks": [ { "type": "command", "command": "~/.config/herdr-app/mods/jazz-office/ticket-hook.py", "timeout": 5 } ] } ] }`
   Then set your Jira site: the small "JIRA" in the Tickets panel, or
   "Set the Jira site" in the command palette (saved for you only).
+- **Office hook** (agents learn their helper and talk rules without them
+  being typed into their prompt): in `~/.claude/settings.json`,
+  `"hooks": { "SessionStart": [ { "hooks": [ { "type": "command", "command": "~/.config/herdr-app/mods/jazz-office/office-hook.py", "timeout": 5 } ] } ], "UserPromptSubmit": [ { "hooks": [ { "type": "command", "command": "~/.config/herdr-app/mods/jazz-office/office-hook.py", "timeout": 5 } ] } ] }`
 
 ## What it runs
 
