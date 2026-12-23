@@ -33,18 +33,64 @@ One mod draws several parts of the layout. Each node of
   It reads `claude-status/<terminal>.json`, which only
   `claude/statusline.sh` writes. A project whose committed
   `.claude/settings.json` sets its own `statusLine` beats the user's, and
-  that is on purpose: a project's own status line always wins, so the strip
-  (and TODAY) has no feed for agents in such projects. Earlier versions
+  that is on purpose: a project's own status line always wins. For agents in
+  such projects (no file, or one more than 5 minutes behind the transcript)
+  the strip reads the session transcript instead (`agents/transcript.js`):
+  model, context and turn tokens from the last reply, branch from git, and
+  the session and weekly limits and context scale from the other agents'
+  status files. Cost is not in the transcript, so it shows "—" and is not in
+  TODAY. The office hook notes each terminal's transcript in
+  `claude-status/sessions/<terminal>.txt`; without it, the newest transcript
+  in `~/.claude/projects/<folder as a slug>/`, but only while no other Claude
+  agent works in that folder (else it could be theirs: no figures). Each
+  read has a number (`claudeReadId`), so one replaced by Refresh is dropped
+  and one that throws can't leave the strip stuck. Earlier versions
   overrode it with a SessionStart hook; `claude/keep-statusline.sh` is now
   the version that takes those overrides back out, and `install.sh` only
   refreshes it where it is already set up.
 - `floor` (the default when no role is given): the office itself (`draw/floor.js`, `draw/desk.js`,
-  `draw/card.js`, `draw/tickets-panel.js`, `draw/shutter.js`).
+  `draw/card.js`, `draw/tickets-panel.js`, `draw/needs.js`, `draw/shutter.js`).
+  Needs you (`office/needs.js`, `draw/needs.js`) is drawn on the floor's
+  root by `needsDock`, outside the scrolling world, at the bottom of the left
+  column (bottom left with no column). `needsBox` works out its height first
+  so the Tickets panel stops above it; the list takes at most ~45% of the
+  window, then scrolls. Rows: blocked agents and helpers (from
+  `model.helpers`) by wing, longest wait first. Its buttons call `answer` /
+  `armTrust` with `stay`, so nothing is focused. Every answer re-reads the
+  screen first (`liveChoice` in `office/feeds.js`) and sends nothing if the
+  prompt's fingerprint (question and command, `readAsk`) changed; a second
+  click while one is on its way is ignored (`isSending`). Messages carry
+  their agent (`tell` → `note` / `noteFor`): a card and a row show only
+  their own. `noteSent` keeps "Sent Yes" on the row for `SENT_GRACE_MS`,
+  then, if the same question is still up, says so. The command line is the
+  agent's own status message (`hc get` → `status.msg`, "approve Bash: …",
+  read in `readBlocked`), else the lines read off its screen.
 - `rail`: the bottom bar (`draw/rail.js`, `draw/sforg.js`).
-- `pane`: the terminal pane's header (`drawPane` in `draw/rail.js`);
-  `foot`: the strip under the terminal.
-- popups: the ⋯ menus, spaces and desks pickers (`draw/menus.js`), Hire and
-  Standup (`draw/hire.js`), office name, new ticket and + Add repo
+- `pane`: the terminal pane's header (`drawPane` in `draw/rail.js`; a
+  Claude agent's has a Chat button); `foot`: the strip under the terminal.
+- `chat` (`office/chat.js`, `draw/chat.js`, `agents/chat.js`,
+  `agents/chat-read.pl`): the focused Claude agent as a conversation, in
+  place of its terminal. The rail's `syncChatView` (every 300ms) selects
+  `office-chat` or `office-work` in the `office-view` stack: the chat while
+  the focused terminal is Claude and the `agent_view` option is Chat (the
+  default). The chat copy reads every second: `chat-read.pl` (perl, which
+  macOS has, with JSON::PP) finds the transcript like the strip does (the
+  office hook's note, else the newest for the folder), reads only the bytes
+  since the last offset (at most the last 3 MB the first time), and prints
+  short events; transcript lines can be megabytes, so they never reach JS.
+  Then `hc read` gives the mode, effort and "working" line (`screenFacts`)
+  and, while it is blocked, the question (`readAsk`, answered with
+  `liveChoice` like the card). Typing goes through `deliverAsPerson` in
+  `agents/send.js`: `hc send` run through `sh` without `HC_TERMINAL_ID`, so
+  it arrives as typed (an `hc send` from the mod itself arrives wrapped as
+  `<hc from="office">`, and a slash command in it would not run). Keys go
+  through `deliverChatKeys` (Esc, Shift-Tab, the /model menu's walk). The
+  model chip sends `/model`, reads Claude Code's menu, and picks a row
+  with `s` ("this session only"): `/model <name>` would also change the
+  person's default. Switching mid-conversation asks again ("the full
+  history gets re-read"), and the chat shows that question too.
+- popups: the ⋯ menus, spaces and desks pickers (`draw/menus.js`), Hire
+  (`draw/hire.js`), Standup (`draw/standup.js`), office name, new ticket and + Add repo
   (`draw/editors.js`), the diff window's bar (`draw/diffbar.js`), the
   Salesforce org picker (`draw/sforg.js`), Prune (`draw/prune.js`) and the
   Jira site editor (`integrations/jira.js`).
@@ -90,20 +136,24 @@ The rail does not run `tick()`; it has its own timers.
   `furniture/`, `ui/` (small icons), `rings/`. Referenced by full path,
   `mods/jazz-office/assets/...`.
 - Kept at the root because paths outside the mod point at them:
-  `icons/claude.svg` (`programs.json`), `ticket-hook.py` (the Claude Code
-  hook in people's `~/.claude/settings.json`).
+  `icons/claude.svg` (`programs.json`), `ticket-hook.py` and
+  `office-hook.py` (the Claude Code hooks in people's
+  `~/.claude/settings.json`).
 
 ## Layout tree
 
 `office-root` (column): `office-header` → `office-claude` (agent strip) →
 `office-body`. With the terminal at the bottom, `office-body` is a column
-of `office-top` (floor + `office-rail`) above `office-work-frame` (Herdr's
-terminal tabs). With the terminal on the right it is a row, and
+of `office-top` (floor + `office-rail`) above `office-work-frame`, whose
+`office-view` stack holds the chat (`office-chat`) and Herdr's terminal
+tabs (`office-work`). A personal layout saved before the chat gets the
+stack once (`chatStack` in `core/collapse.js`, from the rail). With the terminal on the right it is a row, and
 `office-rail` moves to the root as a full-width bar. `sideLayout()` in
 `core/collapse.js` builds both; it is applied with `layout.set`.
 
 Layout options (Settings > Look: terminal side, lounge, tickets, header,
-agent strip, card, helpers) live in `settings.json`. The office's own
+agent strip, card, Claude agents (chat or terminal), chat text, helpers, talk,
+animations) live in `settings.json`. The office's own
 controls write them with `setLayoutOption()` in `office/layout.js`, so the
 office and Settings always agree. Don't keep these choices in shared state.
 
@@ -166,9 +216,31 @@ finished) and `layout.show` at once on opening.
   re-read every 20s.
 - **Jira site** (`integrations/jira.js`): per person, in `data/jazz-office-jira.json`,
   shared as `office.jira`.
-- **Helpers by default** (`applyHelperDefault` in `office/perms.js`): the
-  layout option sets how many helpers each agent may start; a change on
-  the agent's card wins.
+- **Helpers and Talk by default** (`applyHelperDefault` in
+  `office/perms.js`, every floor tick): the layout options set how many
+  helpers each top-level agent may start (default 2) and whom it may message
+  (default `space`, shown as Wing); a change on the agent's card wins.
+- **Office hook** (`office-hook.py`, a Claude Code hook on SessionStart and
+  UserPromptSubmit): reads the agent's `office.*` labels with `hc get` and
+  adds its rules to its context (at start, then only when they change),
+  plus the go-home instruction for a helper. When the floor's setup check
+  sees it in `~/.claude/settings.json`, `hookTells()` is true for Claude
+  agents and the office types neither the permission notice nor the
+  go-home notice into them. Other agent programs still get both typed.
+- **Standup** (`office/standup.js`, `agents/standup.js`, `draw/standup.js`):
+  one list of agents grouped by wing (not helpers, not archived wings; idle
+  and done ticked at first; a wing's box ticks all of it) and two tabs. *Give a job* types one line into
+  each. *Ask for status* starts a round (shared `office.standup`: round id,
+  time, who was asked) and asks each agent to answer with
+  `hc label $HC_TERMINAL_ID office.standup=<round> office.standup.did=…
+  office.standup.next=… office.standup.blocked=…`. The board reads those
+  labels; the round id keeps an older answer from showing. An agent that
+  answers in words instead shows what it printed after the question
+  (`screenAfterAsk`, then `lastWords`). The floor posts one toast when all
+  have answered, or after five minutes. Copy summary puts it on the
+  clipboard as plain text. Each answer's Reply opens one shared box
+  (`standupReplyInput`) under it; Enter types it into that agent only, and
+  what was sent stays under the answer as YOU for this round.
 - **Going home** (`office/home.js`): a helper says it is finished with
   `hc label $HC_TERMINAL_ID office.done=1`; Send home closes its terminal.
 - **Salesforce org** (`integrations/sforg.js`, `office/sforg.js`, `draw/sforg.js`): the
@@ -191,8 +263,8 @@ finished) and `layout.show` at once on opening.
   `cost` is a session total, so the header shows it minus a per-terminal
   baseline (local storage `office.cost.v1`), not the raw totals.
 - **Setup checklist** (`integrations/setup.js`, `office/setup.js`,
-  `draw/setup.js`): a card top right of the floor listing what is missing
-  for the parts that are on: jq, our status line, the Tickets hook, the Jira
+  `draw/setup.js`): a card bottom right of the floor listing what is missing
+  for the parts that are on: jq, our status line, the Tickets hook, the office hook, the Jira
   site, a git-diff mod. The floor reads the machine with one shell run, at
   start and every minute. Hidden items are kept in
   `data/jazz-office-setup.json` (shared `office.setupHidden`);

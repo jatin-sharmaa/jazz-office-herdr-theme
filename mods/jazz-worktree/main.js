@@ -284,7 +284,7 @@ export default class Worktree extends View {
     // Closing the space queues the kills. Wait for its programs to stop writing.
     const deadline = Date.now() + 10_000;
     while (this.closingTerminals?.size && terminals().some((t) => t.state === "live" && this.closingTerminals.has(t.address))) {
-      if (Date.now() >= deadline) return "The space's terminals haven't stopped yet. Press Enter to check again.";
+      if (Date.now() >= deadline) return "The wing's terminals haven't stopped yet. Press Enter to check again.";
       await cx.sleep(50);
     }
     const force = this.dirty || mods.length > 0;

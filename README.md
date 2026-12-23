@@ -28,17 +28,19 @@ the mod, start with `mods/jazz-office/NOTES.md`.
 It checks the requirements, copies the layout, themes and mods into Herdr,
 adds the shortcuts to `keys.json` (a key you already use is kept), then asks
 about each optional extra: the Hire presets, the helper templates, and the
-Claude Code agent strip and Tickets hook. Last it checks the mods and offers
-to switch Herdr to the layout.
+Claude Code agent strip, Tickets hook and office hook. Last it checks the mods
+and offers to switch Herdr to the layout.
 
 It never overwrites anything of yours that differs: it says so and leaves it.
+(One exception: `~/.claude/hooks/keep-statusline.sh`, where it was set up
+before, is refreshed on every run; the old one is backed up.)
 Anything it does change is backed up first in
 `~/.config/herdr-app/backups/jazz-office-<time>/`. Running it again is safe.
 
 | Option | |
 | --- | --- |
 | `--yes` | install every extra without asking |
-| `--core` | only the layout, themes, mods and shortcuts |
+| `--core` | only the layout, themes, mods and shortcuts (and no layout switch) |
 | `--update` | replace files from an older copy of this package (backed up first) |
 | `--no-switch` | don't offer to switch the layout at the end |
 | `--uninstall` | remove Jazz Office: everything it added, backed up first |
@@ -47,7 +49,9 @@ Anything it does change is backed up first in
 files in `~/.claude` and the helper templates are replaced only while you
 haven't edited them.
 
-**To remove it**, run `./install.sh --uninstall`.
+**To remove it**, run `./install.sh --uninstall` in a terminal (it asks
+first). Without a terminal, as when Claude runs it for you, add `--yes`:
+otherwise it removes nothing.
 
 **After installing**, go through the checklist in `GET-STARTED.md`: the few things the
 installer can't do for you (Jira site, restarting Claude Code sessions,
@@ -82,6 +86,9 @@ list, trimmed to what applies.
   `"hooks": { "UserPromptSubmit": [ { "hooks": [ { "type": "command", "command": "~/.config/herdr-app/mods/jazz-office/ticket-hook.py", "timeout": 5 } ] } ], "PostToolUse": [ { "matcher": "Bash|mcp__.*([Aa]tlassian|[Jj]ira).*", "hooks": [ { "type": "command", "command": "~/.config/herdr-app/mods/jazz-office/ticket-hook.py", "timeout": 5 } ] } ] }`
   Then set your Jira site: the small "JIRA" in the Tickets panel, or
   "Set the Jira site" in the command palette (saved for you only).
+- **Office hook** (agents learn their helper and talk rules without them
+  being typed into their prompt): in `~/.claude/settings.json`,
+  `"hooks": { "SessionStart": [ { "hooks": [ { "type": "command", "command": "~/.config/herdr-app/mods/jazz-office/office-hook.py", "timeout": 5 } ] } ], "UserPromptSubmit": [ { "hooks": [ { "type": "command", "command": "~/.config/herdr-app/mods/jazz-office/office-hook.py", "timeout": 5 } ] } ] }`
 
 ## What it runs
 
@@ -91,9 +98,13 @@ then deletes local branches whose remote branch is gone once you confirm),
 `sf` (Salesforce orgs), `/bin/ps` (to show what a desk is running), `open`
 (Jira links) and `sh` (to read the agent-strip files and run small git
 scripts, and the worktree dialog asks a remote machine's shell for its home
-folder; `powershell.exe` on Windows). They read files only in Herdr's home
-(`claude-status/`, `data/office-tickets.jsonl`). The only network use is
-`git fetch` and `sf`, when you ask for them.
+folder; `powershell.exe` on Windows), `perl` (to read session transcripts
+for the chat), and `hc` to read, answer and message agents (the chat types
+what you write into the agent). They read Herdr's home (`claude-status/`,
+`data/office-tickets.jsonl`) and `~/.claude`: its settings, for the setup
+checklist, and session transcripts, for the chat and for the agent strip of
+a project with its own status line. The only network
+use is `git fetch` and `sf`, when you ask for them.
 
 The Tickets hook sees the prompts you type, the Bash commands your agents run
 with their output, and Jira tool replies; it only writes to
@@ -179,7 +190,8 @@ tests, Review changes, Commit, Open PR, Summarise). Your own list goes in
 
 Settings › Look, with Jazz Office shown: Terminal (bottom / right), Lounge,
 Tickets panel, Header (full / compact), Agent strip, Agent card (drawer /
-floating), Animations (full / calm / off).
+floating), Claude agents (chat / terminal), Chat text (small to larger), Helpers, Talk, Animations (full /
+calm / off).
 
 **Battery.** Animations is Calm by default: people stay still unless they need
 you (they still wave), and desk screens change every few seconds. Full makes

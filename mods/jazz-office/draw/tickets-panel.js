@@ -53,7 +53,11 @@ function ticketCard(t, view, now) {
       .when(people.length > 4, (e2) => e2.child(div().text_size(9).text_color(C.dim).child(`+${people.length - 4}`))))));
 }
 
-export function drawTicketsPanel(world, scene, model, view) {
+// How far above the world's bottom edge the window's bottom edge is, plus 12.
+export const windowBottom = (scene) => 12 + Math.max(0, (scene.worldH || 0) - (scene.h || scene.worldH || 0));
+
+// `reserve`: room left at the bottom for the Needs you panel (needsDock).
+export function drawTicketsPanel(world, scene, model, view, reserve = 0) {
   const pane = scene.ticketsPanel;
   const tv = model.tickets;
   const now = Date.now();
@@ -87,8 +91,9 @@ export function drawTicketsPanel(world, scene, model, view) {
         .child(div().flex_1())
         .when(tv.doneToday > 0, (e2) => e2.child(div().text_size(9).text_color(C.dim).child(`${tv.doneToday} today`)))))
       .when(doneOpen, (e2) => e2.children(doneList.map((t) => ticketCard(t, view, now)))));
-  // Under the lounge, down to the floor's bottom edge.
-  world.child(v_flex().id("tickets-panel").absolute().left(pane.x).top(pane.y).w(pane.w).bottom(12)
+  // Under the lounge, down to the bottom of the window (not of a floor taller
+  // than it), less the room Needs you takes under it.
+  world.child(v_flex().id("tickets-panel").absolute().left(pane.x).top(pane.y).w(pane.w).bottom(windowBottom(scene) + reserve).min_h(80)
     .rounded(16).bg(C.lounge).border(1).border_color(C.loungeEdge).px(10).pt(8).pb(10).gap(4)
     .child(h_flex().w_full().gap(6).items_center()
       .child(div().text_size(10).font_weight(700).text_color(C.dim).child("TICKETS"))

@@ -1,8 +1,7 @@
-// Hire, Standup and the desks picker.
-import { demoOn, spaces, panes, agents } from "../core/source.js";
-import { shared, openOverlay, props, run, closeOverlay, setShared, hc } from "herdr";
+// Hire and the desks picker. Standup is office/standup.js.
+import { demoOn, spaces, panes } from "../core/source.js";
+import { shared, openOverlay, props, run, closeOverlay, setShared } from "herdr";
 import { newHirePane } from "../floor/people.js";
-import { answerText, deliver } from "../agents/send.js";
 import { readJson, CATALOG_STORE } from "./store.js";
 
 // The installed-agent list is slow to build (knownAgents() probes every program),
@@ -38,17 +37,6 @@ export class Hire {
     run("agent.focus", { terminal: address });
     const overlay = props()?.overlay;
     if (overlay) closeOverlay(overlay);
-  }
-
-  openStandup() {
-    openOverlay({
-      mod: "jazz-office",
-      props: { role: "standup" },
-      kind: "dialog",
-      width: 440,
-      height: 280,
-      frame: "none",
-    });
   }
 
   closeHire() {
@@ -92,31 +80,5 @@ export class Hire {
       else if (now - (pending.at || 0) < 30000) left.push(pending);
     }
     setShared("office.hireNames", left);
-  }
-
-  sendStandup(cx) {
-    if (shared("office.allowSend") !== true) {
-      this.note = "Sending is off.";
-      cx.notify();
-      return;
-    }
-    const text = answerText(this.replyText);
-    if (!text) {
-      this.note = "Write the job first.";
-      cx.notify();
-      return;
-    }
-    const idle = agents().filter((agent) => agent.status === "idle").slice(0, 12);
-    cx.spawn(async (cx2) => {
-      let sent = 0;
-      let waiting = 0;
-      for (const agent of idle) {
-        const result = await deliver((args) => hc(args), agent.address, text, shared("office.allowSend") === true);
-        if (result.ok) sent += 1;
-        else if (result.waiting) waiting += 1;
-      }
-      this.note = waiting ? `Sent to ${sent}. Skipped ${waiting}: waiting on a question.` : `Sent to ${sent}.`;
-      cx2.notify();
-    });
   }
 }

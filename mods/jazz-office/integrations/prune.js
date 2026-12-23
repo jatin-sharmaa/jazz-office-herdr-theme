@@ -120,7 +120,11 @@ export async function prune(root, picked, on) {
   for (const want of picked) {
     const ref = now.get(want.name);
     if (!ref) { out.push({ name: want.name, ok: false, sha: want.short || null, message: "already gone" }); continue; }
-    const why = ref.sha !== want.sha ? "has new commits since the preview" : skipReason(ref, { ...s, fetched: null });
+    // Its remote branch must still be gone: pushed again since the preview,
+    // it is somebody's work again.
+    const why = ref.sha !== want.sha ? "has new commits since the preview"
+      : !ref.gone ? "its remote branch is back"
+      : skipReason(ref, { ...s, fetched: null });
     if (why) { out.push({ name: want.name, ok: false, sha: ref.short, message: `kept: ${why}` }); continue; }
     const r = await git(["branch", "-D", want.name], root, on);
     if (r.code === 0) out.push({ name: want.name, ok: true, sha: deletedSha(r.stdout) || ref.short, message: String(r.stdout).trim() });

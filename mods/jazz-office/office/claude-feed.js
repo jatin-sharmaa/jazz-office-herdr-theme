@@ -1,7 +1,14 @@
 // The agent strip's feed: the focused Claude agent's status-line figures.
-import { demoOn, agents } from "../core/source.js";
-import { readTextFile, checking, focused, appHome, shared, run, hc, setShared, layoutOptions } from "herdr";
+import { demoOn, agents, panes } from "../core/source.js";
+import { readTextFile, checking, focused, appHome, shared, run, hc, setShared, layoutOptions, exec } from "herdr";
 import { deliverCompact } from "../agents/send.js";
+import { TRANSCRIPT_SCRIPT, parseTranscriptRead, feedFromTranscript } from "../agents/transcript.js";
+
+// How often the transcript is read again for the same agent (ms), and how far
+// behind its transcript a status file may be before it counts as not written
+// any more (s): the project's own status line took over.
+const TRANSCRIPT_EVERY = 10000;
+const STATUS_STALE = 300;
 
 // The agent's Claude Code task list, as "done of total" and the task in hand.
 // Tasks are numbered files 1..N in tasks_dir, N in .highwatermark; deleted
@@ -63,7 +70,12 @@ export class ClaudeFeed {
     }
     if (this.claudeReading) return;
     this.claudeReading = true;
+    // Each read has a number: one the refresh button replaced lands nowhere,
+    // and a read that throws can't leave the strip stuck "reading".
+    const readId = (this.claudeReadId || 0) + 1;
+    this.claudeReadId = readId;
     cx.spawn(async (cx2) => {
+     try {
       let data = null;
       try {
         const text = await readTextFile(`${appHome()}/claude-status/${address}.json`);
@@ -71,6 +83,9 @@ export class ClaudeFeed {
       } catch {
         data = null;
       }
+      // No status file, or one the status line stopped writing (the project
+      // has its own): the figures from the session's transcript instead.
+      data = await this.transcriptFallback(address, data);
       // The task list changes only as the session does, and the status line
       // writes on every change: re-read it when that file's `updated` moves.
       let tasks = null;
@@ -82,7 +97,7 @@ export class ClaudeFeed {
           this.tasksRead = { key, tasks };
         }
       }
-      this.claudeReading = false;
+      if (readId !== this.claudeReadId) return;
       const person = this.peopleNow().find((p) => p.address === address);
       const who = {
         address,
@@ -101,7 +116,40 @@ export class ClaudeFeed {
       const missing = turn && turn.end ? { nofeed: true } : { waiting: true };
       this.setClaude(data && typeof data === "object" ? { ...data, ...who } : { ...who, ...missing });
       cx2.notify();
+     } catch {
+      /* the next tick reads again */
+     } finally {
+      if (readId === this.claudeReadId) this.claudeReading = false;
+     }
     });
+  }
+
+  // The strip's figures from the transcript when the status-line file is
+  // missing or stale (agents/transcript.js). Read at most every
+  // TRANSCRIPT_EVERY per agent; the refresh button reads at once.
+  async transcriptFallback(address, data) {
+    const memo = this.transcriptMemo && this.transcriptMemo.address === address ? this.transcriptMemo : null;
+    let feed = memo ? memo.feed : null;
+    if (!memo || this.claudeForce || Date.now() - memo.at > TRANSCRIPT_EVERY) {
+      this.claudeForce = false;
+      const cwd = panes().find((p) => p && p.terminal === address)?.cwd || "";
+      let read = {};
+      try {
+        const res = await exec("/bin/sh", ["-c", TRANSCRIPT_SCRIPT, "sh", `${appHome()}/claude-status`, address, cwd], { timeout: 4000 });
+        read = parseTranscriptRead(res?.stdout);
+      } catch { read = {}; }
+      // Without the office hook's note the newest transcript in the folder is
+      // a guess: with another Claude agent in the same folder it could be
+      // theirs, so show nothing rather than someone else's figures.
+      const ambiguous = read.via === "newest" && cwd
+        && agents().some((a) => a.address !== address && (a.app === "claude-code" || a.program?.key === "claude")
+          && panes().find((p) => p && p.terminal === a.address)?.cwd === cwd);
+      feed = ambiguous ? null : feedFromTranscript(read, this.statusFiles || []);
+      this.transcriptMemo = { address, at: Date.now(), feed };
+    }
+    if (!feed) return data;
+    const fresh = data && typeof data === "object" && Number(data.updated) >= feed.updated - STATUS_STALE;
+    return fresh ? data : feed;
   }
 
   // The banner's refresh button: re-pick the agent and re-read its feed now,
@@ -109,6 +157,7 @@ export class ClaudeFeed {
   refreshClaude(cx) {
     this.claudeReading = false;
     this.claudeLast = null;
+    this.claudeForce = true;
     this.claudeRefreshing = Date.now();
     this.watchClaude(cx);
     cx.notify();

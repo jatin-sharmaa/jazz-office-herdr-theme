@@ -24,9 +24,9 @@ it changes, and is safe to run again. To update later: pull, then
 
 The installer copies files and merges settings. These are the things it can't
 do for you. The office lists the ones it can see are missing (jq, the status
-line, the Tickets hook, the Jira site, a git-diff mod) in a **Finish setting
-up** card on the floor; Hide removes an item, and "Show the setup checklist"
-in the command palette brings them back.
+line, the Tickets hook, the office hook, the Jira site, a git-diff mod) in a
+**Finish setting up** card on the floor; Hide removes an item (Hide all, the
+lot), and "Show the setup checklist" in the command palette brings them back.
 
 ### Must do
 
@@ -38,14 +38,15 @@ in the command palette brings them back.
       layouts, or `herdr-app do layout.switch --name jazz-office`.
 - [ ] **Check that Herdr is happy:** `herdr-app status` shows no errors. If the
       office doesn't appear, restart Herdr.
-- [ ] **Restart your Claude Code sessions**, only if you added the agent strip
-      or the Tickets hook. Sessions that were already open don't pick them up;
+- [ ] **Restart your Claude Code sessions**, only if you added the agent strip,
+      the Tickets hook or the office hook. Sessions that were already open don't pick them up;
       new ones do.
 
 ### If you added the Claude Code extras
 
-- [ ] **Install `jq`** if it was missing (`brew install jq`). Without it the
-      agent strip stays empty.
+- [ ] **Install `jq`** if it was missing (`brew install jq`), then run
+      `./install.sh` again: without jq it didn't set the status line, so the
+      agent strip stays empty until it does.
 - [ ] **Pick a status line.** If the installer said Claude Code already has
       one, decide which you want. To use this one, set the `statusLine` it
       printed in `~/.claude/settings.json`.
@@ -125,8 +126,11 @@ The strip under the header shows the focused Claude agent's context, limits
 and cost. It's fed by `~/.claude/statusline.sh`, set as `statusLine` in
 `~/.claude/settings.json`, and needs `jq`. If you already had your own status
 line, the installer left it alone: you pick one. A project that sets its own
-status line in its `.claude/settings.json` keeps it: agents in that project
-show no figures in the strip and don't count towards TODAY.
+status line in its `.claude/settings.json` keeps it: for agents in that
+project the strip reads the session's transcript instead, so it shows their
+context, tokens and branch, but not their cost, and they don't count towards
+TODAY. Session and weekly limits are your account's, so they show while any
+other agent runs our status line.
 
 ### Claude Code Tickets hook (optional)
 
@@ -140,6 +144,22 @@ on in the Tickets panel. They see three things:
 Nothing leaves your machine: the hook only appends lines to
 `data/office-tickets.jsonl` in Herdr's home.
 
+### Claude Code office hook (optional)
+
+Each agent may start helpers and message other agents as Settings › Look ›
+Helpers and Talk (or its card) allow. Without this hook the office types
+those rules into the agent's prompt, so they show up in your conversation.
+With it (`mods/jazz-office/office-hook.py`), Claude Code adds them to the
+agent's context instead:
+- when a session starts (`SessionStart`), and
+- before a prompt (`UserPromptSubmit`), only when they changed since.
+
+It reads the agent's `office.*` labels with `hc get`; a helper is also told
+how to ask to go home. It also notes the session's transcript path in
+`claude-status/sessions/`, for the agent strip, and keeps a small state file
+per session in your temp folder. Other agent programs (no hooks)
+still get the rules typed in.
+
 ### Settings › Look
 
 With Jazz Office shown. Defaults in **bold**. The office's own buttons
@@ -149,12 +169,15 @@ settings.
 | Setting | Choices | What it does |
 | --- | --- | --- |
 | Terminal | **Bottom** · Right | Where the terminal sits next to the floor. With Right, the rail becomes a full-width status bar at the bottom. |
-| Lounge | **Compact** · Hidden | The lounge above the Tickets panel, or none: idle agents doze at their desks. |
+| Lounge | **Compact** · Hidden | The lounge above the Tickets panel, or none: idle agents doze at their desks. Also "Show or hide the lounge" in the palette. |
 | Tickets panel | **On** · Off | The Jira keys your agents are working on, in the left column. |
 | Header | **Full** · Compact | Full: title, tagline and big counters (74px). Compact: one 48px line, counters as pills. |
 | Agent strip | **On** · Off | The focused Claude agent's context, limits and cost under the header. |
 | Agent card | **Drawer** · Floating | Drawer docks on the floor's right edge and the floor moves aside. Floating sits over the floor. |
+| Claude agents | **Chat** · Terminal | Chat: a Claude agent shows as a conversation where its terminal was. Terminal: as it runs. |
+| Chat text | Small · **Normal** · Large · Larger | The size of the chat's text. A− and A+ in the chat's header change it too. |
 | Helpers | Off · **2** · 4 · 6 | How many helper agents each agent may start with `hc run`, unless its card says otherwise. |
+| Talk | Off · Family · **Wing** · Anyone | Who each agent may message with `hc send`, unless its card says otherwise. Family: its parent and helpers. |
 | Animations | Full · **Calm** · Off | Calm saves battery: people stay still unless they need you (they still wave), and desk screens change every few seconds. Full moves everything, which keeps Herdr redrawing about 30 times a second. Off: nothing moves. |
 
 ## Everything the office does
@@ -216,15 +239,50 @@ palette: felt, burgundy, brass, teal, plum and olive.
 **Tickets panel.** The Jira keys your agents are working on.
 - Filled by the Claude Code hook from the prompts you send; add keys by hand
   with **+ Add**.
-- Each ticket shows which agents have it and how long ago; mark it done or
-  remove it (it comes back if mentioned again).
+- Each ticket shows which agents have it and how long ago. Its ⋯: Open in
+  Jira, Rename, Pin, Open PR, Mark done / Reopen, Remove (it comes back if
+  mentioned again). Tickets done this week fold into a DONE list.
+- **Clear** (press twice) empties the panel, like "Clear all tickets" in the
+  palette.
 - No Jira access needed: the site is only used to open links.
+
+**Needs you.** At the bottom of the left column, under Tickets, every agent
+and helper waiting on you, grouped by wing, longest wait first. It stays in
+view however far you scroll the floor (with no left column, it sits bottom
+left).
+- Each row shows the question and the command, with **Yes**, **No**,
+  **Always…** (asks you to confirm) and **Open chat**. The keys each button
+  sends are written under it.
+- Yes, No and Always answer in place: the terminal stays on the agent you
+  are working with. The row goes once the agent stops asking.
+- With sending to agents off, or a question the office can't read, the row
+  only has Open chat. The header folds the panel.
+
+**Chat.** Click a Claude agent and its conversation shows where its
+terminal was; the terminal keeps running underneath.
+- Your messages, its replies, and each step it took (read a file, ran a
+  command, edited a file) as a row; click a row for the edit, the command
+  or what came back.
+- A question it asks shows as a card with **Yes**, **Always…** (asks you to
+  confirm) and **No**; questions the office can't read go to the terminal.
+- The box: **+** adds a file (`@`), **/** lists commands and your skills,
+  the model chip switches the model for this conversation only (never your
+  default), the mode chip goes to the next mode (like Shift-Tab), and
+  **Stop** (Esc) shows while it works.
+- ◷ lists earlier conversations in this folder, read only. + starts a new
+  one (`/clear`), after asking.
+- **Terminal** in the header shows the terminal, **Chat** on the
+  terminal's header comes back. Commands that open a menu of their own
+  (`/config`, `/permissions`, `/resume`) show the terminal. Pasting images
+  and replies word by word are not possible in the chat.
+- Shells and other agents always show their terminal.
 
 **Worktrees.** New and Remove worktree dialogs (the `jazz-worktree` mod).
 - Checkouts go in `<main checkout>/.claude/worktrees/<branch>`, fetching
   origin first.
 - A worktree's ⋯: Hire…, terminal here, View changes, Remove worktree.
-- A repo's ⋯: its worktrees, remove the repo.
+- A repo's ⋯: + New worktree…, Prune gone branches…, Fold into one strip,
+  Remove from wing (your files stay).
 
 **View changes.** A diff window for any checkout.
 - Click "N changed", or a worktree's ⋯ › View changes, or ⌘⇧C for the focused
@@ -235,15 +293,25 @@ palette: felt, burgundy, brass, teal, plum and olive.
   changes" opens it.
 - Needs a `git-diff` mod (not bundled).
 
-**Hire and Standup.** Start agents, and brief everyone who is free.
+**Hire and Standup.** Start agents, ask them how it's going, and brief
+everyone who is free.
 - **+ Hire** (⌘⇧N) lists the agents you have installed, plus the Claude
   presets if you added them.
-- **Standup** (⌘⇧S) lists who is idle and sends them all one message at once,
-  if sending is turned on in the layout.
+- **Standup** (⌘⇧S) lists your agents under their wings, with the idle and
+  finished ones ticked (helpers aren't listed; a wing's box ticks all of it). Needs sending
+  turned on in the layout.
+  - **Ask for status**: each picked agent says what it did, what's next and
+    what blocks it. The answers fill in as a board, blockers in red, and a
+    toast says when everyone has answered. **Reply** on an answer writes to
+    that agent alone (Enter sends). Copy summary gives you the board as text
+    to paste into a chat.
+  - **Give a job**: types the same line into each picked agent.
 
 **Helpers and going home.** Agents can start helper agents with `hc run`.
 - Each agent may start as many as Settings › Look › Helpers allows (default
-  2); helpers don't hire by default.
+  2), and message whom Talk allows (default: agents in its wing); helpers get
+  neither by default. With the office hook, Claude agents learn these rules
+  without anything typed into their prompt.
 - A finished helper asks to go home: its desk says "Done · can I go home?" and
   a toast asks you.
 - **Send home** closes its terminal and tells its parent; **Not yet** keeps it.
@@ -252,8 +320,9 @@ palette: felt, burgundy, brass, teal, plum and olive.
 **Wings.** Arrange and tidy your wings.
 - Drag a wing by its name onto another to move it, or Move up / Move down in
   its ⋯; the sidebar and ⌃1–⌃9 follow.
-- A wing's ⋯: rename, archive, delete. Fold a wing to just its strip; it
-  unfolds if someone in it needs you.
+- A wing's ⋯: Show this wing, Hire…, + Add repo…, Rename…, Move up / down,
+  Archive, Close wing… (ends its terminals). Fold a wing to just its strip;
+  it unfolds if someone in it needs you.
 
 **Closing the shop.** Roll a metal shutter down over the floor.
 - Close shop in the bottom bar or ⌘⇧K; the terminal pane hides too.
@@ -326,11 +395,14 @@ something else, the installer kept yours.
   removes worktrees when you ask; **Prune** fetches, then deletes local
   branches whose remote branch is gone, after you confirm;
 - the Salesforce CLI `sf`, to list and open orgs;
-- `/bin/ps` to show what a desk is running, `open` for Jira links, and `sh` to
-  read the agent-strip files and run small git scripts.
+- `/bin/ps` to show what a desk is running, `open` for Jira links, `sh` to
+  read the agent-strip files and run small git scripts, `perl` to read
+  session transcripts for the chat, and `hc` to read, answer and message
+  agents.
 
-They read files only in Herdr's home. The only network use is `git fetch` and
-`sf`, and only when you ask for them.
+They read Herdr's home and `~/.claude` (its settings, for the setup
+checklist, and session transcripts, for the chat and the agent strip). The only network
+use is `git fetch` and `sf`, and only when you ask for them.
 
 ## Undo or update
 
@@ -354,7 +426,9 @@ haven't edited them.
 layout, themes and mods, the `layout:jazz-office` shortcuts, the Hire presets,
 the Claude Code status line and hooks it added, the office's data files, and
 the templates and status line script while you haven't changed them. Everything
-is backed up first, and files you edited are left in place.
+is backed up first, and files you edited are left in place. It asks first;
+without a terminal (as when Claude runs it for you) pass `--yes` as well, or
+it removes nothing.
 
 ---
 

@@ -24,7 +24,7 @@
 # Lines go to ~/.config/herdr-app/data/office-tickets.jsonl. Nothing else is
 # kept, and it never blocks or changes anything: any error exits 0 with no
 # output.
-import fcntl, json, os, re, shlex, sys, time
+import fcntl, json, os, re, shlex, sys, tempfile, time
 
 KEY_RE = re.compile(r"\b([A-Z][A-Z0-9]{1,9})-(\d{1,7})\b")
 NOT_TICKETS = {
@@ -170,14 +170,28 @@ def main():
     folder = os.path.join(home, "data")
     os.makedirs(folder, exist_ok=True)
     path = os.path.join(folder, "office-tickets.jsonl")
-    with open(path, "a+", encoding="utf-8") as f:
-        fcntl.flock(f, fcntl.LOCK_EX)
-        f.seek(0)
-        lines = f.read().splitlines()
+    # The lock is its own file, and the list is written to a temp file and
+    # swapped in: the office reads without the lock and always sees a whole
+    # file, and a failed write leaves the old one.
+    with open(path + ".lock", "a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        try:
+            with open(path, encoding="utf-8") as f:
+                lines = f.read().splitlines()
+        except FileNotFoundError:
+            lines = []
         lines.append(json.dumps(row, ensure_ascii=False))
-        f.seek(0)
-        f.truncate()
-        f.write("\n".join(lines[-KEEP:]) + "\n")
+        fd, tmp = tempfile.mkstemp(dir=folder, prefix=".office-tickets-")
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as f:
+                f.write("\n".join(lines[-KEEP:]) + "\n")
+            os.replace(tmp, path)
+        except BaseException:
+            try:
+                os.unlink(tmp)
+            except OSError:
+                pass
+            raise
 
 
 try:

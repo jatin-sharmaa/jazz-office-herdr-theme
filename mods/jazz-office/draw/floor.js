@@ -11,6 +11,7 @@ import { activityOf } from "../floor/props.js";
 import { syncWords } from "../floor/wings.js";
 import { homeTilde, pillKey, menuDot, stop, castBody } from "./ui.js";
 import { CARD_DRAWER_W, detailCard } from "./card.js";
+import { needsBox, needsDock, NEEDS_GAP } from "./needs.js";
 import { drawTicketsPanel } from "./tickets-panel.js";
 import { drawSetupCard } from "./setup.js";
 import { drawShutter } from "./shutter.js";
@@ -275,12 +276,15 @@ export function drawFloor(model, view) {
       .on_hover((on, cx) => view.overRoom(rug.id, on, cx))
       .on_click((_e, cx) => { cx.stop_propagation(); view.consumeDragClick(); })
       .child(div().text_size(10).text_color(C.faint).child("⠿"))
-      .child(div().text_size(11).font_weight(700).text_color(target ? C.accent : C.ink).child(truncate(String(rug.name || "space").toUpperCase(), 28)))
+      .child(div().text_size(11).font_weight(700).text_color(target ? C.accent : C.ink).child(truncate(String(rug.name || "wing").toUpperCase(), 28)))
       .when(!!rug.meta && !hint, (el) => el.child(div().text_size(10).text_color(C.dim).whitespace_nowrap().child(rug.meta)))
       .when(!!hint, (el) => el.child(div().text_size(10).text_color(C.bubbleInk).child(`· ${hint}`)))
       .when(!!rug.id, (el) => el.child(menuDot(`room-menu-${rid}`, () => view.openRoomMenu({ space: rug.id })))));
   }
-  if (scene.ticketsPanel && model.tickets) drawTicketsPanel(world, scene, model, view);
+  // Needs you is drawn on the root (below), pinned to the window; Tickets
+  // stops above it.
+  const needs = needsBox(view, model, scene.h);
+  if (scene.ticketsPanel && model.tickets) drawTicketsPanel(world, scene, model, view, needs ? needs.h + NEEDS_GAP : 0);
   if (scene.ticketsTab) {
     const tab = scene.ticketsTab;
     world.child(stop(h_flex().id("tickets-show").absolute().left(tab.x).top(tab.y).w(tab.w).h(tab.h).px(10).gap(6).items_center()
@@ -369,6 +373,8 @@ export function drawFloor(model, view) {
   if (model.selected) root.child(detailCard(model, view));
   else { const setup = drawSetupCard(view); if (setup) root.child(setup); }
   // Last, so when it is down it covers everything on the floor.
+  const dock = needsDock(view, model, scene, needs);
+  if (dock) root.child(dock);
   root.child(drawShutter(model, view));
   return root;
 }

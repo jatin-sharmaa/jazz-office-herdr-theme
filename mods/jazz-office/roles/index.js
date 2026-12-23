@@ -8,15 +8,17 @@ import { drawHeader } from "../draw/header.js";
 import { drawClaude } from "../draw/strip.js";
 import { drawRail, drawPane } from "../draw/rail.js";
 import { drawSpaces, drawDesks, drawRoomMenu, drawTicketMenu } from "../draw/menus.js";
-import { drawHire, drawStandup } from "../draw/hire.js";
+import { drawHire } from "../draw/hire.js";
+import { drawStandup } from "../draw/standup.js";
 import { drawTicketAdd, drawBrandEditor, drawAddRepo } from "../draw/editors.js";
 import { drawDiffBar } from "../draw/diffbar.js";
 import { drawOrgPicker } from "../draw/sforg.js";
 import { drawPrune } from "../draw/prune.js";
+import { drawChat } from "../draw/chat.js";
 import { drawJiraEditor } from "../integrations/jira.js";
-import { setupFloor, setupReply, startFloor } from "./floor.js";
-import { startHeader, startClaude, setupRail, startRail } from "./bars.js";
-import { setupHire, startHire, setupTicketField, setupBrand, setupJira, setupAddRepo, startDiffBar } from "./dialogs.js";
+import { setupFloor, startFloor } from "./floor.js";
+import { startHeader, startClaude, setupRail, startRail, setupChat, startChat } from "./bars.js";
+import { setupStandup, startStandup, setupHire, startHire, setupTicketField, setupBrand, setupJira, setupAddRepo, startDiffBar } from "./dialogs.js";
 
 export const ROLES = {
   floor: { setup: setupFloor, start: startFloor },
@@ -24,8 +26,9 @@ export const ROLES = {
   claude: { start: startClaude, draw: drawClaude },
   rail: { setup: setupRail, start: startRail, draw: drawRail },
   pane: { draw: drawPane },
+  chat: { setup: setupChat, start: startChat, draw: drawChat },
   hire: { setup: setupHire, start: startHire, draw: drawHire },
-  standup: { setup: setupReply, draw: drawStandup },
+  standup: { setup: setupStandup, start: startStandup, draw: drawStandup },
   spaces: { draw: drawSpaces },
   sforg: { setup: (view) => view.initOrgPicker(), draw: drawOrgPicker },
   prune: { setup: (view, given, cx) => view.initPrune(given, cx), draw: drawPrune },

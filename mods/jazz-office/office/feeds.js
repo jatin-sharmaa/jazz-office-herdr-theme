@@ -80,6 +80,8 @@ export class Feeds {
       gauge: parseGauge(text) || (prev ? prev.gauge : null),
       askFp: asked ? asked.fp : null,
       ask: asked,
+      // Kept until readBlocked reads it again: the agent's own "approve …".
+      msg: asked && prev ? prev.msg ?? null : null,
     });
   }
 
@@ -99,6 +101,14 @@ export class Feeds {
           try {
             const result = await hc(["read", agent.address, "--lines", "40"]);
             this.storeRead({ address: agent.address, status: "blocked" }, result && result.stdout);
+            // What the agent itself reports it is asking ("approve Bash: git
+            // push"), when it says: the Needs you panel shows it as the command.
+            try {
+              const got = await hc(["get", agent.address, "--json"]);
+              const st = JSON.parse(got?.stdout || "null")?.status;
+              const head = this.heads.get(agent.address);
+              if (head) head.msg = st && typeof st.msg === "string" ? st.msg : null;
+            } catch { /* the screen read is enough */ }
           } catch {
             /* the next tick tries again */
           }
@@ -157,6 +167,16 @@ export class Feeds {
     });
   }
 
+  // Right before keys go: read the screen again and give the choice only if
+  // it is still the prompt the person saw (fp: question and command). A
+  // numbered menu's "1" would otherwise approve whatever prompt came next.
+  async liveChoice(address, seenFp, stale) {
+    const result = await hc(["read", address, "--lines", "40"]);
+    const now = readAsk((result && result.stdout) || "");
+    if (!now.ask || (seenFp != null && now.fp !== seenFp)) return null;
+    return stale?.menu ? stillSameMenu(stale, now.choice) : (now.choice || stale);
+  }
+
   async freshChoice(address, stale) {
     if (!stale?.menu) return stale;
     const result = await hc(["read", address, "--lines", "40"]);
@@ -203,7 +223,9 @@ export class Feeds {
     const dir = `${appHome()}/claude-status`;
     // Status files untouched for STATUS_KEEP_DAYS are deleted first: one is
     // written per terminal and nothing else ever removes them.
+    // So are the office hook's transcript notes (sessions/<terminal>.txt).
     const script = `find "$1" -maxdepth 1 -name '*.json' -mtime +${STATUS_KEEP_DAYS} -delete 2>/dev/null; `
+      + `find "$1/sessions" -maxdepth 1 -name '*.txt' -mtime +${STATUS_KEEP_DAYS} -delete 2>/dev/null; `
       + 'for f in "$1"/*.json; do [ -f "$f" ] && { printf "%s\\t" "${f##*/}"; cat "$f"; echo; }; done';
     exec("/bin/sh", ["-c", script, "sh", dir], { timeout: 4000 })
       .then((res) => {
@@ -221,6 +243,8 @@ export class Feeds {
         let total = 0;
         let sessions = 0;
         const present = new Set();
+        // Every status file, for the strip's transcript fallback (limits and context scale).
+        const files = [];
         for (const line of String(res?.stdout || "").split("\n")) {
           const tab = line.indexOf("\t");
           if (tab < 0) continue;
@@ -229,6 +253,7 @@ export class Feeds {
           let d = null;
           try { d = JSON.parse(line.slice(tab + 1)); } catch { continue; }
           if (!d) continue;
+          files.push({ id, d });
           const cost = Number(d.cost) || 0;
           const updated = Number(d.updated) || 0;
           // Not written today: all of it was spent before midnight.
@@ -242,6 +267,7 @@ export class Feeds {
         }
         // Forget terminals whose status file is gone.
         for (const id of Object.keys(last)) if (!present.has(id)) { delete last[id]; delete base[id]; delete seen[id]; }
+        this.statusFiles = files;
         writeJson(COST_STORE, { day, base, last, seen });
         setShared("office.costToday", { total, sessions, at: Date.now() });
       })

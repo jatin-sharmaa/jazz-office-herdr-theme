@@ -53,9 +53,14 @@ SEVEN_D=${F[12]};     EXCEEDS_200K=${F[13]}
 FIVE_H_AT=${F[14]};   SEVEN_D_AT=${F[15]}
 
 # ── Colors ────────────────────────────────────────────────────────────────────
-CYAN='\033[36m'; GREEN='\033[32m'; YELLOW='\033[33m'; RED='\033[31m'
-DIM='\033[2m'; RESET='\033[0m'
+# Real escape characters, so rows print with %s: text from the repo (commit
+# subject, branch, folder) is never read for backslash escapes.
+CYAN=$'\033[36m'; GREEN=$'\033[32m'; YELLOW=$'\033[33m'; RED=$'\033[31m'
+DIM=$'\033[2m'; RESET=$'\033[0m'
 SEP=" ${DIM}|${RESET} "
+
+# Drops control characters (escape sequences, newlines) from repo text.
+plain() { printf '%s' "$1" | tr -d '\000-\037\177'; }
 
 # ── Formatting ────────────────────────────────────────────────────────────────
 COST_FMT=$(printf '$%.4f' "$COST")
@@ -105,7 +110,8 @@ reset_in() {
     else                       printf '%dm' "$m"; fi
 }
 
-DIR_NAME="${CURRENT_DIR##*/}"; [ -z "$DIR_NAME" ] && DIR_NAME="?"
+DIR_NAME=$(plain "${CURRENT_DIR##*/}"); [ -z "$DIR_NAME" ] && DIR_NAME="?"
+MODEL=$(plain "$MODEL"); AGENT_NAME=$(plain "$AGENT_NAME")
 
 # ── Cached git status (5s TTL, keyed by session_id) ──────────────────────────
 GIT_CACHE="$(claude_tmp_dir 2>/dev/null || printf '/tmp')/statusline-git-v2-${SESSION_ID}"
@@ -118,13 +124,18 @@ git_stale() {
 
 if git_stale; then
     if git -C "$GIT_DIR_ARG" rev-parse --git-dir > /dev/null 2>&1; then
-        _BR=$(git -C "$GIT_DIR_ARG" branch --show-current 2>/dev/null)
-        _HASH=$(git -C "$GIT_DIR_ARG" rev-parse --short HEAD 2>/dev/null)
-        _ST=$(git -C "$GIT_DIR_ARG" diff --cached --numstat 2>/dev/null | wc -l | tr -d ' ')
-        _MD=$(git -C "$GIT_DIR_ARG" diff --numstat 2>/dev/null | wc -l | tr -d ' ')
-        _AH=$(git -C "$GIT_DIR_ARG" rev-list --count "origin/${_BR}..HEAD" 2>/dev/null || echo 0)
+        # One status call for branch, head, ahead and the counts. Optional
+        # locks off: it never takes index.lock from under an agent's commit,
+        # and it counts files without diffing their contents.
+        _STATUS=$(git -C "$GIT_DIR_ARG" --no-optional-locks status --porcelain=v2 --branch 2>/dev/null)
+        _BR=$(printf '%s\n' "$_STATUS" | awk '$1 == "#" && $2 == "branch.head" && $3 != "(detached)" { print $3 }')
+        _HASH=$(printf '%s\n' "$_STATUS" | awk '$1 == "#" && $2 == "branch.oid" && $3 != "(initial)" { print substr($3, 1, 7) }')
+        _AH=$(printf '%s\n' "$_STATUS" | awk '$1 == "#" && $2 == "branch.ab" { sub(/^\+/, "", $3); print $3 }')
+        _ST=$(printf '%s\n' "$_STATUS" | awk '($1 == "1" || $1 == "2") && substr($2, 1, 1) != "." { n++ } END { print n + 0 }')
+        _MD=$(printf '%s\n' "$_STATUS" | awk '(($1 == "1" || $1 == "2") && substr($2, 2, 1) != ".") || $1 == "u" { n++ } END { print n + 0 }')
+        _AH=${_AH:-0}
         # Last commit subject, cut at a word boundary (max 30 chars) with an ellipsis.
-        _MSG=$(git -C "$GIT_DIR_ARG" log -1 --format="%s" 2>/dev/null | awk -v max=30 '{
+        _MSG=$(git -C "$GIT_DIR_ARG" --no-optional-locks log -1 --format="%s" 2>/dev/null | tr -d '\000-\011\013-\037\177' | awk -v max=30 '{
             if (length($0) > max) {
                 out = substr($0, 1, max)
                 for (i = length(out); i > 0; i--) {
@@ -139,12 +150,12 @@ if git_stale; then
     fi
 fi
 
-BRANCH=$(sed -n '1p' "$GIT_CACHE")
+BRANCH=$(plain "$(sed -n '1p' "$GIT_CACHE")")
 HASH=$(sed -n '2p' "$GIT_CACHE")
 STAGED=$(sed -n '3p' "$GIT_CACHE");     STAGED=${STAGED:-0}
 MODIFIED=$(sed -n '4p' "$GIT_CACHE");   MODIFIED=${MODIFIED:-0}
 AHEAD=$(sed -n '5p' "$GIT_CACHE");      AHEAD=${AHEAD:-0}
-LAST_MSG=$(sed -n '6p' "$GIT_CACHE")
+LAST_MSG=$(plain "$(sed -n '6p' "$GIT_CACHE")")
 
 # ── Feed for the Herdr office banner (only inside Herdr) ─────────────────────
 if [ -n "$HC_TERMINAL_ID" ]; then
@@ -195,7 +206,7 @@ ROW1="${CYAN}${MODEL}${RESET}${SEP}📁 ${DIR_NAME}${SEP}🌿 ${BRANCH}"
 [ -n "$LAST_MSG" ] && ROW1="${ROW1} ${LAST_MSG}"
 ROW1="${ROW1}${GIT_EXTRAS}"
 [ -n "$AGENT_NAME" ] && ROW1="${ROW1}${SEP}🧩 ${AGENT_NAME}"
-printf '%b\n' "$ROW1"
+printf '%s\n' "$ROW1"
 
 # Row 2: context window | 5-hour session window | weekly window
 if [ -n "$PCT" ]; then
@@ -216,11 +227,11 @@ rate_part() {
 }
 [ -n "$FIVE_H" ]  && ROW2="${ROW2}${SEP}$(rate_part session "$FIVE_H" "$FIVE_H_AT")"
 [ -n "$SEVEN_D" ] && ROW2="${ROW2}${SEP}$(rate_part weekly "$SEVEN_D" "$SEVEN_D_AT")"
-printf '%b\n' "  $ROW2"
+printf '%s\n' "  $ROW2"
 
 # Row 3: cost | tokens (last call / Σ session) | elapsed
 ROW3="${YELLOW}${COST_FMT}${RESET}${SEP}"
 ROW3="${ROW3}${DIM}in:${RESET} $(fmt_tokens "$LAST_IN") ${DIM}/ Σ${RESET} $(fmt_tokens "$INPUT_TOK")"
 ROW3="${ROW3} ${DIM}·${RESET} ${DIM}out:${RESET} $(fmt_tokens "$LAST_OUT") ${DIM}/ Σ${RESET} $(fmt_tokens "$OUTPUT_TOK")"
 ROW3="${ROW3}${SEP}${DURATION_FMT}"
-printf '%b\n' "  $ROW3"
+printf '%s\n' "  $ROW3"

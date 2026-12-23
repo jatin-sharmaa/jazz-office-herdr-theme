@@ -10,10 +10,11 @@ import { spaces, agents, panes } from "../core/source.js";
 import { C, ART, statusOf } from "../core/theme.js";
 import { safeId, truncate } from "../core/text.js";
 import { dirtBadge } from "../agents/dirt.js";
-import { HEAD_TINT, pressure, headBadge } from "../agents/head.js";
+import { HEAD_TINT, pressure } from "../agents/head.js";
 import { withShells } from "../floor/people.js";
 import { floorToggleSpec } from "../core/collapse.js";
 import { stop, iconOf, fits, measure } from "./ui.js";
+import { setLayoutOption } from "../office/layout.js";
 
 function spaceChips() {
   const hidden = archivedIds(shared("office.archive"));
@@ -113,27 +114,53 @@ export function drawPane(view) {
   if (!pane) return div().id("office-pane-empty");
   const meta = (shared("office.meta") || {})[pane.terminal] || {};
   const st = pane.status ? statusOf(pane.status === "working" || pane.status === "blocked" || pane.status === "done" || pane.status === "idle" ? pane.status : "unsure") : null;
-  const name = pane.name || pane.program?.name || "Terminal";
-  return h_flex().id(`office-pane-${safeId(pane.pane)}`).size_full().px(10).gap(8).items_center().bg(C.card2)
+  const agent = agents().find((a) => a.address === pane.terminal);
+  const claude = !!agent && (agent.app === "claude-code" || agent.program?.key === "claude");
+  // The person's name, as on the floor; a pane someone renamed keeps its name.
+  let person = null;
+  try { person = view.personOf(pane.terminal); } catch { person = null; }
+  const program = pane.program?.name || "";
+  const name = (pane.name && pane.name !== program ? pane.name : person?.name) || pane.name || program || "Terminal";
+  const where = [meta.branch, meta.dir].filter(Boolean).join(" · ");
+  const id = safeId(pane.pane);
+  const used = meta.used != null && Number.isFinite(Number(meta.used)) ? Math.round(Number(meta.used)) : null;
+  return h_flex().id(`office-pane-${id}`).size_full().pl(10).pr(6).gap(8).items_center().bg(C.card2)
     .on_hover((on, cx) => { view.hovered = on; cx.notify(); })
     .on_click(() => run("pane.focus", { pane: pane.pane }))
     .when(!!pane.program, (el) => el.child(iconOf(pane.program, 14)))
-    .child(div().font_weight(700).text_size(12).text_color(C.ink).child(truncate(name, 22)))
-    .child(div().flex_1())
-    .when(!!meta.branch, (el) => el.child(div().text_size(11).text_color(C.soft).child(truncate(meta.branch, 24))))
-    .when(!!meta.dir, (el) => el.child(div().text_size(11).text_color(C.dim).child(meta.dir)))
-    .when(meta.files > 0, (el) => el.child(div().text_size(11).font_weight(700).text_color(meta.conflicts > 0 ? C.hot : C.soft).child(dirtBadge(meta.files))))
-    .when(meta.used != null, (el) => el.child(div().text_size(11).font_weight(700).text_color(HEAD_TINT[pressure(meta.used)] || C.dim).child(headBadge(meta.used))))
-    .when(!!st, (el) => el.child(div().px(6).h(18).flex().items_center().rounded(5).text_size(10).font_weight(700).text_color(st.fg).child(st.label)))
-    .when(view.hovered, (el) => el
-      .child(paneButton(`split-${safeId(pane.pane)}`, "split", () => run("pane.split", { pane: pane.pane, direction: "right" })))
-      .child(paneButton(`zoom-${safeId(pane.pane)}`, pane.zoomed ? "unzoom" : "zoom", () => run("pane.zoom", { pane: pane.pane })))
-      .child(paneButton(`close-${safeId(pane.pane)}`, "close", () => run("pane.close", { pane: pane.pane }))));
+    .child(div().flex_shrink_0().font_weight(700).text_size(12).text_color(C.ink).child(truncate(name, 22)))
+    .child(div().flex_1().min_w(0).overflow_hidden().whitespace_nowrap().text_ellipsis().text_size(11).text_color(C.dim).child(where))
+    .when(meta.files > 0, (el) => el.child(paneChip(`files-${id}`, `${dirtBadge(meta.files).replace(/^\+/, "")} changed`, meta.conflicts > 0 ? C.hot : C.soft,
+      meta.conflicts > 0 ? "Uncommitted files, some with conflicts" : "Uncommitted files in its folder")))
+    .when(used != null, (el) => el.child(paneChip(`ctx-${id}`, `ctx ${used}%`, HEAD_TINT[pressure(meta.used)] || C.dim, "How full its context window is")))
+    .when(!!st, (el) => el.child(h_flex().flex_shrink_0().gap(5).items_center()
+      .child(div().w(7).h(7).rounded(4).bg(st.fg))
+      .child(div().text_size(10).font_weight(700).text_color(st.fg).child(st.label))))
+    // A Claude agent: the same Chat | Terminal switch as the chat's header.
+    .when(claude, (el) => el.child(h_flex().flex_shrink_0().p(2).rounded(6).bg(C.chip)
+      .child(stop(div().id(`chat-${id}`).h(20).px(8).flex().items_center().rounded(4).text_size(11).font_weight(600).text_color(C.dim).cursor_pointer()
+        .hover((s) => s.text_color(C.ink))
+        .tooltip("Show it as a chat")
+        .on_click((_e, cx) => { cx.stop_propagation(); setLayoutOption("agent_view", "chat"); })
+        .child("Chat")))
+      .child(div().h(20).px(8).flex().items_center().rounded(4).bg(C.raised).text_size(11).font_weight(600).text_color(C.bright).child("Terminal"))))
+    .child(h_flex().flex_shrink_0().gap(1)
+      .child(paneButton(`split-${id}`, "◫", "Split right", view.hovered, () => run("pane.split", { pane: pane.pane, direction: "right" })))
+      .child(paneButton(`zoom-${id}`, pane.zoomed ? "⤡" : "⤢", pane.zoomed ? "Unzoom" : "Zoom", view.hovered, () => run("pane.zoom", { pane: pane.pane })))
+      .child(paneButton(`close-${id}`, "✕", "Close the pane (ends its terminal)", view.hovered, () => run("pane.close", { pane: pane.pane }))));
 }
 
-function paneButton(id, label, action) {
-  return stop(div().id(id).px(6).h(18).flex().items_center().rounded(4).text_size(10).text_color(C.soft).cursor_pointer()
-    .hover((s) => s.bg(C.hover))
+function paneChip(id, label, color, tip) {
+  return div().id(id).flex_shrink_0().h(18).px(6).flex().items_center().rounded(5).bg(C.chip)
+    .text_size(10).font_weight(700).text_color(color).tooltip(tip).child(label);
+}
+
+// Always there, so nothing moves on hover; faint until the header is.
+function paneButton(id, glyph, tip, lit, action) {
+  return stop(div().id(id).w(22).h(20).flex().items_center().justify_center().rounded(4).text_size(12)
+    .text_color(lit ? C.soft : C.faint).cursor_pointer()
+    .hover((s) => s.bg(C.hover).text_color(C.ink))
+    .tooltip(tip)
     .on_click((_e, cx) => { cx.stop_propagation(); action(); })
-    .child(label));
+    .child(glyph));
 }

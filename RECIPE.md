@@ -4,7 +4,9 @@ Your coding agents as staff of a 1920s jazz-club office. Each Herdr space is a
 coloured **wing**, each git repo a room inside it, each worktree an alcove, and
 every agent sits at a desk with a monitor that shows what it is doing. Idle
 agents go to a small lounge, agents that need you stand up and wave, and a
-Tickets panel tracks the Jira keys your agents are on, open until a PR is created. The terminal sits beside
+Tickets panel tracks the Jira keys your agents are on, open until a PR is created.
+Under it, Needs you lists every agent waiting on you, with Yes / No / Always
+and Open chat, so you answer without leaving the agent you are in. The terminal sits beside
 or below the office.
 
 ![Jazz Office](preview.png)
@@ -71,17 +73,22 @@ accent `#d9700a`), following the system's appearance.
 - Click the title to rename the office (title and tagline, per person).
 - "N changed" chip or a worktree's ⋯ → View changes: a window with the diff
   (Uncommitted / vs the base branch, Refresh, Close).
-- A wing's ⋯: rename, archive, delete; a repo's ⋯: worktrees, remove; a
-  worktree's ⋯: Hire…, terminal here, View changes, Remove worktree.
+- A wing's ⋯: Show this wing, Hire…, + Add repo…, Rename…, Move up / down,
+  Archive, Close wing…; a repo's ⋯: + New worktree…, Prune gone branches…,
+  Fold, Remove from wing (files stay); a worktree's ⋯: Hire…, terminal here,
+  View changes, Remove worktree.
 - When an agent finishes with uncommitted files, a toast "Review <name>'s
   changes" opens the diff when clicked.
 - Settings › Look options: Terminal (bottom/right), Lounge (compact/hidden),
   Tickets panel, Header (full/compact), Agent strip, Agent card
-  (drawer/floating), Animations (full/calm/off; calm by default, see
+  (drawer/floating), Claude agents (chat/terminal), Chat text
+  (small/normal/large/larger, also A− / A+ in the chat), Helpers (off/2/4/6),
+  Talk (off/family/wing/anyone),
+  Animations (full/calm/off; calm by default, see
   `core/motion.js`). The office's own buttons write the same options.
 - Keys (this layout only): ⌘⇧N Hire, ⌘⇧S Standup, ⌘⇧C view changes of the
   focused agent, ⌘⇧O collapse floor, ⌘⇧T Tickets, ⌘⇧R terminal side, ⌘⇧I
-  agent card.
+  agent card, ⌘⇧K close or open shop.
 
 ## Built from
 
@@ -117,8 +124,12 @@ accent `#d9700a`), following the system's appearance.
   the Hire menu (entries with `run`); `templates/*.md` are herdr-core
   templates (frontmatter `name`, `description`, `command`; body =
   instructions) for helpers started with `hc run <template> "<task>"`.
-- **Helpers**: layout option `helpers` grants every top-level agent N helpers
-  (`office/perms.js` `applyHelperDefault`, card records marked `byDefault`).
+- **Helpers and Talk**: layout options `helpers` (default 2) and `talk`
+  (default `space`, "Wing") grant every top-level agent N helpers and whom it
+  may message (`office/perms.js` `applyHelperDefault`, card records marked
+  `byDefault`). Claude agents with the office hook (`office-hook.py`,
+  SessionStart + UserPromptSubmit) get these rules in their context; other
+  agents get them typed in.
   A helper asks to go home with the label `office.done=1` (`office/home.js`):
   bubble, toast, card box with its last words (`hc read`), Send home =
   `pane.close` (or `hc kill` + `hc rm`) plus a note to its parent.
@@ -127,9 +138,26 @@ accent `#d9700a`), following the system's appearance.
   `~/.sf/config.json`; `sf org list --skip-connection-status --json`),
   `office/sforg.js` (rail timer, picker steps), `draw/sforg.js` (bar item,
   dialog role `sforg`).
-- **Setup checklist**: a card top right of the floor, "Finish setting up",
+- **Standup**: a dialog with one list of agents under their wings (idle and
+  done ticked; helpers and archived wings left out; a wing's box ticks all of
+  it) and two tabs.
+  Ask for status asks each to answer with `hc label` (did / next / blocked,
+  tagged with the round), and shows a board of the answers, blockers in red,
+  with Reply on each answer (a box under it; Enter types into that agent
+  only), Copy summary and New round; a toast when all have answered. Give a
+  job types one line into each.
+- **Chat**: the focused Claude agent shows as a conversation in place of its
+  terminal (Settings › Look › Claude agents, or the palette's "Show Claude
+  agents as a chat or as their terminal"). Your messages, its replies, its
+  steps as rows that open, the question card (Yes, Always…, No), and a box
+  with + (a file, @), / (commands and skills), the model (this session
+  only), the mode (Shift-Tab), Stop and Send. ◷ opens earlier
+  conversations read only; + starts a new one (/clear, asked first).
+  Terminal in its header shows the terminal; Chat on the terminal's header
+  goes back. Other agents show their terminal.
+- **Setup checklist**: a card bottom right of the floor, "Finish setting up",
   lists what is missing for the parts that are on (jq, our status line, the
-  Tickets hook, the Jira site, a git-diff mod), each with its fix where the
+  Tickets hook, the office hook, the Jira site, a git-diff mod), each with its fix where the
   office can do it (copy `brew install jq`, Set site) and Hide. Gone once
   everything is done or hidden; the palette's "Show the setup checklist"
   brings hidden items back.
@@ -141,7 +169,8 @@ accent `#d9700a`), following the system's appearance.
   branches and main/master/develop are listed as kept. Afterwards it lists
   `git branch <name> <sha>` for each deleted branch.
 - **Claude Code side** (optional): `claude/statusline.sh` as the status line
-  feeds the agent strip; `mods/jazz-office/ticket-hook.py` as a
+  feeds the agent strip (in a project with its own status line, the strip
+  reads the session transcript instead, without cost); `mods/jazz-office/ticket-hook.py` as a
   `UserPromptSubmit` hook feeds Tickets and, as a `PostToolUse` hook on Bash,
   sees `gh pr create` and marks the ticket done (keys in the command, else
   the agent's latest ticket). The panel lists open tickets, then a folded

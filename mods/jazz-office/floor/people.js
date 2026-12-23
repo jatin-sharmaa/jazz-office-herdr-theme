@@ -175,6 +175,7 @@ export function buildPeople({ agents, spaces, panes, casts, seats, since, dirt, 
       bubble: asking ? asking.bubble : null,
       said: asking ? asking.said : [],
       askCommand: asking && asking.command ? asking.command : [],
+      askMsg: asking && read.msg ? read.msg : null,
       choice: asking ? asking.choice : null,
       seat: seats && seats[agent.address] ? seats[agent.address].n : 0,
       focused: !!agent.focused,
@@ -213,29 +214,4 @@ export function buildPeople({ agents, spaces, panes, casts, seats, since, dirt, 
 
 export function cwdKey(machine, cwd) {
   return `${machine || ""}\n${cwd || ""}`;
-}
-
-export function groupsOf(people, spaces, rooms) {
-  const order = [];
-  for (const space of spaces || []) {
-    if (space?.id) order.push(space);
-  }
-  const bySpace = new Map();
-  for (const person of people) {
-    if (!bySpace.has(person.space)) bySpace.set(person.space, []);
-    bySpace.get(person.space).push(person);
-  }
-  const groups = [];
-  const seen = new Set();
-  for (const space of order) {
-    if (!bySpace.has(space.id)) continue;
-    seen.add(space.id);
-    const tint = rooms instanceof Map ? rooms.get(space.id) || null : null;
-    groups.push({ id: space.id, name: space.name || "", tint, people: bySpace.get(space.id) });
-  }
-  for (const [id, list] of bySpace) {
-    if (seen.has(id)) continue;
-    groups.push({ id, name: list[0]?.spaceName || "", tint: null, people: list });
-  }
-  return groups;
 }

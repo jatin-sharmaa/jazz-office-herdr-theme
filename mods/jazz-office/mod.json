@@ -37,7 +37,7 @@
    "words": "hire new agent claude start"
   },
   {
-   "title": "Standup: a job for everyone idle",
+   "title": "Standup: ask your agents for status, or give them a job",
    "command": "jazz-office.standup",
    "words": "standup idle broadcast send all"
   },
@@ -45,6 +45,11 @@
    "title": "View changes of the focused agent",
    "command": "jazz-office.diffFocused",
    "words": "diff changes git review uncommitted"
+  },
+  {
+   "title": "Show Claude agents as a chat or as their terminal",
+   "command": "jazz-office.chat",
+   "words": "chat terminal conversation claude view switch"
   },
   {
    "title": "Show the focused agent's card",

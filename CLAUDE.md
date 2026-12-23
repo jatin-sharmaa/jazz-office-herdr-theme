@@ -15,6 +15,11 @@
    they say so (for example `brew install jq`); the Jira site, the office
    name and the look are theirs to pick in Herdr.
 
+## When someone asks you to remove it
+
+Run `./install.sh --uninstall --yes`, after they agree: without a terminal,
+`--uninstall` alone asks nobody and removes nothing.
+
 ## When changing the mod
 
 Start with `mods/jazz-office/NOTES.md`. `RECIPE.md` describes what it does.

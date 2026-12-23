@@ -159,3 +159,32 @@ export function sideLayout(root, side) {
   }
   return tree;
 }
+
+// The chat and the terminal share one place: the `office-view` stack shows
+// `office-chat` (the chat role) or `office-work` (Herdr's terminal tabs).
+// `layout.select` picks one. A personal layout saved before the chat has the
+// terminal block alone; `chatStack(root, "add")` gives a copy with the stack
+// around it (null when there is nothing to change), `chatStack(root, "has")`
+// says whether it is there.
+export const VIEW_ID = "office-view";
+export const CHAT_ID = "office-chat";
+export const TERM_ID = "office-work";
+
+export function chatStack(root, what) {
+  if (what === "has") return !!findNode(root, VIEW_ID) && !!findNode(root, CHAT_ID);
+  if (findNode(root, VIEW_ID) || !findNode(root, TERM_ID)) return null;
+  const tree = JSON.parse(JSON.stringify(root));
+  const holder = parentOf(tree, TERM_ID);
+  if (!holder) return null;
+  const i = holder.children.findIndex((c) => c && c.id === TERM_ID);
+  const work = holder.children[i];
+  const chat = {
+    id: CHAT_ID,
+    type: "block",
+    content: { mod: "jazz-office", props: { role: "chat" } },
+    background: "canvas",
+    padding: Array.isArray(work.padding) ? work.padding.slice() : [0, 10],
+  };
+  holder.children[i] = { id: VIEW_ID, type: "stack", active: TERM_ID, size: work.size || { weight: 1 }, children: [chat, work] };
+  return tree;
+}

@@ -33,6 +33,9 @@ import { Helpers } from "./office/helpers.js";
 import { Spaces } from "./office/spaces.js";
 import { Commands } from "./office/commands.js";
 import { Setup } from "./office/setup.js";
+import { Standup } from "./office/standup.js";
+import { Needs } from "./office/needs.js";
+import { Chat } from "./office/chat.js";
 import { mix } from "./office/mix.js";
 import { ROLES } from "./roles/index.js";
 import { motion } from "./core/motion.js";
@@ -279,6 +282,8 @@ export default class Office extends View {
     this.watchHelpers(cx);
     this.applyHelperDefault(cx);
     this.watchHome();
+    this.dropStaleTrust();
+    this.watchStandup();
     this.autoPromote();
     this.watchClaude(cx);
     if (this.ticks % 2 === 0) this.readCommands(cx);
@@ -322,6 +327,8 @@ export default class Office extends View {
         shared("office.repoFold"), shared("office.wingRepos"), shared("office.shutter"),
         look("office.repos"), look("office.wingFold"), look("office.claude"),
         spaces(), layoutOptions(), this.ticketsSaved, this.selected, this.drill,
+        // Needs you: answers on their way, sent, and whether each is past its grace.
+        this.needsSignature(), this.note, this.noteFor, this.trust && this.trust.address,
       ]);
     } catch {
       return null;
@@ -397,4 +404,4 @@ export default class Office extends View {
 }
 
 // The Office's methods live in office/*.js, one file per area.
-mix(Office, Commands, Feeds, Tickets, Brand, LayoutOptions, Repos, Diff, Drag, Helpers, ClaudeFeed, Hire, Spaces, AgentActions, Perms, Home, SfOrg, Prune, Setup);
+mix(Office, Commands, Feeds, Tickets, Brand, LayoutOptions, Repos, Diff, Drag, Helpers, ClaudeFeed, Hire, Spaces, AgentActions, Perms, Home, SfOrg, Prune, Setup, Standup, Needs, Chat);
