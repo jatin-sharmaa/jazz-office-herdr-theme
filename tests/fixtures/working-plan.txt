@@ -1,0 +1,10 @@
+⏺ Bash(scripts/check.sh)
+  ⎿  check 0
+
+· Unfurling… (52s · ↓ 4.5k tokens · esc to interrupt)
+
+────────────────────────────────────────────────────────────────────────────
+❯ 
+────────────────────────────────────────────────────────────────────────────
+  ⏸ plan mode on (shift+tab to cycle)
+                                                        ◐ high · /effort

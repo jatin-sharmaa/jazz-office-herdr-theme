@@ -318,7 +318,11 @@ export function screenFacts(raw) {
 // Claude Code's /model menu as rows: { n, label, note, current, cursor }.
 export function modelRows(raw) {
   const rows = [];
-  for (const line of stripAnsi(String(raw || "")).split("\n")) {
+  // Only under the menu's title: a numbered list in the conversation above
+  // would otherwise count as rows, and the cursor walk would miss.
+  const lines = stripAnsi(String(raw || "")).split("\n");
+  const top = lines.findLastIndex((l) => /Select model/.test(l));
+  for (const line of top < 0 ? lines : lines.slice(top + 1)) {
     const m = /^\s*(❯)?\s*(\d+)\.\s+(.+?)\s*$/.exec(line);
     if (!m) continue;
     const [label, ...rest] = m[3].split(/\s{2,}/);

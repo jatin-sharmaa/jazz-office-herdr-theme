@@ -1,0 +1,17 @@
+────────────────────────────────────────────────────────────────────────────
+←  ☐ Pets  ☐ City  ✔ Submit  →
+
+Which pets?
+
+❯ 1. [ ] Cat
+         A cat
+  2. [ ] Dog
+         A dog
+  3. [ ] Fish
+         A fish
+  4. [ ] Type something
+     Next
+────────────────────────────────────────────────────────────────────────────
+  5. Chat about this
+
+Enter to select · Tab/Arrow keys to navigate · Esc to cancel

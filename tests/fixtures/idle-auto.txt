@@ -1,0 +1,13 @@
+⏺ Your answer: Large.
+
+✻ Brewed for 2s · done 2:45 PM
+
+────────────────────────────────────────────────────────────────────────────
+❯ 
+────────────────────────────────────────────────────────────────────────────
+  Haiku 5.5 | 📁 asktest | 🌿 —
+  context: 5% | session: 14% (↻ 3h 34m) | weekly: 49% (↻ 3d 5h)
+  $0.0065 | in: 45k / Σ 45k · out: 12 / Σ 12 | 5m 26s
+  ⏵⏵ auto mode on (shift+tab to cycle) · ← 1 agent
+                           Update available! Run: brew upgrade claude-code
+                                                        ◐ medium · /effort

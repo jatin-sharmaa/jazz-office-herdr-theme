@@ -1,0 +1,16 @@
+❯ Now use AskUserQuestion once more with a single question
+  'Which size?' (pick one: Small, Large). Then say my answer.
+────────────────────────────────────────────────────────────────────────────
+ ☐ Size
+
+Which size?
+
+❯ 1. Small
+     A smaller size
+  2. Large
+     A larger size
+  3. Type something.
+────────────────────────────────────────────────────────────────────────────
+  4. Chat about this
+
+Enter to select · ↑/↓ to navigate · Esc to cancel

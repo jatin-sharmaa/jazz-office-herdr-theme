@@ -1,0 +1,14 @@
+────────────────────────────────────────────────────────────────────────────
+←  ☒ Colour  ☒ Toppings  ✔ Submit  →
+
+Review your answers
+
+ ● Which colour?
+   → Green
+ ● Which toppings?
+   → Cheese, Basil
+
+Ready to submit your answers?
+
+❯ 1. Submit answers
+  2. Cancel
