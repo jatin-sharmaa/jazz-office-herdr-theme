@@ -12,6 +12,9 @@
 # UserPromptSubmit: adds them again only when they changed since last told
 # (a change on the card), so a normal prompt adds nothing.
 #
+# Also notes the session's transcript path in
+# <herdr app home>/claude-status/sessions/<terminal>.txt, for the agent strip.
+#
 # Only for terminals in Herdr ($HC_TERMINAL_ID). It never blocks anything:
 # any error exits 0 with no output. Kept in $TMPDIR/herdr-office-hook: the
 # last text told, per terminal and session.
@@ -74,6 +77,25 @@ def rules(t):
     return "\n".join(lines)
 
 
+def note_transcript(tid, path):
+    # Which transcript is this terminal's: the office's agent strip reads it
+    # when the project's own status line means ours writes nothing.
+    if not isinstance(path, str) or not path.startswith("/") or "\n" in path:
+        return
+    if not all(c.isalnum() or c in "_-" for c in tid):
+        return
+    home = os.environ.get("HERDR_APP_HOME") or os.path.expanduser("~/.config/herdr-app")
+    folder = os.path.join(home, "claude-status", "sessions")
+    try:
+        os.makedirs(folder, exist_ok=True)
+        tmp = os.path.join(folder, f"{tid}.txt.tmp")
+        with open(tmp, "w") as f:
+            f.write(path + "\n")
+        os.replace(tmp, os.path.join(folder, f"{tid}.txt"))
+    except OSError:
+        pass
+
+
 def main():
     tid = os.environ.get("HC_TERMINAL_ID")
     if not tid:
@@ -85,6 +107,7 @@ def main():
     event = data.get("hook_event_name") or ""
     if event not in ("SessionStart", "UserPromptSubmit"):
         return
+    note_transcript(tid, data.get("transcript_path"))
     hc = hc_path()
     if not hc:
         return

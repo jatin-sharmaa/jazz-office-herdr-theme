@@ -153,7 +153,8 @@ accent `#d9700a`), following the system's appearance.
   branches and main/master/develop are listed as kept. Afterwards it lists
   `git branch <name> <sha>` for each deleted branch.
 - **Claude Code side** (optional): `claude/statusline.sh` as the status line
-  feeds the agent strip; `mods/jazz-office/ticket-hook.py` as a
+  feeds the agent strip (in a project with its own status line, the strip
+  reads the session transcript instead, without cost); `mods/jazz-office/ticket-hook.py` as a
   `UserPromptSubmit` hook feeds Tickets and, as a `PostToolUse` hook on Bash,
   sees `gh pr create` and marks the ticket done (keys in the command, else
   the agent's latest ticket). The panel lists open tickets, then a folded

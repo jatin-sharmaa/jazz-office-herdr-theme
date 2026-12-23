@@ -1,7 +1,14 @@
 // The agent strip's feed: the focused Claude agent's status-line figures.
-import { demoOn, agents } from "../core/source.js";
-import { readTextFile, checking, focused, appHome, shared, run, hc, setShared, layoutOptions } from "herdr";
+import { demoOn, agents, panes } from "../core/source.js";
+import { readTextFile, checking, focused, appHome, shared, run, hc, setShared, layoutOptions, exec } from "herdr";
 import { deliverCompact } from "../agents/send.js";
+import { TRANSCRIPT_SCRIPT, parseTranscriptRead, feedFromTranscript } from "../agents/transcript.js";
+
+// How often the transcript is read again for the same agent (ms), and how far
+// behind its transcript a status file may be before it counts as not written
+// any more (s): the project's own status line took over.
+const TRANSCRIPT_EVERY = 10000;
+const STATUS_STALE = 300;
 
 // The agent's Claude Code task list, as "done of total" and the task in hand.
 // Tasks are numbered files 1..N in tasks_dir, N in .highwatermark; deleted
@@ -71,6 +78,9 @@ export class ClaudeFeed {
       } catch {
         data = null;
       }
+      // No status file, or one the status line stopped writing (the project
+      // has its own): the figures from the session's transcript instead.
+      data = await this.transcriptFallback(address, data);
       // The task list changes only as the session does, and the status line
       // writes on every change: re-read it when that file's `updated` moves.
       let tasks = null;
@@ -104,11 +114,34 @@ export class ClaudeFeed {
     });
   }
 
+  // The strip's figures from the transcript when the status-line file is
+  // missing or stale (agents/transcript.js). Read at most every
+  // TRANSCRIPT_EVERY per agent; the refresh button reads at once.
+  async transcriptFallback(address, data) {
+    const memo = this.transcriptMemo && this.transcriptMemo.address === address ? this.transcriptMemo : null;
+    let feed = memo ? memo.feed : null;
+    if (!memo || this.claudeForce || Date.now() - memo.at > TRANSCRIPT_EVERY) {
+      this.claudeForce = false;
+      const cwd = panes().find((p) => p && p.terminal === address)?.cwd || "";
+      let read = {};
+      try {
+        const res = await exec("/bin/sh", ["-c", TRANSCRIPT_SCRIPT, "sh", `${appHome()}/claude-status`, address, cwd], { timeout: 4000 });
+        read = parseTranscriptRead(res?.stdout);
+      } catch { read = {}; }
+      feed = feedFromTranscript(read, this.statusFiles || []);
+      this.transcriptMemo = { address, at: Date.now(), feed };
+    }
+    if (!feed) return data;
+    const fresh = data && typeof data === "object" && Number(data.updated) >= feed.updated - STATUS_STALE;
+    return fresh ? data : feed;
+  }
+
   // The banner's refresh button: re-pick the agent and re-read its feed now,
   // even if a read is still pending. The icon lights up for a second.
   refreshClaude(cx) {
     this.claudeReading = false;
     this.claudeLast = null;
+    this.claudeForce = true;
     this.claudeRefreshing = Date.now();
     this.watchClaude(cx);
     cx.notify();

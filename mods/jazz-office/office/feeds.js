@@ -221,6 +221,8 @@ export class Feeds {
         let total = 0;
         let sessions = 0;
         const present = new Set();
+        // Every status file, for the strip's transcript fallback (limits and context scale).
+        const files = [];
         for (const line of String(res?.stdout || "").split("\n")) {
           const tab = line.indexOf("\t");
           if (tab < 0) continue;
@@ -229,6 +231,7 @@ export class Feeds {
           let d = null;
           try { d = JSON.parse(line.slice(tab + 1)); } catch { continue; }
           if (!d) continue;
+          files.push({ id, d });
           const cost = Number(d.cost) || 0;
           const updated = Number(d.updated) || 0;
           // Not written today: all of it was spent before midnight.
@@ -242,6 +245,7 @@ export class Feeds {
         }
         // Forget terminals whose status file is gone.
         for (const id of Object.keys(last)) if (!present.has(id)) { delete last[id]; delete base[id]; delete seen[id]; }
+        this.statusFiles = files;
         writeJson(COST_STORE, { day, base, last, seen });
         setShared("office.costToday", { total, sessions, at: Date.now() });
       })

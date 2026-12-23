@@ -33,8 +33,15 @@ One mod draws several parts of the layout. Each node of
   It reads `claude-status/<terminal>.json`, which only
   `claude/statusline.sh` writes. A project whose committed
   `.claude/settings.json` sets its own `statusLine` beats the user's, and
-  that is on purpose: a project's own status line always wins, so the strip
-  (and TODAY) has no feed for agents in such projects. Earlier versions
+  that is on purpose: a project's own status line always wins. For agents in
+  such projects (no file, or one more than 5 minutes behind the transcript)
+  the strip reads the session transcript instead (`agents/transcript.js`):
+  model, context and turn tokens from the last reply, branch from git, and
+  the session and weekly limits and context scale from the other agents'
+  status files. Cost is not in the transcript, so it shows "—" and is not in
+  TODAY. The office hook notes each terminal's transcript in
+  `claude-status/sessions/<terminal>.txt`; without it, the newest transcript
+  in `~/.claude/projects/<folder as a slug>/`. Earlier versions
   overrode it with a SessionStart hook; `claude/keep-statusline.sh` is now
   the version that takes those overrides back out, and `install.sh` only
   refreshes it where it is already set up.

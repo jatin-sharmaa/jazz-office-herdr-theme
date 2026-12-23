@@ -154,11 +154,15 @@ export function drawClaude(view) {
   const ctx = Number.isFinite(d.ctx_pct) ? d.ctx_pct : null;
   // Over 200k from the figures when known: right after /compact the feed says
   // 0% with a stale exceeds_200k flag.
-  const ctxUsed = ctx != null && Number.isFinite(d.ctx_size) ? (ctx / 100) * d.ctx_size : null;
+  // The tokens sent with the last turn when known: Claude Code's percentage
+  // is of its usable window (about 400k of a 1M model), not of ctx_size.
+  const ctxUsed = d.in_last > 0 ? d.in_last : ctx != null && Number.isFinite(d.ctx_size) ? (ctx / 100) * d.ctx_size : null;
   const over = ctxUsed != null ? ctxUsed > 200000 : d.over_200k;
   const ctxSub = ctx === 0 ? { text: "fresh after compact", color: C.soft }
     : over ? { text: "over 200k", color: statusOf("blocked").fg }
     : { text: Number.isFinite(d.ctx_size) && d.in_last > 0 ? `${tokens(d.in_last)} of ${tokens(d.ctx_size)}` : ctx == null ? "waiting for first reply" : `${Math.round(ctx)}% used` };
+  const fromTranscript = d.source === "transcript";
+  const total = (n) => (n == null ? "—" : tokens(n));
   const whoLine = [d.dir, d.agent ? `agent ${d.agent}` : null, d.reports > 0 ? `leads ${d.reports}` : null, d.parentName ? `↳ ${d.parentName}` : null].filter(Boolean).join(" · ");
   const counts = [
     d.staged > 0 ? [`${d.staged} staged`, statusOf("working").fg] : null,
@@ -195,10 +199,14 @@ export function drawClaude(view) {
     .child(h_flex().gap(18).items_center().flex_shrink_0()
       // This agent's whole session, which can be older than today: the
       // header's TODAY is every agent's spend since midnight.
+      // From the transcript (the project has its own status line): no cost.
       .child(v_flex().id("session-cost").items_end()
-        .tooltip("This agent's spend since its session started (API list prices). The header's TODAY counts every agent since midnight.")
-        .child(div().font_family("Geist Mono").text_size(16).font_weight(700).text_color(C.bubbleInk).child(`$${(Number(d.cost) || 0).toFixed(2)}`))
-        .child(div().text_size(9).text_color(C.soft).child("whole session")))
+        .tooltip(fromTranscript
+          ? "This project has its own status line, so these figures come from the session's transcript, and its cost is not known here (nor counted in TODAY)."
+          : "This agent's spend since its session started (API list prices). The header's TODAY counts every agent since midnight.")
+        .child(div().font_family("Geist Mono").text_size(16).font_weight(700).text_color(fromTranscript ? C.soft : C.bubbleInk)
+          .child(fromTranscript ? "—" : `$${(Number(d.cost) || 0).toFixed(2)}`))
+        .child(div().text_size(9).text_color(C.soft).child(fromTranscript ? "cost not known" : "whole session")))
       // Tokens: the last turn and the whole session, in and out.
       // A narrow window drops the token table, then elapsed time, then the
       // weekly dial, then the turn bar.
@@ -206,7 +214,7 @@ export function drawClaude(view) {
         .tooltip("Tokens sent to (in) and written by (out) the model: the last turn, and the whole session")
         .child(v_flex().items_start().child(div().text_color(C.dim).child("tokens")).child(div().child("in")).child(div().child("out")))
         .child(v_flex().items_end().child(div().text_color(C.dim).child("turn")).child(div().text_color(C.ink).child(tokens(d.in_last))).child(div().text_color(C.ink).child(tokens(d.out_last))))
-        .child(v_flex().items_end().child(div().text_color(C.dim).child("session")).child(div().child(tokens(d.in_total))).child(div().child(tokens(d.out_total))))))
+        .child(v_flex().items_end().child(div().text_color(C.dim).child("session")).child(div().child(total(d.in_total))).child(div().child(total(d.out_total))))))
       .when(fits(view, 1250), (row) => row.child(v_flex().items_end()
         .child(div().font_family("Geist Mono").text_size(12).font_weight(700).text_color(C.ink).child(elapsed(d.duration_ms)))
         .child(div().text_size(8).text_color(C.soft).child("elapsed"))))

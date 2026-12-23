@@ -125,8 +125,10 @@ The strip under the header shows the focused Claude agent's context, limits
 and cost. It's fed by `~/.claude/statusline.sh`, set as `statusLine` in
 `~/.claude/settings.json`, and needs `jq`. If you already had your own status
 line, the installer left it alone: you pick one. A project that sets its own
-status line in its `.claude/settings.json` keeps it: agents in that project
-show no figures in the strip and don't count towards TODAY.
+status line in its `.claude/settings.json` keeps it: for agents in that
+project the strip reads the session's transcript instead, so it shows their
+context, limits, tokens and branch, but not their cost, and they don't count
+towards TODAY.
 
 ### Claude Code Tickets hook (optional)
 
