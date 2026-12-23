@@ -12,11 +12,12 @@ export const SENT_GRACE_MS = 10000;
 export class Needs {
   // [{ wing, wingName, rows: [person or helper] }], wings in Herdr's order,
   // and in each the longest waiting first. Helpers sit in their parent's wing.
-  needsList() {
+  // `helpers`: the floor model's helper map when drawing (built once a frame).
+  needsList(helpers = null) {
     const all = this.model?.all || this.peopleNow();
     const order = new Map(spaces().map((s, i) => [s.id, { name: s.name || "wing", order: s.index ?? i }]));
     const rows = all.filter((p) => p.status === "blocked").map((p) => ({ ...p, wing: p.space || "" }));
-    for (const [parent, list] of this.helperMap()) {
+    for (const [parent, list] of helpers || this.helperMap()) {
       const lead = all.find((p) => p.address === parent);
       for (const h of list) {
         if (h.status !== "blocked" || rows.some((r) => r.address === h.address)) continue;
@@ -63,6 +64,13 @@ export class Needs {
     if (!this.trust) return;
     const who = this.personOf(this.trust.address);
     if (!who || who.status !== "blocked" || (this.trust.fp != null && who.askFp != null && who.askFp !== this.trust.fp)) this.trust = null;
+  }
+
+  // For the floor's redraw check: what changes the rows besides the people.
+  needsSignature() {
+    const now = Date.now();
+    const sent = Object.entries(this.needsSent || {}).map(([a, s]) => `${a}:${s.what}:${now - s.at < SENT_GRACE_MS}`);
+    return `${sent.join(",")}|${[...(this.sendingTo || [])].join(",")}`;
   }
 
   needsOpen() { return shared("office.needsOpen") !== false; }

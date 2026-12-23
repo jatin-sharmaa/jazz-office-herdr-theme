@@ -326,6 +326,8 @@ export default class Office extends View {
         shared("office.repoFold"), shared("office.wingRepos"), shared("office.shutter"),
         look("office.repos"), look("office.wingFold"), look("office.claude"),
         spaces(), layoutOptions(), this.ticketsSaved, this.selected, this.drill,
+        // Needs you: answers on their way, sent, and whether each is past its grace.
+        this.needsSignature(), this.note, this.noteFor, this.trust && this.trust.address,
       ]);
     } catch {
       return null;
