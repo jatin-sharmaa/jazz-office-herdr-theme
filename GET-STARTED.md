@@ -24,9 +24,9 @@ it changes, and is safe to run again. To update later: pull, then
 
 The installer copies files and merges settings. These are the things it can't
 do for you. The office lists the ones it can see are missing (jq, the status
-line, the Tickets hook, the Jira site, a git-diff mod) in a **Finish setting
-up** card on the floor; Hide removes an item, and "Show the setup checklist"
-in the command palette brings them back.
+line, the Tickets hook, the office hook, the Jira site, a git-diff mod) in a
+**Finish setting up** card on the floor; Hide removes an item (Hide all, the
+lot), and "Show the setup checklist" in the command palette brings them back.
 
 ### Must do
 
@@ -44,8 +44,9 @@ in the command palette brings them back.
 
 ### If you added the Claude Code extras
 
-- [ ] **Install `jq`** if it was missing (`brew install jq`). Without it the
-      agent strip stays empty.
+- [ ] **Install `jq`** if it was missing (`brew install jq`), then run
+      `./install.sh` again: without jq it didn't set the status line, so the
+      agent strip stays empty until it does.
 - [ ] **Pick a status line.** If the installer said Claude Code already has
       one, decide which you want. To use this one, set the `statusLine` it
       printed in `~/.claude/settings.json`.
@@ -127,8 +128,9 @@ and cost. It's fed by `~/.claude/statusline.sh`, set as `statusLine` in
 line, the installer left it alone: you pick one. A project that sets its own
 status line in its `.claude/settings.json` keeps it: for agents in that
 project the strip reads the session's transcript instead, so it shows their
-context, limits, tokens and branch, but not their cost, and they don't count
-towards TODAY.
+context, tokens and branch, but not their cost, and they don't count towards
+TODAY. Session and weekly limits are your account's, so they show while any
+other agent runs our status line.
 
 ### Claude Code Tickets hook (optional)
 
@@ -152,8 +154,10 @@ agent's context instead:
 - when a session starts (`SessionStart`), and
 - before a prompt (`UserPromptSubmit`), only when they changed since.
 
-It reads the agent's `office.*` labels with `hc get` and nothing else; a
-helper is also told how to ask to go home. Other agent programs (no hooks)
+It reads the agent's `office.*` labels with `hc get`; a helper is also told
+how to ask to go home. It also notes the session's transcript path in
+`claude-status/sessions/`, for the agent strip, and keeps a small state file
+per session in your temp folder. Other agent programs (no hooks)
 still get the rules typed in.
 
 ### Settings › Look
@@ -165,7 +169,7 @@ settings.
 | Setting | Choices | What it does |
 | --- | --- | --- |
 | Terminal | **Bottom** · Right | Where the terminal sits next to the floor. With Right, the rail becomes a full-width status bar at the bottom. |
-| Lounge | **Compact** · Hidden | The lounge above the Tickets panel, or none: idle agents doze at their desks. |
+| Lounge | **Compact** · Hidden | The lounge above the Tickets panel, or none: idle agents doze at their desks. Also "Show or hide the lounge" in the palette. |
 | Tickets panel | **On** · Off | The Jira keys your agents are working on, in the left column. |
 | Header | **Full** · Compact | Full: title, tagline and big counters (74px). Compact: one 48px line, counters as pills. |
 | Agent strip | **On** · Off | The focused Claude agent's context, limits and cost under the header. |
@@ -233,12 +237,17 @@ palette: felt, burgundy, brass, teal, plum and olive.
 **Tickets panel.** The Jira keys your agents are working on.
 - Filled by the Claude Code hook from the prompts you send; add keys by hand
   with **+ Add**.
-- Each ticket shows which agents have it and how long ago; mark it done or
-  remove it (it comes back if mentioned again).
+- Each ticket shows which agents have it and how long ago. Its ⋯: Open in
+  Jira, Rename, Pin, Open PR, Mark done / Reopen, Remove (it comes back if
+  mentioned again). Tickets done this week fold into a DONE list.
+- **Clear** (press twice) empties the panel, like "Clear all tickets" in the
+  palette.
 - No Jira access needed: the site is only used to open links.
 
-**Needs you.** Under the Tickets panel, every agent and helper waiting on
-you, grouped by wing, longest wait first.
+**Needs you.** At the bottom of the left column, under Tickets, every agent
+and helper waiting on you, grouped by wing, longest wait first. It stays in
+view however far you scroll the floor (with no left column, it sits bottom
+left).
 - Each row shows the question and the command, with **Yes**, **No**,
   **Always…** (asks you to confirm) and **Open chat**. The keys each button
   sends are written under it.
@@ -251,7 +260,8 @@ you, grouped by wing, longest wait first.
 - Checkouts go in `<main checkout>/.claude/worktrees/<branch>`, fetching
   origin first.
 - A worktree's ⋯: Hire…, terminal here, View changes, Remove worktree.
-- A repo's ⋯: its worktrees, remove the repo.
+- A repo's ⋯: + New worktree…, Prune gone branches…, Fold into one strip,
+  Remove from wing (your files stay).
 
 **View changes.** A diff window for any checkout.
 - Click "N changed", or a worktree's ⋯ › View changes, or ⌘⇧C for the focused
@@ -289,8 +299,9 @@ everyone who is free.
 **Wings.** Arrange and tidy your wings.
 - Drag a wing by its name onto another to move it, or Move up / Move down in
   its ⋯; the sidebar and ⌃1–⌃9 follow.
-- A wing's ⋯: rename, archive, delete. Fold a wing to just its strip; it
-  unfolds if someone in it needs you.
+- A wing's ⋯: Show this wing, Hire…, + Add repo…, Rename…, Move up / down,
+  Archive, Close wing… (ends its terminals). Fold a wing to just its strip;
+  it unfolds if someone in it needs you.
 
 **Closing the shop.** Roll a metal shutter down over the floor.
 - Close shop in the bottom bar or ⌘⇧K; the terminal pane hides too.
@@ -363,11 +374,13 @@ something else, the installer kept yours.
   removes worktrees when you ask; **Prune** fetches, then deletes local
   branches whose remote branch is gone, after you confirm;
 - the Salesforce CLI `sf`, to list and open orgs;
-- `/bin/ps` to show what a desk is running, `open` for Jira links, and `sh` to
-  read the agent-strip files and run small git scripts.
+- `/bin/ps` to show what a desk is running, `open` for Jira links, `sh` to
+  read the agent-strip files and run small git scripts, and `hc` to read and
+  answer agents.
 
-They read files only in Herdr's home. The only network use is `git fetch` and
-`sf`, and only when you ask for them.
+They read Herdr's home and `~/.claude` (its settings, for the setup
+checklist, and session transcripts, for the agent strip). The only network
+use is `git fetch` and `sf`, and only when you ask for them.
 
 ## Undo or update
 
@@ -391,7 +404,9 @@ haven't edited them.
 layout, themes and mods, the `layout:jazz-office` shortcuts, the Hire presets,
 the Claude Code status line and hooks it added, the office's data files, and
 the templates and status line script while you haven't changed them. Everything
-is backed up first, and files you edited are left in place.
+is backed up first, and files you edited are left in place. It asks first;
+without a terminal (as when Claude runs it for you) pass `--yes` as well, or
+it removes nothing.
 
 ---
 

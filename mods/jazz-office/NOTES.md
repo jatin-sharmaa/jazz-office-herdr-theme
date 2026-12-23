@@ -47,14 +47,21 @@ One mod draws several parts of the layout. Each node of
   refreshes it where it is already set up.
 - `floor` (the default when no role is given): the office itself (`draw/floor.js`, `draw/desk.js`,
   `draw/card.js`, `draw/tickets-panel.js`, `draw/needs.js`, `draw/shutter.js`).
-  Needs you (`office/needs.js`, `draw/needs.js`) sits under Tickets, its
-  column ending at the window's bottom (`windowBottom`), not the floor's:
-  blocked agents and helpers by wing, longest wait first. Its buttons call
-  `answer` / `armTrust` with `stay`, so nothing is focused; `noteSent` keeps
-  "Sent Yes" on the row for `SENT_GRACE_MS`, then, if the same question is
-  still up, says so. The command line is the agent's own status message
-  (`hc get` → `status.msg`, "approve Bash: …", read in `readBlocked`), else
-  the lines read off its screen.
+  Needs you (`office/needs.js`, `draw/needs.js`) is drawn on the floor's
+  root by `needsDock`, outside the scrolling world, at the bottom of the left
+  column (bottom left with no column). `needsBox` works out its height first
+  so the Tickets panel stops above it; the list takes at most ~45% of the
+  window, then scrolls. Rows: blocked agents and helpers (from
+  `model.helpers`) by wing, longest wait first. Its buttons call `answer` /
+  `armTrust` with `stay`, so nothing is focused. Every answer re-reads the
+  screen first (`liveChoice` in `office/feeds.js`) and sends nothing if the
+  prompt's fingerprint (question and command, `readAsk`) changed; a second
+  click while one is on its way is ignored (`isSending`). Messages carry
+  their agent (`tell` → `note` / `noteFor`): a card and a row show only
+  their own. `noteSent` keeps "Sent Yes" on the row for `SENT_GRACE_MS`,
+  then, if the same question is still up, says so. The command line is the
+  agent's own status message (`hc get` → `status.msg`, "approve Bash: …",
+  read in `readBlocked`), else the lines read off its screen.
 - `rail`: the bottom bar (`draw/rail.js`, `draw/sforg.js`).
 - `pane`: the terminal pane's header (`drawPane` in `draw/rail.js`);
   `foot`: the strip under the terminal.
@@ -119,7 +126,7 @@ terminal tabs). With the terminal on the right it is a row, and
 `core/collapse.js` builds both; it is applied with `layout.set`.
 
 Layout options (Settings > Look: terminal side, lounge, tickets, header,
-agent strip, card, helpers) live in `settings.json`. The office's own
+agent strip, card, helpers, talk, animations) live in `settings.json`. The office's own
 controls write them with `setLayoutOption()` in `office/layout.js`, so the
 office and Settings always agree. Don't keep these choices in shared state.
 
@@ -230,7 +237,7 @@ finished) and `layout.show` at once on opening.
   baseline (local storage `office.cost.v1`), not the raw totals.
 - **Setup checklist** (`integrations/setup.js`, `office/setup.js`,
   `draw/setup.js`): a card top right of the floor listing what is missing
-  for the parts that are on: jq, our status line, the Tickets hook, the Jira
+  for the parts that are on: jq, our status line, the Tickets hook, the office hook, the Jira
   site, a git-diff mod. The floor reads the machine with one shell run, at
   start and every minute. Hidden items are kept in
   `data/jazz-office-setup.json` (shared `office.setupHidden`);

@@ -73,17 +73,20 @@ accent `#d9700a`), following the system's appearance.
 - Click the title to rename the office (title and tagline, per person).
 - "N changed" chip or a worktree's ⋯ → View changes: a window with the diff
   (Uncommitted / vs the base branch, Refresh, Close).
-- A wing's ⋯: rename, archive, delete; a repo's ⋯: worktrees, remove; a
-  worktree's ⋯: Hire…, terminal here, View changes, Remove worktree.
+- A wing's ⋯: Show this wing, Hire…, + Add repo…, Rename…, Move up / down,
+  Archive, Close wing…; a repo's ⋯: + New worktree…, Prune gone branches…,
+  Fold, Remove from wing (files stay); a worktree's ⋯: Hire…, terminal here,
+  View changes, Remove worktree.
 - When an agent finishes with uncommitted files, a toast "Review <name>'s
   changes" opens the diff when clicked.
 - Settings › Look options: Terminal (bottom/right), Lounge (compact/hidden),
   Tickets panel, Header (full/compact), Agent strip, Agent card
-  (drawer/floating), Animations (full/calm/off; calm by default, see
+  (drawer/floating), Helpers (off/2/4/6), Talk (off/family/wing/anyone),
+  Animations (full/calm/off; calm by default, see
   `core/motion.js`). The office's own buttons write the same options.
 - Keys (this layout only): ⌘⇧N Hire, ⌘⇧S Standup, ⌘⇧C view changes of the
   focused agent, ⌘⇧O collapse floor, ⌘⇧T Tickets, ⌘⇧R terminal side, ⌘⇧I
-  agent card.
+  agent card, ⌘⇧K close or open shop.
 
 ## Built from
 
@@ -143,7 +146,7 @@ accent `#d9700a`), following the system's appearance.
   job types one line into each.
 - **Setup checklist**: a card top right of the floor, "Finish setting up",
   lists what is missing for the parts that are on (jq, our status line, the
-  Tickets hook, the Jira site, a git-diff mod), each with its fix where the
+  Tickets hook, the office hook, the Jira site, a git-diff mod), each with its fix where the
   office can do it (copy `brew install jq`, Set site) and Hide. Gone once
   everything is done or hidden; the palette's "Show the setup checklist"
   brings hidden items back.
