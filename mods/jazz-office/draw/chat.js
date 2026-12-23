@@ -4,9 +4,9 @@
 import { div } from "gpui-kit";
 import { h_flex, v_flex, Input, TextView } from "gpui-base";
 import { agents, panes, look } from "../core/source.js";
-import { C, STATUS, statusOf, officeStatus } from "../core/theme.js";
+import { C, STATUS, statusOf, officeStatus, mix } from "../core/theme.js";
 import { truncate, safeId, formatDuration } from "../core/text.js";
-import { stepLabel, stepDetail } from "../agents/chat.js";
+import { stepLabel, stepDetail, stepDiff, splitImages } from "../agents/chat.js";
 import { chatTarget } from "../office/chat.js";
 import { stop } from "./ui.js";
 import { layoutOptions } from "herdr";
@@ -65,8 +65,12 @@ function header(view, agent, name) {
 export function clock(ts) {
   const d = ts ? new Date(ts) : null;
   if (!d || Number.isNaN(d.getTime())) return "";
-  const time = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-  return d.toDateString() === new Date().toDateString() ? time : `${d.toLocaleDateString([], { day: "numeric", month: "short" })}, ${time}`;
+  // Built by hand: the runtime's toLocaleTimeString ignores its options
+  // and gives "02:48:54 PM".
+  const h = d.getHours();
+  const time = `${h % 12 || 12}:${String(d.getMinutes()).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
+  const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  return d.toDateString() === new Date().toDateString() ? time : `${d.getDate()} ${MONTHS[d.getMonth()]}, ${time}`;
 }
 
 // Markdown as Herdr draws it: bold, lists, code, links; selectable, so it
@@ -95,30 +99,25 @@ function userBubble(view, it, i, names) {
   const when = clock(it.ts);
   return v_flex().id(`chat-u-${i}`).items_end().gap(3)
     .when(!!from || !!when, (el) => el.child(div().text_size(B - 3).text_color(C.dim).child([from ? `from ${from}` : null, when].filter(Boolean).join(" · "))))
-    .child(div().max_w("85%").px(12).py(8).rounded(10).bg(from ? C.chip : C.bubble)
-      .child(md(`chat-u-${i}-md`, truncate(it.text, 4000)).text_color(from ? C.soft : C.bubbleInk)));
+    .child(v_flex().max_w("85%").px(12).py(8).gap(6).rounded(10).bg(from ? C.chip : C.bubble)
+      .when(!!it.text, (el) => el.child(md(`chat-u-${i}-md`, truncate(it.text, 4000)).text_color(from ? C.soft : C.bubbleInk)))
+      // Pasted screenshots: counted, not shown (the transcript keeps them
+      // only as data for the model).
+      .when(it.images > 0, (el) => el.child(h_flex().gap(5).items_center().self_end()
+        .child(div().w(12).h(9).rounded(2).border(1).border_color(from ? C.dim : C.bubbleInk).opacity(0.7))
+        .child(div().text_size(B - 3).text_color(from ? C.dim : C.bubbleInk).opacity(0.8).child(it.images === 1 ? "1 image" : `${it.images} images`)))));
 }
 
 function reply(it, i) {
   return div().id(`chat-t-${i}`).w_full().child(md(`chat-t-${i}-md`, it.text));
 }
 
-// Your latest message, pinned under the header like VS Code's: a click
-// brings it into view.
-function pinned(view, it, at) {
-  return stop(h_flex().id("chat-pin").flex_shrink_0().mx(12).mt(8).px(12).py(7).gap(10).items_start().rounded(8).bg(C.chip).border(1).border_color(C.line).cursor_pointer()
-    .hover((s) => s.bg(C.hover2))
-    .tooltip("Your latest message: click to go to it")
-    .on_click((_e, cx) => { cx.stop_propagation(); try { view.chatScroll.scroll_to_item(at); } catch { /* fine */ } view.chatStick = false; cx.notify(); })
-    .child(div().flex_1().min_w(0).text_size(B - 1).line_height(1.4).text_color(C.soft).child(truncate(String(it.text).replace(/\s+/g, " "), 220)))
-    .child(div().flex_shrink_0().text_size(B - 3).text_color(C.dim).child(clock(it.ts))));
-}
-
 function stepRow(view, s, i, j) {
   const l = stepLabel(s);
   const open = view.chatOpen && view.chatOpen.has(s.id);
   const dot = !s.done ? C.accent : s.error ? C.red : C.good;
-  const detail = open ? stepDetail(s) : "";
+  const diff = stepDiff(s);
+  const detail = open && !diff ? stepDetail(s) : "";
   return v_flex().when(j > 0, (el) => el.border_t(1).border_color(C.line))
     .child(stop(h_flex().id(`chat-s-${safeId(s.id || `${i}-${j}`)}`).h(30).px(10).gap(8).items_center().cursor_pointer()
       .hover((st) => st.bg(C.hover2))
@@ -127,8 +126,29 @@ function stepRow(view, s, i, j) {
       .child(div().flex_shrink_0().text_size(B - 1).font_weight(600).text_color(C.soft).child(truncate(l.verb, 24)))
       .child(div().flex_1().min_w(0).overflow_hidden().whitespace_nowrap().text_ellipsis().font_family(MONO).text_size(B - 2).text_color(C.ink).child(l.what || ""))
       .when(!!l.meta, (el) => el.child(div().flex_shrink_0().max_w("35%").overflow_hidden().whitespace_nowrap().text_ellipsis().text_size(B - 2).text_color(C.dim).child(l.meta)))
+      .when(!!diff && diff.added > 0, (el) => el.child(div().flex_shrink_0().font_family(MONO).text_size(B - 2).text_color(C.good).child(`+${diff.added}`)))
+      .when(!!diff && diff.removed > 0, (el) => el.child(div().flex_shrink_0().font_family(MONO).text_size(B - 2).text_color(C.red).child(`−${diff.removed}`)))
       .child(div().w(10).flex_shrink_0().text_size(B - 3).text_color(C.dim).child(open ? "▾" : "▸"))))
+    .when(open && !!diff, (el) => el.child(diffView(s, diff, i, j)))
     .when(open && !!detail, (el) => el.child(div().px(12).py(8).bg(C.card2).font_family(MONO).text_size(B - 2).line_height(1.5).text_color(s.error ? C.dangerInk : C.soft).child(detail)));
+}
+
+// An edit the way VS Code shows it: removed lines on red, added on green,
+// with a sign column; long lines wrap.
+function diffView(s, diff, i, j) {
+  const id = `chat-d-${safeId(s.id || `${i}-${j}`)}`;
+  return v_flex().id(id).py(6).bg(C.card2).font_family(MONO).text_size(B - 2).line_height(1.5)
+    .children(diff.lines.map((l, n) => {
+      const removed = l.sign === "-";
+      const added = l.sign === "+";
+      if (l.sign === "…") return div().id(`${id}-${n}`).h(1).my(4).bg(C.line);
+      return h_flex().id(`${id}-${n}`).items_start().px(4)
+        .when(removed, (el) => el.bg(mix(C.red, C.card2, 0.8)))
+        .when(added, (el) => el.bg(mix(C.good, C.card2, 0.82)))
+        .child(div().w(16).flex_shrink_0().text_color(removed ? C.red : added ? C.good : C.faint).child(l.sign.trim()))
+        .child(div().flex_1().min_w(0).text_color(removed ? C.dangerInk : added ? C.ink : C.dim).child(l.text || " "));
+    }))
+    .when(diff.more > 0, (el) => el.child(div().px(20).pt(4).text_color(C.dim).child(`${diff.more} more lines: open the terminal for the rest`)));
 }
 
 function steps(view, it, i) {
@@ -187,6 +207,53 @@ function askCard(view, ask) {
           .child(button("chat-ask-term", answerable ? "Open terminal" : "Answer in the terminal", { edge: answerable ? null : amber, fg: answerable ? C.soft : amber, h: 32 }, () => view.chatShowTerminal())));
 }
 
+// Claude asks with choices (one question at a time, as its screen shows
+// them). Pick one: a click answers. Pick any: tick, then Next. At the end,
+// its review: Submit answers.
+function questionCard(view, q) {
+  const amber = STATUS.blocked.fg;
+  const card = v_flex().id("chat-question").gap(10).p(12).rounded(10).border(1).border_color(amber).bg(C.dirtBg);
+  const busy = view.chatAnswering;
+  const sending = div().text_size(B - 1).text_color(C.dim).child("Sending…");
+  const terminal = button("chat-q-term", q.review ? "Change in the terminal" : "Write my own in the terminal", { fg: C.soft, h: 32 }, () => view.chatShowTerminal());
+  if (q.review) {
+    return card
+      .child(div().text_size(B - 3).font_weight(700).text_color(amber).child("NEEDS YOU · CHECK YOUR ANSWERS"))
+      .children(q.summary.map((x, n) => v_flex().id(`chat-q-sum-${n}`).gap(1)
+        .child(div().text_size(B - 1).text_color(C.soft).child(x.question))
+        .child(div().text_size(B).font_weight(600).text_color(C.ink).child(`→ ${x.answer || "—"}`))))
+      .child(busy ? sending : h_flex().gap(8).items_center().flex_wrap()
+        .child(button("chat-q-submit", "Submit answers", { bg: C.goodBg, fg: C.goodInk, bold: true, h: 32 }, (cx) => view.chatSendAnswer([], cx)))
+        .child(terminal));
+  }
+  const picks = view.chatPicks || [];
+  const many = q.tabs.length > 1;
+  const at = q.tabs.findIndex((t) => !t.done);
+  return card
+    .child(h_flex().gap(8).items_center().flex_wrap()
+      .child(div().text_size(B - 3).font_weight(700).text_color(amber).child("NEEDS YOU"))
+      .when(many, (el) => el.children(q.tabs.map((t, n) => div().id(`chat-q-tab-${n}`).px(6).h(18).flex().items_center().rounded(4)
+        .bg(t.done ? C.goodBg : n === at ? C.chip : null).text_size(B - 3).font_weight(700)
+        .text_color(t.done ? C.goodInk : n === at ? C.ink : C.dim).child(`${t.done ? "✓ " : ""}${t.label}`))))
+      .when(!many && !!q.tabs[0], (el) => el.child(div().px(6).h(18).flex().items_center().rounded(4).bg(C.chip).text_size(B - 3).font_weight(700).text_color(C.soft).child(q.tabs[0].label)))
+      .child(div().text_size(B - 3).text_color(C.dim).child(q.multi ? "pick any" : "pick one")))
+    .child(div().text_size(B).font_weight(600).text_color(C.ink).child(q.question))
+    .children(q.options.map((o) => {
+      const on = q.multi && picks.includes(o.n);
+      return stop(h_flex().id(`chat-q-o-${o.n}`).gap(10).px(10).py(7).items_start().rounded(8)
+        .border(1).border_color(on ? C.accent : C.line).bg(on ? C.chip : C.card2)
+        .when(!busy, (el) => el.cursor_pointer().hover((s) => s.border_color(C.accent))
+          .on_click((_e, cx) => { cx.stop_propagation(); view.chatPick(o.n, cx); }))
+        .child(div().w(18).flex_shrink_0().text_size(B).text_color(on ? C.accent : C.dim).child(q.multi ? (on ? "☑" : "☐") : `${o.n}.`))
+        .child(v_flex().flex_1().min_w(0).gap(2)
+          .child(div().text_size(B - 1).font_weight(600).text_color(C.ink).child(o.label))
+          .when(!!o.description, (el) => el.child(div().text_size(B - 2).text_color(C.dim).child(o.description)))));
+    }))
+    .child(busy ? sending : h_flex().gap(8).items_center().flex_wrap()
+      .when(q.multi, (el) => el.child(button("chat-q-next", many ? "Next" : "Submit", { bg: C.goodBg, fg: C.goodInk, bold: true, h: 32 }, (cx) => view.chatSendAnswer(picks, cx))))
+      .child(terminal));
+}
+
 // What shows over the box: completion, the model menu, earlier
 // conversations or the /clear check.
 function overBox(view) {
@@ -241,9 +308,18 @@ function box(view, agent) {
   const ctx = strip && strip.address === agent.address && Number.isFinite(Number(strip.ctx_pct)) ? `ctx ${Math.round(Number(strip.ctx_pct))}%` : null;
   const can = view.chatCan();
   return v_flex().mx(12).mb(10).rounded(12).border(1).border_color(view.chatAsk ? C.line : C.accent).bg(C.chip).flex_shrink_0()
+    .when((view.chatImages || []).length > 0, (el) => el.child(h_flex().px(10).pt(8).gap(6).flex_wrap()
+      .children(view.chatImages.map((_p, i) => h_flex().id(`chat-img-${i}`).h(24).pl(8).pr(2).gap(4).items_center().rounded(6).bg(C.raised)
+        .child(div().w(12).h(9).rounded(2).border(1).border_color(C.soft))
+        .child(div().text_size(B - 2).text_color(C.ink).child(`Image ${i + 1}`))
+        .child(stop(div().id(`chat-img-x-${i}`).w(18).h(18).flex().items_center().justify_center().rounded(4).text_size(B - 3).text_color(C.dim).cursor_pointer()
+          .hover((s) => s.bg(C.hover).text_color(C.ink)).tooltip("Remove it")
+          .on_click((_e, cx) => { cx.stop_propagation(); view.chatDropImage(i, cx); })
+          .child("✕")))))))
     .child(Input.new(view.chatInput).h(42).px(12).text_size(B).text_color(C.ink))
     .child(h_flex().h(40).px(6).gap(4).items_center().border_t(1).border_color(C.line)
       .child(iconButton("chat-plus", "+", "Add a file (@)", (cx) => view.chatInsert("@", cx)))
+      .child(iconButton("chat-image", view.chatPasting ? "…" : "▣", "Paste an image from the clipboard (copy a screenshot first: Cmd-Ctrl-Shift-4)", (cx) => view.chatPasteImage(cx)))
       .child(iconButton("chat-slash", "/", "Commands", (cx) => view.chatInsert("/", cx)))
       .child(button("chat-model", view.chatModelLabel(), { bg: C.raised, fg: C.ink, tip: "The model for this conversation (Claude Code's /model, this session only)", h: 26 }, (cx) => view.chatOpenModels(cx)))
       .when(!!ctx, (el) => el.child(div().pl(6).text_size(B - 2).text_color(C.dim).child(ctx)))
@@ -271,16 +347,13 @@ export function drawChat(view) {
   const items = past ? past.items || [] : view.chatItems || [];
   const children = [];
   if ((past ? past.cut : view.chatCut) && items.length) children.push(note("Earlier messages: in the terminal, or under ◷.", "cut"));
-  let pin = null;
-  items.forEach((it, i) => {
-    if (it.kind === "user" && !it.from) pin = { it, at: children.length };
-    children.push(item(view, it, i, names));
-  });
+  items.forEach((it, i) => children.push(item(view, it, i, names)));
   if (!past) {
-    for (const [i, p] of (view.chatPending || []).entries()) children.push(userBubble(view, { text: p.text }, `p${i}`, names));
-    if (view.chatAsk) children.push(askCard(view, view.chatAsk));
+    for (const [i, p] of (view.chatPending || []).entries()) children.push(userBubble(view, splitImages(p.text), `p${i}`, names));
+    if (view.chatQuestion) children.push(questionCard(view, view.chatQuestion));
+    else if (view.chatAsk) children.push(askCard(view, view.chatAsk));
     else if (agent.status === "working") children.push(div().id("chat-working").text_size(B - 1).text_color(C.accent).child(`✻ ${view.chatScreen?.working || "Working…"}`));
-    if (!items.length && !(view.chatPending || []).length && !view.chatAsk) {
+    if (!items.length && !(view.chatPending || []).length && !view.chatAsk && !view.chatQuestion) {
       children.push(note(!view.chatLoaded ? "Reading the conversation…" : "No conversation yet: say something below.", "empty"));
     }
   } else if (!past.items) children.push(note("Reading…", "past"));
@@ -296,7 +369,6 @@ export function drawChat(view) {
     .when(!!past, (el) => el.child(h_flex().h(32).px(12).gap(8).items_center().bg(C.infoBg).flex_shrink_0()
       .child(div().flex_1().text_size(B - 2).text_color(C.soft).overflow_hidden().whitespace_nowrap().text_ellipsis().child(`Earlier: ${past.title || "a conversation"} · read only`))
       .child(button("chat-live", "Back to the live one", { edge: C.line, h: 24 }, (cx) => view.chatBackToLive(cx)))))
-    .when(!!pin, (el) => el.child(pinned(view, pin.it, pin.at)))
     .child(list)
     .when(!!view.chatNote, (el) => el.child(div().px(14).pb(6).text_size(B - 2).text_color(C.warmInk).child(view.chatNote)))
     .when(!past, (el) => el.child(overBox(view) || div()).child(box(view, agent)));

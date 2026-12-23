@@ -1,5 +1,5 @@
 #!/bin/sh
-# Check the mods before committing: Herdr loads each one, and no colour is
+# Check the mods before committing: the tests pass, Herdr loads each mod, and no colour is
 # written into jazz-office's draw/ files (they go in core/theme.js: a C key
 # in JAZZ and the derived branch, or ART for paint that never changes).
 # Run from anywhere: scripts/check.sh
@@ -12,6 +12,20 @@ if [ -n "$HEX" ]; then
   echo "! colours written into draw/ (move them to core/theme.js):"
   echo "$HEX" | sed "s|$ROOT/||"
   FAIL=1
+fi
+
+# The chat's reading of Claude Code's screens and transcripts (tests/).
+if command -v node >/dev/null 2>&1; then
+  out=$(cd "$ROOT" && node --test tests/ 2>&1)
+  if [ $? -eq 0 ]; then
+    echo "ok tests ($(echo "$out" | sed -n 's/^# pass //p') passed)"
+  else
+    echo "! tests failed:"
+    echo "$out" | grep -E '^not ok|^ +(expected|actual|message):' | head -20
+    FAIL=1
+  fi
+else
+  echo "· node not found: skipped the tests"
 fi
 
 if command -v herdr-app >/dev/null 2>&1; then

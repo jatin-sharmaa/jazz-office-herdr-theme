@@ -285,3 +285,13 @@ screenshots.
 To remake `preview.png`: turn demo on, `herdr-app do layout.hide --id
 office-work-frame`, `herdr-app shot preview.png`, then `layout.show` the
 frame and turn demo off.
+
+## Tests
+
+`tests/chat.test.mjs` (at the repo root, `node --test tests/`; `scripts/check.sh`
+runs it) checks how the chat reads Claude Code: the footer (mode, effort,
+working line), the `/model` menu, approval prompts, questions with choices
+and the transcript reader. The screens in `tests/fixtures/` are real ones
+copied from Claude Code. When an update changes a screen and the chat stops
+reading it, copy the new screen in with `hc read <agent> --lines 40`, see the
+test fail, then fix the reading in `agents/chat.js` or `agents/ask.js`.
