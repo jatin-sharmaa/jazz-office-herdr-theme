@@ -98,10 +98,12 @@ then deletes local branches whose remote branch is gone once you confirm),
 `sf` (Salesforce orgs), `/bin/ps` (to show what a desk is running), `open`
 (Jira links) and `sh` (to read the agent-strip files and run small git
 scripts, and the worktree dialog asks a remote machine's shell for its home
-folder; `powershell.exe` on Windows), and `hc` to read and answer agents.
-They read Herdr's home (`claude-status/`, `data/office-tickets.jsonl`) and
-`~/.claude`: its settings, for the setup checklist, and session transcripts,
-for the agent strip of a project with its own status line. The only network
+folder; `powershell.exe` on Windows), `perl` (to read session transcripts
+for the chat), and `hc` to read, answer and message agents (the chat types
+what you write into the agent). They read Herdr's home (`claude-status/`,
+`data/office-tickets.jsonl`) and `~/.claude`: its settings, for the setup
+checklist, and session transcripts, for the chat and for the agent strip of
+a project with its own status line. The only network
 use is `git fetch` and `sf`, when you ask for them.
 
 The Tickets hook sees the prompts you type, the Bash commands your agents run
@@ -188,7 +190,8 @@ tests, Review changes, Commit, Open PR, Summarise). Your own list goes in
 
 Settings › Look, with Jazz Office shown: Terminal (bottom / right), Lounge,
 Tickets panel, Header (full / compact), Agent strip, Agent card (drawer /
-floating), Helpers, Talk, Animations (full / calm / off).
+floating), Claude agents (chat / terminal), Chat text (small to larger), Helpers, Talk, Animations (full /
+calm / off).
 
 **Battery.** Animations is Calm by default: people stay still unless they need
 you (they still wave), and desk screens change every few seconds. Full makes

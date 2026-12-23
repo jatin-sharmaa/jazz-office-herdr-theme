@@ -174,6 +174,8 @@ settings.
 | Header | **Full** · Compact | Full: title, tagline and big counters (74px). Compact: one 48px line, counters as pills. |
 | Agent strip | **On** · Off | The focused Claude agent's context, limits and cost under the header. |
 | Agent card | **Drawer** · Floating | Drawer docks on the floor's right edge and the floor moves aside. Floating sits over the floor. |
+| Claude agents | **Chat** · Terminal | Chat: a Claude agent shows as a conversation where its terminal was. Terminal: as it runs. |
+| Chat text | Small · **Normal** · Large · Larger | The size of the chat's text. A− and A+ in the chat's header change it too. |
 | Helpers | Off · **2** · 4 · 6 | How many helper agents each agent may start with `hc run`, unless its card says otherwise. |
 | Talk | Off · Family · **Wing** · Anyone | Who each agent may message with `hc send`, unless its card says otherwise. Family: its parent and helpers. |
 | Animations | Full · **Calm** · Off | Calm saves battery: people stay still unless they need you (they still wave), and desk screens change every few seconds. Full moves everything, which keeps Herdr redrawing about 30 times a second. Off: nothing moves. |
@@ -255,6 +257,25 @@ left).
   are working with. The row goes once the agent stops asking.
 - With sending to agents off, or a question the office can't read, the row
   only has Open chat. The header folds the panel.
+
+**Chat.** Click a Claude agent and its conversation shows where its
+terminal was; the terminal keeps running underneath.
+- Your messages, its replies, and each step it took (read a file, ran a
+  command, edited a file) as a row; click a row for the edit, the command
+  or what came back.
+- A question it asks shows as a card with **Yes**, **Always…** (asks you to
+  confirm) and **No**; questions the office can't read go to the terminal.
+- The box: **+** adds a file (`@`), **/** lists commands and your skills,
+  the model chip switches the model for this conversation only (never your
+  default), the mode chip goes to the next mode (like Shift-Tab), and
+  **Stop** (Esc) shows while it works.
+- ◷ lists earlier conversations in this folder, read only. + starts a new
+  one (`/clear`), after asking.
+- **Terminal** in the header shows the terminal, **Chat** on the
+  terminal's header comes back. Commands that open a menu of their own
+  (`/config`, `/permissions`, `/resume`) show the terminal. Pasting images
+  and replies word by word are not possible in the chat.
+- Shells and other agents always show their terminal.
 
 **Worktrees.** New and Remove worktree dialogs (the `jazz-worktree` mod).
 - Checkouts go in `<main checkout>/.claude/worktrees/<branch>`, fetching
@@ -375,11 +396,12 @@ something else, the installer kept yours.
   branches whose remote branch is gone, after you confirm;
 - the Salesforce CLI `sf`, to list and open orgs;
 - `/bin/ps` to show what a desk is running, `open` for Jira links, `sh` to
-  read the agent-strip files and run small git scripts, and `hc` to read and
-  answer agents.
+  read the agent-strip files and run small git scripts, `perl` to read
+  session transcripts for the chat, and `hc` to read, answer and message
+  agents.
 
 They read Herdr's home and `~/.claude` (its settings, for the setup
-checklist, and session transcripts, for the agent strip). The only network
+checklist, and session transcripts, for the chat and the agent strip). The only network
 use is `git fetch` and `sf`, and only when you ask for them.
 
 ## Undo or update

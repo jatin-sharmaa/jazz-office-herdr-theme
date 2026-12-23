@@ -153,6 +153,46 @@
         }
       ]
     },
+    "agent_view": {
+      "kind": "choice",
+      "label": "Claude agents",
+      "description": "Chat: a Claude agent shows as a conversation, with its terminal one click away. Terminal: as it runs.",
+      "default": "chat",
+      "choices": [
+        {
+          "value": "chat",
+          "label": "Chat"
+        },
+        {
+          "value": "terminal",
+          "label": "Terminal"
+        }
+      ]
+    },
+    "chat_text": {
+      "kind": "choice",
+      "label": "Chat text",
+      "description": "The size of the text in the chat. A− and A+ in the chat's header change it too.",
+      "default": "normal",
+      "choices": [
+        {
+          "value": "small",
+          "label": "Small"
+        },
+        {
+          "value": "normal",
+          "label": "Normal"
+        },
+        {
+          "value": "large",
+          "label": "Large"
+        },
+        {
+          "value": "larger",
+          "label": "Larger"
+        }
+      ]
+    },
     "animations": {
       "kind": "choice",
       "label": "Animations",
@@ -239,43 +279,68 @@
           "type": "column",
           "children": [
             {
-              "id": "office-work",
-              "type": "block",
-              "content": {
-                "tab": "active",
-                "pane": {
-                  "header": {
-                    "content": {
-                      "mod": "jazz-office",
-                      "props": {
-                        "role": "pane"
-                      }
-                    },
-                    "reveal": "always",
-                    "height": 32,
-                    "position": "top"
-                  },
-                  "background": "background",
-                  "border": {
-                    "width": 1,
-                    "color": "border"
-                  },
-                  "focus": {
-                    "width": 1,
-                    "color": "border"
-                  },
-                  "radius": 10,
-                  "gap": 10,
-                  "lone": true
-                }
-              },
+              "id": "office-view",
+              "type": "stack",
+              "active": "office-work",
               "size": {
                 "weight": 1
               },
-              "background": "canvas",
-              "padding": [
-                0,
-                10
+              "children": [
+                {
+                  "id": "office-chat",
+                  "type": "block",
+                  "content": {
+                    "mod": "jazz-office",
+                    "props": {
+                      "role": "chat"
+                    }
+                  },
+                  "background": "canvas",
+                  "padding": [
+                    0,
+                    10
+                  ]
+                },
+                {
+                  "id": "office-work",
+                  "type": "block",
+                  "content": {
+                    "tab": "active",
+                    "pane": {
+                      "header": {
+                        "content": {
+                          "mod": "jazz-office",
+                          "props": {
+                            "role": "pane"
+                          }
+                        },
+                        "reveal": "always",
+                        "height": 32,
+                        "position": "top"
+                      },
+                      "background": "background",
+                      "border": {
+                        "width": 1,
+                        "color": "border"
+                      },
+                      "focus": {
+                        "width": 1,
+                        "color": "border"
+                      },
+                      "radius": 10,
+                      "gap": 10,
+                      "lone": true
+                    }
+                  },
+                  "size": {
+                    "weight": 1
+                  },
+                  "background": "canvas",
+                  "padding": [
+                    0,
+                    10
+                  ]
+                }
               ]
             },
             {

@@ -81,7 +81,9 @@ accent `#d9700a`), following the system's appearance.
   changes" opens the diff when clicked.
 - Settings › Look options: Terminal (bottom/right), Lounge (compact/hidden),
   Tickets panel, Header (full/compact), Agent strip, Agent card
-  (drawer/floating), Helpers (off/2/4/6), Talk (off/family/wing/anyone),
+  (drawer/floating), Claude agents (chat/terminal), Chat text
+  (small/normal/large/larger, also A− / A+ in the chat), Helpers (off/2/4/6),
+  Talk (off/family/wing/anyone),
   Animations (full/calm/off; calm by default, see
   `core/motion.js`). The office's own buttons write the same options.
 - Keys (this layout only): ⌘⇧N Hire, ⌘⇧S Standup, ⌘⇧C view changes of the
@@ -144,6 +146,15 @@ accent `#d9700a`), following the system's appearance.
   with Reply on each answer (a box under it; Enter types into that agent
   only), Copy summary and New round; a toast when all have answered. Give a
   job types one line into each.
+- **Chat**: the focused Claude agent shows as a conversation in place of its
+  terminal (Settings › Look › Claude agents, or the palette's "Show Claude
+  agents as a chat or as their terminal"). Your messages, its replies, its
+  steps as rows that open, the question card (Yes, Always…, No), and a box
+  with + (a file, @), / (commands and skills), the model (this session
+  only), the mode (Shift-Tab), Stop and Send. ◷ opens earlier
+  conversations read only; + starts a new one (/clear, asked first).
+  Terminal in its header shows the terminal; Chat on the terminal's header
+  goes back. Other agents show their terminal.
 - **Setup checklist**: a card bottom right of the floor, "Finish setting up",
   lists what is missing for the parts that are on (jq, our status line, the
   Tickets hook, the office hook, the Jira site, a git-diff mod), each with its fix where the

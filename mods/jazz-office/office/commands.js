@@ -2,6 +2,7 @@
 import { spaces, demoOn } from "../core/source.js";
 import { setShared, focused, shared } from "herdr";
 import { openJiraEditor } from "../integrations/jira.js";
+import { chatWanted } from "./chat.js";
 
 export class Commands {
   // jazz-office.<command>, from the palette, keys.json or a toast's action.
@@ -16,6 +17,7 @@ export class Commands {
     else if (command === "hire") this.openHire(active?.id || null, null, true);
     else if (command === "standup") this.openStandup();
     else if (command === "diffFocused") this.diffFocused();
+    else if (command === "chat") { if (chatWanted()) this.chatShowTerminal(); else this.chatShowChat(); }
     // Fake office (source.js demo data) for screenshots: nothing real shows.
     else if (command === "demo") setShared("office.demo", !demoOn());
     else if (command === "rename") this.openBrandEditor();

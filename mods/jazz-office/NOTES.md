@@ -66,8 +66,29 @@ One mod draws several parts of the layout. Each node of
   agent's own status message (`hc get` → `status.msg`, "approve Bash: …",
   read in `readBlocked`), else the lines read off its screen.
 - `rail`: the bottom bar (`draw/rail.js`, `draw/sforg.js`).
-- `pane`: the terminal pane's header (`drawPane` in `draw/rail.js`);
-  `foot`: the strip under the terminal.
+- `pane`: the terminal pane's header (`drawPane` in `draw/rail.js`; a
+  Claude agent's has a Chat button); `foot`: the strip under the terminal.
+- `chat` (`office/chat.js`, `draw/chat.js`, `agents/chat.js`,
+  `agents/chat-read.pl`): the focused Claude agent as a conversation, in
+  place of its terminal. The rail's `syncChatView` (every 300ms) selects
+  `office-chat` or `office-work` in the `office-view` stack: the chat while
+  the focused terminal is Claude and the `agent_view` option is Chat (the
+  default). The chat copy reads every second: `chat-read.pl` (perl, which
+  macOS has, with JSON::PP) finds the transcript like the strip does (the
+  office hook's note, else the newest for the folder), reads only the bytes
+  since the last offset (at most the last 3 MB the first time), and prints
+  short events; transcript lines can be megabytes, so they never reach JS.
+  Then `hc read` gives the mode, effort and "working" line (`screenFacts`)
+  and, while it is blocked, the question (`readAsk`, answered with
+  `liveChoice` like the card). Typing goes through `deliverAsPerson` in
+  `agents/send.js`: `hc send` run through `sh` without `HC_TERMINAL_ID`, so
+  it arrives as typed (an `hc send` from the mod itself arrives wrapped as
+  `<hc from="office">`, and a slash command in it would not run). Keys go
+  through `deliverChatKeys` (Esc, Shift-Tab, the /model menu's walk). The
+  model chip sends `/model`, reads Claude Code's menu, and picks a row
+  with `s` ("this session only"): `/model <name>` would also change the
+  person's default. Switching mid-conversation asks again ("the full
+  history gets re-read"), and the chat shows that question too.
 - popups: the ⋯ menus, spaces and desks pickers (`draw/menus.js`), Hire
   (`draw/hire.js`), Standup (`draw/standup.js`), office name, new ticket and + Add repo
   (`draw/editors.js`), the diff window's bar (`draw/diffbar.js`), the
@@ -123,13 +144,16 @@ The rail does not run `tick()`; it has its own timers.
 
 `office-root` (column): `office-header` → `office-claude` (agent strip) →
 `office-body`. With the terminal at the bottom, `office-body` is a column
-of `office-top` (floor + `office-rail`) above `office-work-frame` (Herdr's
-terminal tabs). With the terminal on the right it is a row, and
+of `office-top` (floor + `office-rail`) above `office-work-frame`, whose
+`office-view` stack holds the chat (`office-chat`) and Herdr's terminal
+tabs (`office-work`). A personal layout saved before the chat gets the
+stack once (`chatStack` in `core/collapse.js`, from the rail). With the terminal on the right it is a row, and
 `office-rail` moves to the root as a full-width bar. `sideLayout()` in
 `core/collapse.js` builds both; it is applied with `layout.set`.
 
 Layout options (Settings > Look: terminal side, lounge, tickets, header,
-agent strip, card, helpers, talk, animations) live in `settings.json`. The office's own
+agent strip, card, Claude agents (chat or terminal), chat text, helpers, talk,
+animations) live in `settings.json`. The office's own
 controls write them with `setLayoutOption()` in `office/layout.js`, so the
 office and Settings always agree. Don't keep these choices in shared state.
 

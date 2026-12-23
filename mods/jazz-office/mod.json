@@ -47,6 +47,11 @@
    "words": "diff changes git review uncommitted"
   },
   {
+   "title": "Show Claude agents as a chat or as their terminal",
+   "command": "jazz-office.chat",
+   "words": "chat terminal conversation claude view switch"
+  },
+  {
    "title": "Show the focused agent's card",
    "command": "jazz-office.card",
    "words": "agent card info details permissions"

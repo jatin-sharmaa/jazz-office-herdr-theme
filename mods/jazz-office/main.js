@@ -35,6 +35,7 @@ import { Commands } from "./office/commands.js";
 import { Setup } from "./office/setup.js";
 import { Standup } from "./office/standup.js";
 import { Needs } from "./office/needs.js";
+import { Chat } from "./office/chat.js";
 import { mix } from "./office/mix.js";
 import { ROLES } from "./roles/index.js";
 import { motion } from "./core/motion.js";
@@ -403,4 +404,4 @@ export default class Office extends View {
 }
 
 // The Office's methods live in office/*.js, one file per area.
-mix(Office, Commands, Feeds, Tickets, Brand, LayoutOptions, Repos, Diff, Drag, Helpers, ClaudeFeed, Hire, Spaces, AgentActions, Perms, Home, SfOrg, Prune, Setup, Standup, Needs);
+mix(Office, Commands, Feeds, Tickets, Brand, LayoutOptions, Repos, Diff, Drag, Helpers, ClaudeFeed, Hire, Spaces, AgentActions, Perms, Home, SfOrg, Prune, Setup, Standup, Needs, Chat);

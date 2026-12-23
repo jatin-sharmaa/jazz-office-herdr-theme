@@ -81,3 +81,28 @@ export async function deliverCompact(hc, address, allowed) {
   const r = await hc(["keys", String(address), ...COMPACT_KEYS]);
   return { ok: !!r && r.code === 0, skipped: false };
 }
+
+// The chat (office/chat.js) types as the person would: `hc send` run without
+// an agent's id, so the text goes in as typed, not wrapped as a message from
+// the office, and a slash command runs as a command. Refused while the agent
+// waits on a question (that is answered with its buttons). `exec` is Herdr's.
+export async function deliverAsPerson(exec, address, text, allowed) {
+  if (allowed !== true) return { ok: false, skipped: true };
+  if (!address || /[^A-Za-z0-9_-]/.test(address) || typeof text !== "string" || !text.trim()) return { ok: false, skipped: true };
+  if (waitingNow(address)) return { ok: false, skipped: true, waiting: true };
+  // Through sh, which stays the caller's parent, so hc can't put the
+  // office's name on it either.
+  const r = await exec("/bin/sh", ["-c", 'unset HC_TERMINAL_ID; hc send "$1" "$2"; exit $?', "sh", String(address), text.slice(0, 20000)], { timeout: 90000 });
+  return { ok: !!r && r.code === 0, skipped: false, error: r && r.code !== 0 ? String(r.stderr || r.stdout || "").trim().slice(0, 200) : null };
+}
+
+// The chat's keys: Esc (stop), Shift-Tab (next mode), and the walk through
+// Claude Code's /model menu (up, down, s for this session only, esc).
+const CHAT_KEY = /^(?:esc|shift\+tab|up|down|s|enter)$/;
+
+export async function deliverChatKeys(hc, address, keys, allowed) {
+  if (allowed !== true || !address) return { ok: false, skipped: true };
+  if (!Array.isArray(keys) || !keys.length || keys.length > 20 || !keys.every((k) => CHAT_KEY.test(k))) return { ok: false, skipped: true };
+  const r = await hc(["keys", String(address), ...keys]);
+  return { ok: !!r && r.code === 0, skipped: false };
+}

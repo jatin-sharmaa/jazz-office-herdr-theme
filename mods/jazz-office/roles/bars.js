@@ -1,6 +1,6 @@
 // The bars around the floor: the header, the agent strip and the bottom bar
 // (rail). The rail also handles every jazz-office.<command>.
-import { InputState } from "gpui-base";
+import { InputState, ScrollHandle } from "gpui-base";
 import { shared, setShared, nextCommand, notify } from "herdr";
 import { look } from "../core/source.js";
 import { loadJira } from "../integrations/jira.js";
@@ -69,4 +69,19 @@ export function startRail(view, given, cx) {
   // Whether the focused terminal is in a git repo (the Prune button).
   cx.timer.every(2000, (cx2) => view.watchPruneRepo(cx2));
   cx.timer.every(200, (cx2) => view.syncShutterTerminal(cx2));
+  // Chat or terminal in the work area (office/chat.js).
+  cx.timer.every(300, () => view.syncChatView());
+}
+
+// The chat: its box and its scroll position, then a read every second.
+export function setupChat(view) {
+  view.chatInput = InputState.new({ placeholder: "Message it…  (/ for commands, @ for files)" });
+  view.chatInput.on("change", (_e, cx2) => view.chatTyped(cx2));
+  view.chatInput.on("submit", (_e, cx2) => view.chatSubmit(cx2));
+  view.chatScroll = ScrollHandle.new();
+}
+
+export function startChat(view, given, cx) {
+  cx.timer.every(1000, (cx2) => view.watchChat(cx2));
+  view.watchChat(cx);
 }

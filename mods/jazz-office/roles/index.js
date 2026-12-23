@@ -14,9 +14,10 @@ import { drawTicketAdd, drawBrandEditor, drawAddRepo } from "../draw/editors.js"
 import { drawDiffBar } from "../draw/diffbar.js";
 import { drawOrgPicker } from "../draw/sforg.js";
 import { drawPrune } from "../draw/prune.js";
+import { drawChat } from "../draw/chat.js";
 import { drawJiraEditor } from "../integrations/jira.js";
 import { setupFloor, startFloor } from "./floor.js";
-import { startHeader, startClaude, setupRail, startRail } from "./bars.js";
+import { startHeader, startClaude, setupRail, startRail, setupChat, startChat } from "./bars.js";
 import { setupStandup, startStandup, setupHire, startHire, setupTicketField, setupBrand, setupJira, setupAddRepo, startDiffBar } from "./dialogs.js";
 
 export const ROLES = {
@@ -25,6 +26,7 @@ export const ROLES = {
   claude: { start: startClaude, draw: drawClaude },
   rail: { setup: setupRail, start: startRail, draw: drawRail },
   pane: { draw: drawPane },
+  chat: { setup: setupChat, start: startChat, draw: drawChat },
   hire: { setup: setupHire, start: startHire, draw: drawHire },
   standup: { setup: setupStandup, start: startStandup, draw: drawStandup },
   spaces: { draw: drawSpaces },
