@@ -244,8 +244,9 @@ everyone who is free.
   turned on in the layout.
   - **Ask for status**: each picked agent says what it did, what's next and
     what blocks it. The answers fill in as a board, blockers in red, and a
-    toast says when everyone has answered. Copy summary gives you the board
-    as text to paste into a chat.
+    toast says when everyone has answered. **Reply** on an answer writes to
+    that agent alone (Enter sends). Copy summary gives you the board as text
+    to paste into a chat.
   - **Give a job**: types the same line into each picked agent.
 
 **Helpers and going home.** Agents can start helper agents with `hc run`.

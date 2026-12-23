@@ -15,9 +15,9 @@ import { drawDiffBar } from "../draw/diffbar.js";
 import { drawOrgPicker } from "../draw/sforg.js";
 import { drawPrune } from "../draw/prune.js";
 import { drawJiraEditor } from "../integrations/jira.js";
-import { setupFloor, setupReply, startFloor } from "./floor.js";
+import { setupFloor, startFloor } from "./floor.js";
 import { startHeader, startClaude, setupRail, startRail } from "./bars.js";
-import { setupHire, startHire, setupTicketField, setupBrand, setupJira, setupAddRepo, startDiffBar } from "./dialogs.js";
+import { setupStandup, startStandup, setupHire, startHire, setupTicketField, setupBrand, setupJira, setupAddRepo, startDiffBar } from "./dialogs.js";
 
 export const ROLES = {
   floor: { setup: setupFloor, start: startFloor },
@@ -26,8 +26,7 @@ export const ROLES = {
   rail: { setup: setupRail, start: startRail, draw: drawRail },
   pane: { draw: drawPane },
   hire: { setup: setupHire, start: startHire, draw: drawHire },
-  // Redrawn every 2s while open, so answers fill in.
-  standup: { setup: setupReply, start: (view, given, cx) => cx.timer.every(2000, (cx2) => cx2.notify()), draw: drawStandup },
+  standup: { setup: setupStandup, start: startStandup, draw: drawStandup },
   spaces: { draw: drawSpaces },
   sforg: { setup: (view) => view.initOrgPicker(), draw: drawOrgPicker },
   prune: { setup: (view, given, cx) => view.initPrune(given, cx), draw: drawPrune },

@@ -132,7 +132,8 @@ accent `#d9700a`), following the system's appearance.
   it) and two tabs.
   Ask for status asks each to answer with `hc label` (did / next / blocked,
   tagged with the round), and shows a board of the answers, blockers in red,
-  with Copy summary and New round; a toast when all have answered. Give a
+  with Reply on each answer (a box under it; Enter types into that agent
+  only), Copy summary and New round; a toast when all have answered. Give a
   job types one line into each.
 - **Setup checklist**: a card top right of the floor, "Finish setting up",
   lists what is missing for the parts that are on (jq, our status line, the

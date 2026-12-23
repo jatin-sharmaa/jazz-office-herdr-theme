@@ -149,6 +149,45 @@ export class Standup {
     }).catch(() => {});
   }
 
+  // The board's Reply: opens the box under one agent's answer.
+  openStandupReply(address, cx) {
+    this.standupReplyTo = this.standupReplyTo === address ? null : address;
+    this.standupReplyNote = null;
+    if (this.standupReplyTo && this.standupReplyInput) {
+      this.standupReplyInput.set_value("");
+      this.standupReplyInput.focus();
+    }
+    cx.notify();
+  }
+
+  // Types what is in the box into that one agent. What was sent stays under
+  // its answer for this round.
+  replyStandup(cx) {
+    const address = this.standupReplyTo;
+    if (!address || !this.standupReplyInput) return;
+    if (shared("office.allowSend") !== true) { this.standupReplyNote = "Sending is off."; cx.notify(); return; }
+    const raw = this.standupReplyInput.value();
+    const text = answerText(raw);
+    if (!text) return;
+    const round = shared("office.standup")?.round;
+    cx.spawn(async (cx2) => {
+      const r = await deliver((args) => hc(args), address, text, true);
+      if (r.ok) {
+        if (!this.standupSent || this.standupSentRound !== round) { this.standupSent = new Map(); this.standupSentRound = round; }
+        this.standupSent.set(address, [...(this.standupSent.get(address) || []), text.trim()]);
+        this.standupReplyInput.set_value("");
+        this.standupReplyTo = null;
+        this.standupReplyNote = null;
+      } else this.standupReplyNote = r.waiting ? "It is waiting on a question: answer that on its card first." : "Couldn't send.";
+      cx2.notify();
+    });
+  }
+
+  standupSentTo(address) {
+    const round = shared("office.standup")?.round;
+    return this.standupSent && this.standupSentRound === round ? this.standupSent.get(address) || [] : [];
+  }
+
   copyStandup(cx) {
     const b = this.standupBoard();
     if (!b) return;

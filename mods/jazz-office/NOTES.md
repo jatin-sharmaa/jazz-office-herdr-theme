@@ -180,7 +180,9 @@ finished) and `layout.show` at once on opening.
   answers in words instead shows what it printed after the question
   (`screenAfterAsk`, then `lastWords`). The floor posts one toast when all
   have answered, or after five minutes. Copy summary puts it on the
-  clipboard as plain text.
+  clipboard as plain text. Each answer's Reply opens one shared box
+  (`standupReplyInput`) under it; Enter types it into that agent only, and
+  what was sent stays under the answer as YOU for this round.
 - **Going home** (`office/home.js`): a helper says it is finished with
   `hc label $HC_TERMINAL_ID office.done=1`; Send home closes its terminal.
 - **Salesforce org** (`integrations/sforg.js`, `office/sforg.js`, `draw/sforg.js`): the

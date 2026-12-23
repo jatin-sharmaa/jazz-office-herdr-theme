@@ -89,7 +89,20 @@ function line(word, text, color = C.ink) {
     .child(div().flex_1().min_w(0).text_size(12).text_color(color).child(text));
 }
 
-function boardRow(r) {
+// Under an answer: what you wrote to it this round, and the reply box when
+// its Reply is open.
+function replyPart(view, r) {
+  const sent = view.standupSentTo(r.address);
+  const open = view.standupReplyTo === r.address && !!view.standupReplyInput;
+  return v_flex().gap(4)
+    .children(sent.map((t) => line("YOU", t, C.bubbleInk)))
+    .when(open, (el) => el.child(h_flex().gap(6).items_center().mt(2)
+      .child(Input.new(view.standupReplyInput).id(`standup-reply-${r.address}`).flex_1().h(30).px(8).rounded(6).border(1).border_color(C.accent).bg(C.bg).text_size(12).text_color(C.ink))
+      .child(sendButton(`standup-reply-send-${r.address}`, "Send", 1, (cx) => view.replyStandup(cx)).h(30))))
+    .when(open && !!view.standupReplyNote, (el) => el.child(div().text_size(11).text_color(C.bubbleInk).child(view.standupReplyNote)));
+}
+
+function boardRow(view, r) {
   const waiting = r.gone ? "Gone: its terminal has closed."
     : r.status === "working" ? "Working: answers after its turn."
       : "Asked, no answer yet.";
@@ -97,7 +110,8 @@ function boardRow(r) {
     .child(h_flex().gap(8).items_center()
       .child(div().text_size(12).font_weight(700).text_color(C.ink).flex_shrink_0().child(truncate(r.name, 24)))
       .child(div().flex_1().min_w(0).overflow_hidden().whitespace_nowrap().text_ellipsis().text_size(11).text_color(C.dim).child(r.where))
-      .when(!r.gone, (el) => el.child(statusChip(r.status))))
+      .when(!r.gone, (el) => el.child(statusChip(r.status))
+        .child(wideKey(`standup-reply-${r.address}-key`, view.standupReplyTo === r.address ? "Cancel" : "Reply", C.soft, (cx) => view.openStandupReply(r.address, cx)))))
     .when(!!r.answer, (el) => el
       .child(line("DID", r.answer.did || "–"))
       .child(line("NEXT", r.answer.next || "–"))
@@ -105,7 +119,8 @@ function boardRow(r) {
         ? div().px(6).py(3).rounded(5).bg(C.dangerBg).child(line("BLOCKED", r.answer.blocked, C.dangerInk))
         : line("BLOCKED", "nothing", C.dim)))
     .when(!r.answer && !!r.said, (el) => el.child(line("SAID", r.said, C.soft)))
-    .when(!r.answer && !r.said, (el) => el.child(div().text_size(11).text_color(C.dim).child(waiting)));
+    .when(!r.answer && !r.said, (el) => el.child(div().text_size(11).text_color(C.dim).child(waiting)))
+    .child(replyPart(view, r));
 }
 
 function board(view, b) {
@@ -120,7 +135,7 @@ function board(view, b) {
     .child(v_flex().id("standup-board").flex_1().min_h(0).gap(6).overflow_y_scroll()
       .children(byWing(b.rows).map((g, gi) => v_flex().gap(6).when(gi > 0, (el) => el.mt(6))
         .child(wingTitle(g.wingName))
-        .children(g.rows.map(boardRow)))));
+        .children(g.rows.map((r) => boardRow(view, r))))));
 }
 
 export function drawStandup(view) {

@@ -7,6 +7,20 @@ import { brandNow } from "../office/brand.js";
 import { cachedCatalog } from "../office/hire.js";
 import { writeJson, CATALOG_STORE } from "../office/store.js";
 import { TITLE, TAGLINE } from "../draw/header.js";
+import { setupReply } from "./floor.js";
+
+// Standup: the job line (setupReply) and the box for answering one agent on
+// the board. Enter sends.
+export function setupStandup(view) {
+  setupReply(view);
+  view.standupReplyInput = InputState.new({ placeholder: "write to this agent" });
+  view.standupReplyInput.on("submit", (_e, cx2) => view.replyStandup(cx2));
+}
+
+export function startStandup(view, given, cx) {
+  // Redrawn every 2s while open, so answers fill in.
+  cx.timer.every(2000, (cx2) => cx2.notify());
+}
 
 export function setupHire(view, given) {
   // Where the hire sits: a worktree's folder (an alcove's Hire here, or a pick in the dialog).
