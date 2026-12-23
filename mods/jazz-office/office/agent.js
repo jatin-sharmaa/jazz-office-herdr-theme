@@ -156,8 +156,10 @@ export class AgentActions {
     return null;
   }
 
-  answer(address, kind, cx) {
-    this.selected = address;
+  // stay: from the Needs you panel. Sends without focusing the agent or
+  // opening its card, and notes what was sent (sentTo) for the panel's row.
+  answer(address, kind, cx, stay = false) {
+    if (!stay) this.selected = address;
     if (kind === "s") {
       this.replyFor = address;
       this.note = null;
@@ -170,7 +172,7 @@ export class AgentActions {
       if (cx) cx.notify();
       return;
     }
-    if (!demoOn()) run("agent.focus", { terminal: address });
+    if (!demoOn() && !stay) run("agent.focus", { terminal: address });
     if (shared("office.allowSend") !== true) {
       this.note = "Sending is off. Focused them.";
       if (cx) cx.notify();
@@ -213,6 +215,7 @@ export class AgentActions {
       const keys = kind === "approve" ? live.approve : live.deny;
       const result = await deliverKeys((args) => hc(args), address, keys, shared("office.allowSend") === true);
       this.note = result.ok ? `sent ${keys.join(" ")} to ${person.name}` : `could not answer ${person.name}`;
+      if (result.ok) this.noteSent(address, kind === "approve" ? "Yes" : "No", person.askFp);
       if (result.ok && this.clocks) this.clocks.answer();
       cx2.notify();
     });
@@ -221,13 +224,13 @@ export class AgentActions {
   // "Yes, and don't ask again" changes what the agent does from now on, so it
   // takes two presses, and both the digit/walk and the label are checked again
   // right before sending. Ported from herdr-office armTrust / confirmTrust.
-  armTrust(address, cx) {
+  armTrust(address, cx, stay = false) {
     const person = this.personOf(address);
-    this.selected = address;
+    if (!stay) this.selected = address;
     if (!person || person.status !== "blocked" || !person.choice?.always) {
       this.note = "Their prompt does not offer a \"don't ask again\".";
     } else {
-      this.trust = { address, name: person.name, keys: person.choice.always.keys, label: person.choice.always.label, menu: person.choice.menu || null };
+      this.trust = { address, name: person.name, keys: person.choice.always.keys, label: person.choice.always.label, menu: person.choice.menu || null, stay };
       this.note = null;
     }
     if (cx) cx.notify();
@@ -248,7 +251,7 @@ export class AgentActions {
       cx.notify();
       return;
     }
-    if (!demoOn()) run("agent.focus", { terminal: armed.address });
+    if (!demoOn() && !armed.stay) run("agent.focus", { terminal: armed.address });
     if (shared("office.allowSend") !== true) {
       this.note = "Sending is off. Focused them.";
       cx.notify();
@@ -272,6 +275,7 @@ export class AgentActions {
       const keys = armed.menu ? now.keys : armed.keys;
       const result = await deliverKeys((args) => hc(args), armed.address, keys, shared("office.allowSend") === true);
       this.note = result.ok ? `granted: ${armed.label}` : `could not answer ${armed.name}`;
+      if (result.ok) this.noteSent(armed.address, "Always", person.askFp);
       if (result.ok && this.clocks) this.clocks.answer();
       cx2.notify();
     });

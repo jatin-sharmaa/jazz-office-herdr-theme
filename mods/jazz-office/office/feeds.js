@@ -80,6 +80,8 @@ export class Feeds {
       gauge: parseGauge(text) || (prev ? prev.gauge : null),
       askFp: asked ? asked.fp : null,
       ask: asked,
+      // Kept until readBlocked reads it again: the agent's own "approve …".
+      msg: asked && prev ? prev.msg ?? null : null,
     });
   }
 
@@ -99,6 +101,14 @@ export class Feeds {
           try {
             const result = await hc(["read", agent.address, "--lines", "40"]);
             this.storeRead({ address: agent.address, status: "blocked" }, result && result.stdout);
+            // What the agent itself reports it is asking ("approve Bash: git
+            // push"), when it says: the Needs you panel shows it as the command.
+            try {
+              const got = await hc(["get", agent.address, "--json"]);
+              const st = JSON.parse(got?.stdout || "null")?.status;
+              const head = this.heads.get(agent.address);
+              if (head) head.msg = st && typeof st.msg === "string" ? st.msg : null;
+            } catch { /* the screen read is enough */ }
           } catch {
             /* the next tick tries again */
           }

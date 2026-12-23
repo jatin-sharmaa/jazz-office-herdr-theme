@@ -52,6 +52,8 @@ export class Helpers {
           askCommand: asking ? asking.command : [],
           said: asking ? asking.said : [],
           choice: asking ? asking.choice : null,
+          askFp: read ? read.askFp ?? null : null,
+          askMsg: asking && read.msg ? read.msg : null,
           helper: true,
           notAllowed: this.violations ? this.violations.get(h.address) || null : null,
         };

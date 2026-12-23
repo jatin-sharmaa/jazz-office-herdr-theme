@@ -46,7 +46,15 @@ One mod draws several parts of the layout. Each node of
   the version that takes those overrides back out, and `install.sh` only
   refreshes it where it is already set up.
 - `floor` (the default when no role is given): the office itself (`draw/floor.js`, `draw/desk.js`,
-  `draw/card.js`, `draw/tickets-panel.js`, `draw/shutter.js`).
+  `draw/card.js`, `draw/tickets-panel.js`, `draw/needs.js`, `draw/shutter.js`).
+  Needs you (`office/needs.js`, `draw/needs.js`) sits under Tickets, its
+  column ending at the window's bottom (`windowBottom`), not the floor's:
+  blocked agents and helpers by wing, longest wait first. Its buttons call
+  `answer` / `armTrust` with `stay`, so nothing is focused; `noteSent` keeps
+  "Sent Yes" on the row for `SENT_GRACE_MS`, then, if the same question is
+  still up, says so. The command line is the agent's own status message
+  (`hc get` → `status.msg`, "approve Bash: …", read in `readBlocked`), else
+  the lines read off its screen.
 - `rail`: the bottom bar (`draw/rail.js`, `draw/sforg.js`).
 - `pane`: the terminal pane's header (`drawPane` in `draw/rail.js`);
   `foot`: the strip under the terminal.

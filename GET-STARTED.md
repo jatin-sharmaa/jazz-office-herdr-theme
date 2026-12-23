@@ -237,6 +237,16 @@ palette: felt, burgundy, brass, teal, plum and olive.
   remove it (it comes back if mentioned again).
 - No Jira access needed: the site is only used to open links.
 
+**Needs you.** Under the Tickets panel, every agent and helper waiting on
+you, grouped by wing, longest wait first.
+- Each row shows the question and the command, with **Yes**, **No**,
+  **Always…** (asks you to confirm) and **Open chat**. The keys each button
+  sends are written under it.
+- Yes, No and Always answer in place: the terminal stays on the agent you
+  are working with. The row goes once the agent stops asking.
+- With sending to agents off, or a question the office can't read, the row
+  only has Open chat. The header folds the panel.
+
 **Worktrees.** New and Remove worktree dialogs (the `jazz-worktree` mod).
 - Checkouts go in `<main checkout>/.claude/worktrees/<branch>`, fetching
   origin first.

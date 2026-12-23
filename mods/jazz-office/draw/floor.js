@@ -11,7 +11,8 @@ import { activityOf } from "../floor/props.js";
 import { syncWords } from "../floor/wings.js";
 import { homeTilde, pillKey, menuDot, stop, castBody } from "./ui.js";
 import { CARD_DRAWER_W, detailCard } from "./card.js";
-import { drawTicketsPanel } from "./tickets-panel.js";
+import { drawNeeds } from "./needs.js";
+import { drawTicketsPanel, windowBottom } from "./tickets-panel.js";
 import { drawSetupCard } from "./setup.js";
 import { drawShutter } from "./shutter.js";
 import { walkFor, personToken, deskArt } from "./desk.js";
@@ -281,6 +282,11 @@ export function drawFloor(model, view) {
       .when(!!rug.id, (el) => el.child(menuDot(`room-menu-${rid}`, () => view.openRoomMenu({ space: rug.id })))));
   }
   if (scene.ticketsPanel && model.tickets) drawTicketsPanel(world, scene, model, view);
+  else if (scene.lounge && scene.lounge.w > 0) {
+    // No Tickets panel: Needs you alone at the bottom of the left column.
+    const needs = drawNeeds(view, model);
+    if (needs) world.child(v_flex().id("needs-column").absolute().left(scene.lounge.x).w(scene.lounge.w).bottom(windowBottom(scene)).child(needs));
+  }
   if (scene.ticketsTab) {
     const tab = scene.ticketsTab;
     world.child(stop(h_flex().id("tickets-show").absolute().left(tab.x).top(tab.y).w(tab.w).h(tab.h).px(10).gap(6).items_center()

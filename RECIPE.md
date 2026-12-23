@@ -4,7 +4,9 @@ Your coding agents as staff of a 1920s jazz-club office. Each Herdr space is a
 coloured **wing**, each git repo a room inside it, each worktree an alcove, and
 every agent sits at a desk with a monitor that shows what it is doing. Idle
 agents go to a small lounge, agents that need you stand up and wave, and a
-Tickets panel tracks the Jira keys your agents are on, open until a PR is created. The terminal sits beside
+Tickets panel tracks the Jira keys your agents are on, open until a PR is created.
+Under it, Needs you lists every agent waiting on you, with Yes / No / Always
+and Open chat, so you answer without leaving the agent you are in. The terminal sits beside
 or below the office.
 
 ![Jazz Office](preview.png)
