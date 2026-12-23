@@ -30,12 +30,17 @@ export class Setup {
     try {
       const r = await exec("/bin/sh", ["-c", SETUP_SCRIPT, "sh", appHome()], { timeout: 4000 });
       this.setupFound = parseSetup(r?.stdout);
-    } catch { /* keep the last answer */ }
+    } catch {
+      // Keep the last answer. With none at all, say the check failed: the
+      // helper and talk defaults wait for an answer, and would otherwise
+      // never be applied (they then type their notices, as without a hook).
+      if (!this.setupFound) this.setupFound = { failed: true };
+    }
   }
 
   // What the card lists now: gaps not hidden. Nothing in demo mode.
   setupItems() {
-    if (demoOn()) return [];
+    if (demoOn() || this.setupFound?.failed) return [];
     const opts = layoutOptions();
     const on = { strip: opts.agent_strip !== false, tickets: opts.tickets !== false };
     const hidden = new Set(shared("office.setupHidden") || []);

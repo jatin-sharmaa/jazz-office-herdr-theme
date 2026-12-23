@@ -11,7 +11,8 @@
 //
 // Which transcript: the office hook (office-hook.py) writes its path to
 // claude-status/sessions/<terminal>.txt; without that (a session started
-// before the hook), the newest one in ~/.claude/projects/<cwd as a slug>/.
+// before the hook), the newest one in ~/.claude/projects/<cwd as a slug>/,
+// used only while no other Claude agent works in that folder (`via`).
 
 // $1 status dir, $2 terminal, $3 the agent's folder. Claude's config dir is
 // $CLAUDE_CONFIG_DIR or ~/.claude (exec runs with the person's environment).
@@ -20,14 +21,16 @@
 // (hash TAB subject), counts (staged modified ahead).
 export const TRANSCRIPT_SCRIPT = `
 cfg="\${CLAUDE_CONFIG_DIR:-$HOME/.claude}"; ptr="$1/sessions/$2.txt"; tr=""
-[ -f "$ptr" ] && tr=$(head -n 1 "$ptr")
+[ -f "$ptr" ] && tr=$(head -n 1 "$ptr") && via=pointer
 if [ -z "$tr" ] || [ ! -f "$tr" ]; then
+  via=newest
   slug=$(printf '%s' "$3" | sed 's/[^A-Za-z0-9]/-/g')
   tr=$(ls -t "$cfg/projects/$slug"/*.jsonl 2>/dev/null | head -n 1)
 fi
 [ -n "$tr" ] && [ -f "$tr" ] || exit 0
 printf 'path\\t%s\\n' "$tr"
 printf 'cfg\\t%s\\n' "$cfg"
+printf 'via\\t%s\\n' "$via"
 printf 'mtime\\t%s\\n' "$(stat -f %m "$tr" 2>/dev/null || stat -c %Y "$tr" 2>/dev/null)"
 printf 'first\\t%s\\n' "$(head -n 30 "$tr" | grep -m 1 -o '"timestamp":"[^"]*"')"
 printf 'last\\t%s\\n' "$(tail -n 400 "$tr" | grep '"type":"assistant"' | grep '"usage"' | grep -v '"isSidechain":true' | tail -n 1)"

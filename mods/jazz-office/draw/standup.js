@@ -8,9 +8,11 @@ import { h_flex, v_flex, Input } from "gpui-base";
 import { shared } from "herdr";
 import { C, statusOf, officeStatus } from "../core/theme.js";
 import { truncate } from "../core/text.js";
+import { demoOn } from "../core/source.js";
 import { stop, wideKey } from "./ui.js";
 
-const sendOn = () => shared("office.allowSend") === true;
+// Demo agents can't be typed into, whatever the layout says.
+const sendOn = () => !demoOn() && shared("office.allowSend") === true;
 
 function tab(view, mode, label) {
   const on = (view.standupMode || "status") === mode;
@@ -60,7 +62,7 @@ function picker(view) {
             .when(can.length > 0, (el) => el.cursor_pointer().hover((s) => s.bg(C.hover)).on_click((_e, cx) => view.standupPickWing(g.wing, cx)))
             .child(check(can.length > 0 && n === can.length, !can.length))
             .child(wingTitle(g.wingName))
-            .child(div().text_size(10).text_color(C.dim).child(`${n} of ${g.rows.length}`))))
+            .child(div().text_size(10).text_color(C.dim).child(`${n} of ${can.length}`))))
           .children(g.rows.map((p) => {
             const blocked = p.status === "blocked";
             return stop(h_flex().id(`standup-who-${p.address}`).h(30).pl(28).pr(6).gap(8).items_center().rounded(6)

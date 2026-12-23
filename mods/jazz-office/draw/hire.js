@@ -39,7 +39,7 @@ function hireSpaces(space, view) {
   return v_flex().id("hire-spaces").gap(6)
     .child(stepLabel("1 · SPACE"))
     .child(h_flex().flex_wrap().gap(4)
-      .children(spaces().map((s, i) => hireChip(`hire-space-${i}`, truncate(s.name || "space", 24), s.id === space?.id,
+      .children(spaces().map((s, i) => hireChip(`hire-space-${i}`, truncate(s.name || "wing", 24), s.id === space?.id,
         () => { if (view.spaceId !== s.id) { view.spaceId = s.id; view.hireFolder = null; } },
         s.active ? "HERE" : null))));
 }

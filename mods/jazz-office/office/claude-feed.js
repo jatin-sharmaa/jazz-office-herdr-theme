@@ -70,7 +70,12 @@ export class ClaudeFeed {
     }
     if (this.claudeReading) return;
     this.claudeReading = true;
+    // Each read has a number: one the refresh button replaced lands nowhere,
+    // and a read that throws can't leave the strip stuck "reading".
+    const readId = (this.claudeReadId || 0) + 1;
+    this.claudeReadId = readId;
     cx.spawn(async (cx2) => {
+     try {
       let data = null;
       try {
         const text = await readTextFile(`${appHome()}/claude-status/${address}.json`);
@@ -92,7 +97,7 @@ export class ClaudeFeed {
           this.tasksRead = { key, tasks };
         }
       }
-      this.claudeReading = false;
+      if (readId !== this.claudeReadId) return;
       const person = this.peopleNow().find((p) => p.address === address);
       const who = {
         address,
@@ -111,6 +116,11 @@ export class ClaudeFeed {
       const missing = turn && turn.end ? { nofeed: true } : { waiting: true };
       this.setClaude(data && typeof data === "object" ? { ...data, ...who } : { ...who, ...missing });
       cx2.notify();
+     } catch {
+      /* the next tick reads again */
+     } finally {
+      if (readId === this.claudeReadId) this.claudeReading = false;
+     }
     });
   }
 
@@ -128,7 +138,13 @@ export class ClaudeFeed {
         const res = await exec("/bin/sh", ["-c", TRANSCRIPT_SCRIPT, "sh", `${appHome()}/claude-status`, address, cwd], { timeout: 4000 });
         read = parseTranscriptRead(res?.stdout);
       } catch { read = {}; }
-      feed = feedFromTranscript(read, this.statusFiles || []);
+      // Without the office hook's note the newest transcript in the folder is
+      // a guess: with another Claude agent in the same folder it could be
+      // theirs, so show nothing rather than someone else's figures.
+      const ambiguous = read.via === "newest" && cwd
+        && agents().some((a) => a.address !== address && (a.app === "claude-code" || a.program?.key === "claude")
+          && panes().find((p) => p && p.terminal === a.address)?.cwd === cwd);
+      feed = ambiguous ? null : feedFromTranscript(read, this.statusFiles || []);
       this.transcriptMemo = { address, at: Date.now(), feed };
     }
     if (!feed) return data;

@@ -276,7 +276,7 @@ export function drawFloor(model, view) {
       .on_hover((on, cx) => view.overRoom(rug.id, on, cx))
       .on_click((_e, cx) => { cx.stop_propagation(); view.consumeDragClick(); })
       .child(div().text_size(10).text_color(C.faint).child("⠿"))
-      .child(div().text_size(11).font_weight(700).text_color(target ? C.accent : C.ink).child(truncate(String(rug.name || "space").toUpperCase(), 28)))
+      .child(div().text_size(11).font_weight(700).text_color(target ? C.accent : C.ink).child(truncate(String(rug.name || "wing").toUpperCase(), 28)))
       .when(!!rug.meta && !hint, (el) => el.child(div().text_size(10).text_color(C.dim).whitespace_nowrap().child(rug.meta)))
       .when(!!hint, (el) => el.child(div().text_size(10).text_color(C.bubbleInk).child(`· ${hint}`)))
       .when(!!rug.id, (el) => el.child(menuDot(`room-menu-${rid}`, () => view.openRoomMenu({ space: rug.id })))));

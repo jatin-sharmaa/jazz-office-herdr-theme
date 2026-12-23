@@ -41,7 +41,10 @@ One mod draws several parts of the layout. Each node of
   status files. Cost is not in the transcript, so it shows "—" and is not in
   TODAY. The office hook notes each terminal's transcript in
   `claude-status/sessions/<terminal>.txt`; without it, the newest transcript
-  in `~/.claude/projects/<folder as a slug>/`. Earlier versions
+  in `~/.claude/projects/<folder as a slug>/`, but only while no other Claude
+  agent works in that folder (else it could be theirs: no figures). Each
+  read has a number (`claudeReadId`), so one replaced by Refresh is dropped
+  and one that throws can't leave the strip stuck. Earlier versions
   overrode it with a SessionStart hook; `claude/keep-statusline.sh` is now
   the version that takes those overrides back out, and `install.sh` only
   refreshes it where it is already set up.
@@ -236,7 +239,7 @@ finished) and `layout.show` at once on opening.
   `cost` is a session total, so the header shows it minus a per-terminal
   baseline (local storage `office.cost.v1`), not the raw totals.
 - **Setup checklist** (`integrations/setup.js`, `office/setup.js`,
-  `draw/setup.js`): a card top right of the floor listing what is missing
+  `draw/setup.js`): a card bottom right of the floor listing what is missing
   for the parts that are on: jq, our status line, the Tickets hook, the office hook, the Jira
   site, a git-diff mod. The floor reads the machine with one shell run, at
   start and every minute. Hidden items are kept in

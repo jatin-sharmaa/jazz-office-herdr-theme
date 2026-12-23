@@ -211,7 +211,8 @@ export function applyTheme(t) {
       ink: fg,
       soft: legible(t.muted || mix(fg, canvas, 0.25), fg, surfaces),
       dim: legible(t.dim || mix(fg, canvas, 0.45), fg, surfaces),
-      faint: mix(t.dim || fg, canvas, 0.5),
+      // Drag handles and rules: no body text, but still visible (3:1).
+      faint: legible(mix(t.dim || fg, canvas, 0.5), fg, surfaces, 3),
       line: mix(t.border || fg, canvas, 0.3),
       chip: t.raised || mix(canvas, fg, 0.12),
       card: t.surface || canvas,
@@ -267,6 +268,10 @@ export function applyTheme(t) {
     STATUS.done.fg = t.done || JAZZ_STATUS.done;
     STATUS.unsure.fg = (dark ? t.ansi13 : t.ansi5) || JAZZ_STATUS.unsure;
     STATUS.shell.fg = mix(STATUS.idle.fg, fg, 0.25);
+    // Status colours are also small text (NEEDS YOU, waits, card labels):
+    // readable on the surfaces and on the Needs you panel's tint. A light
+    // theme's amber gets darker, a dark theme's is usually fine as it is.
+    for (const k of Object.keys(STATUS)) STATUS[k].fg = legible(STATUS[k].fg, fg, [...surfaces, C.dirtBg]);
   }
   // Wing and repo rugs: tuned dark tints, or pale ones on a light theme.
   const rugs = dark ? DARK_RUGS : LIGHT_RUGS;

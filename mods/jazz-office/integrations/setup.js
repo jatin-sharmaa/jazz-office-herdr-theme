@@ -4,7 +4,7 @@
 
 // Prints one key=value line per finding. $1 is Herdr's app home.
 export const SETUP_SCRIPT = `
-c="$HOME/.claude"; s="$c/settings.json"
+c="\${CLAUDE_CONFIG_DIR:-$HOME/.claude}"; s="$c/settings.json"
 [ -d "$c" ] && echo claude=1
 { command -v jq || [ -x /opt/homebrew/bin/jq ] || [ -x /usr/local/bin/jq ]; } >/dev/null 2>&1 && echo jq=1
 if [ -f "$s" ] && grep -q '"statusLine"' "$s"; then

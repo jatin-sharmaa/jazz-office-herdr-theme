@@ -142,10 +142,13 @@ export class Standup {
     const last = this.standupRead.get(address) || 0;
     if (Date.now() - last < 15000) return;
     this.standupRead.set(address, Date.now());
+    const said = this.standupSaid;
     hc(["read", String(address), "--lines", "120"]).then((res) => {
+      // A read that lands after a new round has started belongs to the old one.
+      if (this.standupSaid !== said || this.standupSaidRound !== round) return;
       const after = res && res.code === 0 ? screenAfterAsk(res.stdout, round) : null;
       const words = after ? lastWords(after) : null;
-      if (words && !/hc label/.test(words)) this.standupSaid.set(address, words);
+      if (words && !/hc label/.test(words)) said.set(address, words);
     }).catch(() => {});
   }
 
@@ -212,7 +215,7 @@ export class Standup {
     if (live.length && done < live.length && !late) return;
     setShared("office.standup", { ...r, told: true });
     notify({
-      title: done === live.length ? "Standup: everyone answered" : `Standup: ${done} of ${live.length} answered`,
+      title: !live.length ? "Standup: nobody left to answer" : done === live.length ? "Standup: everyone answered" : `Standup: ${done} of ${live.length} answered`,
       body: "Click to see the answers.",
       action: { name: "jazz-office.standup" },
     });

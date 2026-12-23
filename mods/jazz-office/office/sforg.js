@@ -159,11 +159,12 @@ export class SfOrg {
 
   sfScratchDefs(cx) {
     const s = shared(SF_STATE);
+    if (!s || !s.root) { this.sfError = "Open the org picker from a Salesforce project."; cx.notify(); return; }
     exec("/bin/sh", ["-c", "ls config/*.json 2>/dev/null"], { cwd: s.root, timeout: 5000 }).then((r) => {
       const defs = String(r.stdout || "").split("\n").map((x) => x.trim()).filter(Boolean);
       if (!defs.length) { this.sfError = "No definition files in config/ (for example config/project-scratch-def.json)."; cx.notify(); return; }
       this.sfGo({ kind: "scratch", stage: "def", defs }, cx);
-    });
+    }).catch((e) => { this.sfError = `Couldn't list config/: ${String(e?.message || e)}`; cx.notify(); });
   }
 
   sfMove(delta, cx) {
@@ -212,11 +213,16 @@ export class SfOrg {
       this.sfBusyText = null;
       if (r.code !== 0) {
         this.sfError = (r.stderr || r.stdout || "sf config set failed").trim().split("\n").pop();
+        cx.notify();
         return;
       }
       setShared(SF_STATE, { ...s, target, scope: "local", alias: org.alias, username: org.username });
       const id = props()?.overlay;
       if (id) closeOverlay(id);
+    }).catch((e) => {
+      this.sfBusyText = null;
+      this.sfError = `sf didn't run: ${String(e?.message || e)}`;
+      cx.notify();
     });
   }
 

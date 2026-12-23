@@ -144,7 +144,7 @@ accent `#d9700a`), following the system's appearance.
   with Reply on each answer (a box under it; Enter types into that agent
   only), Copy summary and New round; a toast when all have answered. Give a
   job types one line into each.
-- **Setup checklist**: a card top right of the floor, "Finish setting up",
+- **Setup checklist**: a card bottom right of the floor, "Finish setting up",
   lists what is missing for the parts that are on (jq, our status line, the
   Tickets hook, the office hook, the Jira site, a git-diff mod), each with its fix where the
   office can do it (copy `brew install jq`, Set site) and Hide. Gone once
