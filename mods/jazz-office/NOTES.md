@@ -296,6 +296,8 @@ finished) and `layout.show` at once on opening.
   The popup's Update with Claude (`updateWithAgent`, only when the source
   folder is known) starts a Claude agent there with `tab.new` and
   `updateTask` as its first message; the agent follows the repo's CLAUDE.md.
+  The bottom bar's Check for updates (`updateButton` in `draw/rail.js`)
+  opens the popup with a fresh read, or "Update 0.x" once one is known.
   Commands: `jazz-office.update` (toast, chip) and `jazz-office.updateCheck`
   (palette: reads now). **Raise `VERSION` with every change meant for
   people**; `scripts/check.sh` warns when you didn't.

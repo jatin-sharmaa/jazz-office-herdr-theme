@@ -1,7 +1,8 @@
 // The rail (Hire / Standup bar, terminal side, floor toggle) and pane headers.
 import { div, svg } from "gpui-kit";
 import { h_flex, Input } from "gpui-base";
-import { shared, run } from "herdr";
+import { shared, run, layoutOptions } from "herdr";
+import { openUpdate, updateNow } from "../office/update.js";
 import { archivedIds } from "../floor/archive.js";
 import { sfStatus } from "./sforg.js";
 import { pruneButton } from "./prune.js";
@@ -54,6 +55,7 @@ export function drawRail(view) {
     .child(pruneButton(view, roomy))
     .child(div().flex_1())
     .when(fits(view, 950) && !!sfStatus(view), (el) => el.child(sfStatus(view)))
+    .when(layoutOptions().update_check !== false, (el) => el.child(updateButton(roomy)))
     .child(stop(h_flex().id("desks-switch").px(8).h(24).gap(4).items_center().rounded(6).cursor_pointer()
       .hover((s) => s.bg(C.hover))
       .on_click(() => view.openDesks())
@@ -72,6 +74,21 @@ function shutterButton(view, words = true) {
     .on_click(() => view.toggleShutter())
     .child(svg("mods/jazz-office/assets/ui/shutter.svg").size(13).text_color(closed ? ART.signButtonInk : C.soft))
     .when(words, (el) => el.child(closed ? "Open shop" : "Close shop")));
+}
+
+// Check for updates: reads GitHub now and opens the update popup (up to
+// date, or the new version with Update with Claude). With a newer version
+// known it says so. Gone when Settings > Look turns update checks off.
+function updateButton(words = true) {
+  const u = updateNow();
+  const label = u ? `Update ${u.latest}` : "Check for updates";
+  return stop(h_flex().id("update-btn").px(words ? 10 : 8).h(24).items_center().rounded(6).cursor_pointer()
+    .bg(u ? C.accentSoft : C.chip).when(!!u, (el) => el.border(1).border_color(C.accent))
+    .text_size(12).font_weight(u ? 700 : 600).text_color(u ? C.bubbleInk : C.ink)
+    .hover((s) => s.bg(u ? C.accentHover : C.hover))
+    .tooltip(u ? `Jazz Office ${u.latest} is available: click for how to update` : "Check GitHub for a newer Jazz Office")
+    .on_click(() => openUpdate(!u))
+    .child(words ? label : u ? "Update" : "Updates"));
 }
 
 // Where the terminal sits: under the office floor or on its right.
