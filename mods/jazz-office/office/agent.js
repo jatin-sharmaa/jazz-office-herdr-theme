@@ -1,6 +1,6 @@
 // Acting on one agent: focus, keys, card answers, rename, look, end, trust.
 import { demoOn, spaces } from "../core/source.js";
-import { run, openOverlay, shared, hc } from "herdr";
+import { run, openOverlay, shared, hc, home } from "herdr";
 import { pickCast } from "../floor/identity.js";
 import { answerText, deliver, deliverKeys } from "../agents/send.js";
 import { writeJson, CAST_STORE } from "./store.js";
@@ -126,17 +126,28 @@ export class AgentActions {
     if (cx) cx.notify();
   }
 
-  // A shell in the space's folder, no agent: the hire picks their own directory.
+  // A shell, no agent: the hire picks their own directory.
   pickTerminal() {
     const space = spaces().find((s) => s.id === this.spaceId) || spaces().find((s) => s.active);
     const args = { focus: true };
     const name = this.hireName();
     if (name) args.name = name;
     if (space?.id) args.space = space.id;
-    const folder = this.hireFolder || space?.folder;
+    const folder = this.hireFolderFor(space);
     if (folder) args.folder = folder;
     this.hire(args, space);
     this.closeHire();
+  }
+
+  // Where a hire starts. From a repo or a worktree: that folder (hireFolder,
+  // set by the alcove or menu it came from, or a repo chip). From the wing:
+  // no folder of its own. On this machine that is the home folder, given
+  // outright, because tab.new with no folder would use the space's folder
+  // (wherever the space was first made). On another machine Herdr decides.
+  hireFolderFor(space) {
+    if (this.hireFolder) return this.hireFolder;
+    if (space?.machine) return null;
+    try { return home() || null; } catch { return null; }
   }
 
   pickAgent(agent) {
@@ -146,7 +157,7 @@ export class AgentActions {
     const name = this.hireName();
     if (name) args.name = name;
     if (space?.id) args.space = space.id;
-    const folder = this.hireFolder || space?.folder;
+    const folder = this.hireFolderFor(space);
     if (folder) args.folder = folder;
     this.hire(args, space);
     this.closeHire();

@@ -5,7 +5,7 @@ import { shared } from "herdr";
 import { C } from "../core/theme.js";
 import { VERSION } from "../version.js";
 import { stop, wideKey } from "./ui.js";
-import { updateNow, updateCommand, hideUpdate, openUpdate, openReleaseNotes } from "../office/update.js";
+import { updateNow, updateCommand, hideUpdate, openUpdate, openReleaseNotes, updateWithAgent } from "../office/update.js";
 
 // The header's chip: "Update 0.2.1" and a ✕ that hides it until the next one.
 export function updateChip(compact) {
@@ -48,6 +48,10 @@ export function drawUpdate(view) {
       ? "It asks before each optional extra and backs up every file it replaces. Herdr reloads the office by itself."
       : "Run it in your copy of the jazz-office-herdr repo. It asks before each optional extra and backs up what it replaces."))
     .child(h_flex().gap(6)
+      .when(!!u.source, (el) => el.child(wideKey("update-agent", "Update with Claude", C.good, (cx) => {
+        if (updateWithAgent(u.latest)) view.closePicker();
+        else { view.updateAgentError = "Claude Code isn't installed here: run the command yourself."; cx.notify(); }
+      })))
       .child(wideKey("update-copy", view.updateCopied ? "Copied" : "Copy", C.good, (cx) => {
         if (typeof cx.write_to_clipboard === "function") { cx.write_to_clipboard(command); view.updateCopied = true; cx.notify(); }
       }))
@@ -55,5 +59,7 @@ export function drawUpdate(view) {
       .child(div().flex_1())
       .child(wideKey("update-hide", "Hide until the next version", C.soft, () => { hideUpdate(); view.closePicker(); }))
       .child(close))
+    .when(!!view.updateAgentError, (el) => el.child(div().text_size(11).text_color(C.danger).child(view.updateAgentError)))
+    .when(!!u.source, (el) => el.child(div().text_size(10).text_color(C.dim).child("Update with Claude starts a Claude agent in that folder, in this wing. It asks you which extras to install before it runs anything.")))
     .child(div().text_size(10).text_color(C.dim).child("Turn these checks off in Settings > Look: Update check."));
 }

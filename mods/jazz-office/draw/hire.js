@@ -15,7 +15,7 @@ export function drawHire(view) {
     .child(h_flex().items_center().justify_between()
       .child(div().text_size(16).font_weight(800).child("Hire"))
       .child(stop(div().id("hire-close").cursor_pointer().text_color(C.dim).hover((s) => s.text_color(C.ink)).on_click(() => view.closeHire()).child("close"))))
-    .child(div().text_size(12).text_color(C.soft).child(space ? `New tab in ${truncate(space.name || "this wing", 32)} · ${homeTilde(view.hireFolder || space.folder) || "home"}` : "New tab in the current wing"))
+    .child(div().text_size(12).text_color(C.soft).child(space ? `New tab in ${truncate(space.name || "this wing", 32)} · ${view.hireFolder ? homeTilde(view.hireFolder) : "no folder"}` : "New tab in the current wing"))
     .when(!!view.hireAsk && spaces().length > 1, (el) => el.child(hireSpaces(space, view)))
     .when(!!space, (el) => el.child(hireWhere(space, view)))
     .when(!!view.nameInput, (el) => el.child(Input.new(view.nameInput).id("hire-name").h(30).px(8).rounded(6).border(1).border_color(C.line).bg(C.bg).text_size(12).text_color(C.ink)))
@@ -50,7 +50,7 @@ function hireWhere(space, view) {
   const trees = wingTrees(space.id, space.machine ?? null, repos, look("office.wingRepos"));
   const step = view.hireAsk && spaces().length > 1 ? "2 · REPO" : "REPO";
   if (!trees.length) return v_flex().gap(4).child(stepLabel(step))
-    .child(div().text_size(11).text_color(C.dim).child("No repos in this wing: it starts in the wing's folder."));
+    .child(div().text_size(11).text_color(C.dim).child("No repos in this wing: it starts with no folder (your home folder)."));
   const byRepo = new Map();
   for (const t of trees) {
     if (!byRepo.has(t.repo)) byRepo.set(t.repo, []);
@@ -58,7 +58,7 @@ function hireWhere(space, view) {
   }
   return v_flex().id("hire-where").gap(6).when(trees.length > 6, (el) => el.max_h(170).overflow_y_scrollbar())
     .child(stepLabel(step))
-    .child(h_flex().child(hireChip("hire-tree-none", "No repo · wing folder", !view.hireFolder, () => { view.hireFolder = null; })))
+    .child(h_flex().child(hireChip("hire-tree-none", "No folder", !view.hireFolder, () => { view.hireFolder = null; })))
     .children([...byRepo].map(([repo, list], r) => h_flex().flex_wrap().gap(4).items_center()
       .child(div().w_full().text_size(10).font_weight(700).text_color(C.dim).child(String(repo).toUpperCase()))
       .children(list.map((t, i) => {

@@ -3,7 +3,7 @@
 // from GitHub's main branch about once a day and tells everyone running an
 // older copy. scripts/check.sh reminds you when the mods changed and this
 // didn't. Keep the line's shape: the check reads it with a pattern.
-export const VERSION = "0.2.1";
+export const VERSION = "0.2.5";
 
 // Where the newest copy of this file is read from.
 export const LATEST_URL = "https://raw.githubusercontent.com/jatin-sharmaa/jazz-office-herdr-theme/main/mods/jazz-office/version.js";

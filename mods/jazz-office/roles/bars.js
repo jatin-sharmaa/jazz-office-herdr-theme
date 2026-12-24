@@ -72,6 +72,9 @@ export function startRail(view, given, cx) {
   cx.timer.every(200, (cx2) => view.syncShutterTerminal(cx2));
   // Chat or terminal in the work area (office/chat.js).
   cx.timer.every(300, () => view.syncChatView());
+  // + Add repo's folder picker (office/repos.js): popups ask, the rail opens it.
+  view.startedAt = Date.now();
+  cx.timer.every(300, () => view.watchPickRepo());
   // A newer Jazz Office on GitHub (office/update.js): the header shows it.
   startUpdates(cx);
 }

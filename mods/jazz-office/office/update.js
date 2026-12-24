@@ -3,9 +3,10 @@
 // one toast per new version and an Update chip in the header until they
 // update or hide it. The popup shows the steps; nothing is updated for them.
 // Layout option `update_check` (Settings > Look) turns it off.
-import { appHome, readTextFile, writeTextFile, setShared, shared, notify, openOverlay, layoutOptions, exec } from "herdr";
+import { appHome, readTextFile, writeTextFile, setShared, shared, notify, openOverlay, layoutOptions, exec, run } from "herdr";
 import { VERSION, LATEST_URL, REPO_URL } from "../version.js";
-import { demoOn } from "../core/source.js";
+import { demoOn, spaces } from "../core/source.js";
+import { cachedCatalog } from "./hire.js";
 import { versionIn, newer, updateCommand } from "../core/versions.js";
 
 export { updateCommand };
@@ -47,6 +48,35 @@ async function readState() {
 // True when written; false when another copy wrote first (or it failed).
 async function writeState(state, raw) {
   try { await writeTextFile(STATE_FILE(), JSON.stringify(state), raw); return true; } catch { return false; }
+}
+
+// What the update agent is asked: the same steps as the command, done the
+// way the repo's CLAUDE.md says (it asks which extras first, and before
+// replacing files the person changed).
+export function updateTask(latest) {
+  return [
+    `Jazz Office ${latest} is out; this office runs ${VERSION}. Update it from this folder:`,
+    "1. Run `git pull`. If it can't pull cleanly (local changes, another branch), stop and tell me what's in the way.",
+    "2. Reinstall as CLAUDE.md says under \"When someone asks you to install it\": ask me which extras I want, and whether to pass --update, before running ./install.sh.",
+    "3. Tell me what it reported, problems first.",
+  ].join("\n");
+}
+
+// The popup's "Update with Claude": a new Claude agent in the repo install.sh
+// ran from, in the current wing, given updateTask. Returns false when it
+// can't (no repo known, or Claude Code isn't installed).
+export function updateWithAgent(latest) {
+  const source = shared("office.update")?.source;
+  if (!source || !latest || demoOn()) return false;
+  const catalog = cachedCatalog() || [];
+  const claude = catalog.find((a) => a && a.key === "claude" && a.installed && Array.isArray(a.run));
+  const argv = claude ? claude.run : catalog.length ? null : ["claude"];
+  if (!argv) return false;
+  const args = { argv, task: updateTask(latest), folder: source, name: "Update Jazz Office", focus: true };
+  const here = spaces().find((x) => x.active);
+  if (here?.id && !here.machine) args.space = here.id;
+  run("tab.new", args);
+  return true;
 }
 
 // One check. `force`: read GitHub now, not only once a day (the palette).

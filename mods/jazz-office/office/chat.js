@@ -27,6 +27,9 @@ const CLIPBOARD_PNG = [
 const isClaude = (a) => !!a && (a.app === "claude-code" || a.program?.key === "claude");
 const MAX_EVENTS = 4000;
 const PENDING_MS = 90000;
+// A read that has not come back by then is given up on.
+const READ_STUCK_MS = 20000;
+const within = (promise, ms) => Promise.race([promise, new Promise((_ok, fail) => setTimeout(() => fail(new Error("timed out")), ms))]);
 
 // The Claude agent the chat follows: the focused terminal, when it is one.
 export function chatTarget() {
@@ -67,19 +70,32 @@ export class Chat {
 
   // Chat copy, every second: the transcript's new lines and the screen.
   watchChat(cx) {
-    if (checking() || demoOn() || this.chatReading) return;
+    if (checking() || demoOn()) return;
     const agent = chatTarget();
     if (!agent) return;
     const address = agent.address;
-    if (address !== this.chatAddr) this.chatSwitch(address);
+    // Before the busy check: a read that never comes back must not keep the
+    // chat on the agent it was reading (chatSwitch drops it with the token).
+    if (address !== this.chatAddr) { this.chatSwitch(address); cx.notify(); }
+    // Not blocked any more: no question card, whatever the last read saw.
+    if (agent.status !== "blocked" && (this.chatAsk || this.chatQuestion)) {
+      this.chatAsk = null; this.chatQuestion = null; this.chatTrust = null; this.chatScreenKey = null;
+      cx.notify();
+    }
+    if (this.chatReading && Date.now() - (this.chatReadAt || 0) < READ_STUCK_MS) return;
+    if (this.chatReading) this.chatToken = {};
     const cwd = panes().find((p) => p && p.terminal === address)?.cwd || "";
     this.chatCwd = cwd;
+    // Another Claude agent in the same folder: its newest transcript could
+    // be theirs, so only the office hook's note for this terminal counts.
+    const crowded = !!cwd && agents().some((a) => a.address !== address && isClaude(a) && panes().some((p) => p && p.terminal === a.address && p.cwd === cwd));
     this.chatReading = true;
+    this.chatReadAt = Date.now();
     const token = this.chatToken;
     cx.spawn(async (cx2) => {
       let changed = false;
       try {
-        const r = await exec("/usr/bin/perl", [READER(), "read", `${appHome()}/claude-status`, address, cwd, String(this.chatOff || 0), this.chatPath || ""], { timeout: 8000 });
+        const r = await exec("/usr/bin/perl", [READER(), "read", `${appHome()}/claude-status`, address, cwd, String(this.chatOff || 0), this.chatPath || "", "", crowded ? "1" : ""], { timeout: 8000 });
         if (token !== this.chatToken) return;
         const { head, events } = parseChatRead(r?.stdout);
         if (head && !head.none) {
@@ -97,7 +113,7 @@ export class Chat {
         }
         if (!this.chatLoaded) { this.chatLoaded = true; changed = true; }
         if (changed) this.chatRebuild();
-        const screen = await hc(["read", address, "--lines", "60"]);
+        const screen = await within(hc(["read", address, "--lines", "60"]), 8000);
         if (token !== this.chatToken) return;
         const raw = (screen && screen.stdout) || "";
         const facts = screenFacts(raw);
@@ -117,7 +133,9 @@ export class Chat {
       } catch {
         /* the next second reads again */
       } finally {
-        this.chatReading = false;
+        // Only this read's own flag: an older one dropped by chatSwitch or
+        // the stuck check must not clear the read that replaced it.
+        if (token === this.chatToken) this.chatReading = false;
       }
       if (changed) cx2.notify();
     });
@@ -519,7 +537,7 @@ export class Chat {
       try {
         let live = null;
         try { live = await this.liveChoice(address, ask.fp, ask.choice); } catch { live = null; }
-        if (!live) { this.chatNote = "The question changed, so nothing was sent."; return; }
+        if (!live) { this.chatNote = "The question changed, so nothing was sent."; if (this.chatAsk === ask) this.chatAsk = null; return; }
         let keys = null;
         if (kind === "always") {
           const armed = this.chatTrust;
@@ -563,7 +581,7 @@ export class Chat {
       try {
         const live = await hc(["read", address, "--lines", "60"]);
         const now = screenQuestion((live && live.stdout) || "");
-        if (!now || now.fp !== q.fp || (!q.review && now.cursorRow !== q.cursorRow)) { this.chatNote = "The question changed, so nothing was sent."; return; }
+        if (!now || now.fp !== q.fp || (!q.review && now.cursorRow !== q.cursorRow)) { this.chatNote = "The question changed, so nothing was sent."; if (this.chatQuestion === q) this.chatQuestion = null; return; }
         const r = await deliverAnswerKeys((args) => hc(args), address, keys, this.chatCan());
         this.chatNote = r.ok ? null : "Couldn't answer it.";
         if (r.ok) this.chatQuestion = null;

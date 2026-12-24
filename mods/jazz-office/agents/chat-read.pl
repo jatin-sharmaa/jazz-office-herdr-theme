@@ -4,10 +4,11 @@
 # reads, request blobs), so only this script sees them: it prints one short
 # JSON object per line. macOS ships perl with JSON::PP.
 #
-#   read <status dir> <terminal> <folder> <offset> <last path> [<path>]
+#   read <status dir> <terminal> <folder> <offset> <last path> [<path>] [<shared>]
 #     The terminal's transcript (the office hook's note in
-#     <status dir>/sessions/<terminal>.txt, else the newest one for the folder,
-#     or <path> when given), from <offset>: a head line, then the events. A
+#     <status dir>/sessions/<terminal>.txt, else the newest one for the folder
+#     unless <shared> says another Claude agent works there, or <path> when
+#     given), from <offset>: a head line, then the events. A
 #     first read (offset 0, or another file) takes at most the last 3 MB.
 #   list <folder>
 #     The folder's sessions, newest first: path, mtime, title.
@@ -119,7 +120,7 @@ sub event {
 }
 
 if ($mode eq 'read') {
-  my ($sdir, $term, $cwd, $off, $last, $want) = @ARGV;
+  my ($sdir, $term, $cwd, $off, $last, $want, $shared) = @ARGV;
   my ($path, $via) = ('', '');
   if ($want) { ($path, $via) = ($want, 'picked') if -f $want; }
   else {
@@ -128,7 +129,8 @@ if ($mode eq 'read') {
       close $p;
       if (defined $line) { chomp $line; ($path, $via) = ($line, 'pointer') if -f $line; }
     }
-    if (!$path) { my @f = jsonls(slugdir($cwd)); ($path, $via) = ($f[0], 'newest') if @f; }
+    # The folder's newest only when no other Claude agent works there: else it could be theirs.
+    if (!$path && !$shared) { my @f = jsonls(slugdir($cwd)); ($path, $via) = ($f[0], 'newest') if @f; }
   }
   if (!$path) { out({ k => 'head', none => 1 }); exit 0; }
   $off = 0 if !$last || $last ne $path;
