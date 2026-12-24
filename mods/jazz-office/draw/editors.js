@@ -44,7 +44,7 @@ export function drawAddRepo(view) {
       .on_click((_e, cx) => { cx.stop_propagation(); action(cx); }));
     return v_flex().id("office-add-repo").w_full().p(6).gap(2).rounded(10).bg(C.card).border(1).border_color(C.line)
       .child(div().px(10).pt(4).pb(2).text_size(12).font_weight(700).text_color(C.ink).child(`Add a repo to ${truncate(wing?.name || "this wing", 24)}`))
-      .child(item("add-repo-pick", () => { view.closePicker(); view.pickRepo(p.space); })
+      .child(item("add-repo-pick", () => { view.askPickRepo(p.space); view.closePicker(); })
         .child(div().text_size(12).text_color(C.good).child("Choose a folder…")))
       .child(div().mx(10).my(4).h(1).bg(C.line))
       .child(div().px(10).text_size(10).font_weight(700).text_color(C.dim).child("IN OTHER WINGS"))

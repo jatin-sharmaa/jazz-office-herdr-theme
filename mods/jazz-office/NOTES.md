@@ -78,6 +78,10 @@ One mod draws several parts of the layout. Each node of
   office hook's note, else the newest for the folder), reads only the bytes
   since the last offset (at most the last 3 MB the first time), and prints
   short events; transcript lines can be megabytes, so they never reach JS.
+  Like the strip, it skips "the newest for the folder" while another Claude
+  agent's pane is in the same folder. A focus change is followed before the
+  busy check, a read that hasn't come back in 20s is dropped, and the
+  question card goes as soon as the agent is no longer `blocked`.
   Then `hc read` gives the mode, effort and "working" line (`screenFacts`)
   and, while it is blocked, the question (`readAsk`, answered with
   `liveChoice` like the card). Typing goes through `deliverAsPerson` in
@@ -89,6 +93,16 @@ One mod draws several parts of the layout. Each node of
   with `s` ("this session only"): `/model <name>` would also change the
   person's default. Switching mid-conversation asks again ("the full
   history gets re-read"), and the chat shows that question too.
+- + Add repo on this machine: the system folder picker always runs in the
+  rail copy (`askPickRepo` sets shared `office.pickRepo`, the rail's
+  `watchPickRepo` opens it). A popup that opened it closed as the picker
+  came up and took the chosen folder with it. A repo already in the wing
+  says so instead of doing nothing.
+- Hire's folder (`hireFolderFor` in `office/agent.js`): from a worktree
+  (an alcove, its ⋯ menu, a repo's "Hire into…" row, MAIN being the repo
+  itself) or a repo chip in the dialog, that folder. From the wing (its
+  Hire…, its ⋯ menu, the bottom bar, the palette): no folder, which is the
+  home folder given outright, never the space's own folder.
 - popups: the ⋯ menus, spaces and desks pickers (`draw/menus.js`), Hire
   (`draw/hire.js`), Standup (`draw/standup.js`), office name, new ticket and + Add repo
   (`draw/editors.js`), the diff window's bar (`draw/diffbar.js`), the
@@ -279,6 +293,9 @@ finished) and `layout.show` at once on opening.
   posts the toast. `data/jazz-office-source.json` is where `install.sh` ran,
   for the command the popup shows. Shared `office.update` feeds the header
   chip; `updateNow()` drops it once this copy's `VERSION` caught up.
+  The popup's Update with Claude (`updateWithAgent`, only when the source
+  folder is known) starts a Claude agent there with `tab.new` and
+  `updateTask` as its first message; the agent follows the repo's CLAUDE.md.
   Commands: `jazz-office.update` (toast, chip) and `jazz-office.updateCheck`
   (palette: reads now). **Raise `VERSION` with every change meant for
   people**; `scripts/check.sh` warns when you didn't.

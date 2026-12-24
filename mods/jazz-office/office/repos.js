@@ -113,11 +113,29 @@ export class Repos {
     // This machine: the system folder picker, or a menu with it and the repos other wings hold.
     // Another machine: the typed-path popup (the picker can't browse it).
     if (!s?.machine) {
-      if (otherWingRepos(shared("office.wingRepos"), space, null).length === 0) { this.pickRepo(space); return; }
+      if (otherWingRepos(shared("office.wingRepos"), space, null).length === 0) { this.askPickRepo(space); return; }
       openOverlay({ mod: "jazz-office", props: { role: "addrepo", menu: true, space, machine: null }, kind: "popup", width: 300, frame: "none" });
       return;
     }
     openOverlay({ mod: "jazz-office", props: { role: "addrepo", space, machine: s?.machine ?? null }, kind: "popup", width: 320, frame: "none" });
+  }
+
+  // The folder picker runs in the rail copy, which is always on screen. A
+  // popup (the ⋯ menu, the Add repo menu) closes as the picker opens, and the
+  // folder it was waiting for went with it: nothing was added.
+  askPickRepo(space) {
+    if (!space || demoOn()) return;
+    setShared("office.pickRepo", { space, at: Date.now() });
+  }
+
+  // Rail copy, every 300ms: a fresh request (not one left from before a restart).
+  watchPickRepo() {
+    if (checking()) return;
+    const req = shared("office.pickRepo");
+    if (!req || !req.space || !(req.at > (this.pickRepoSeen || this.startedAt || 0))) return;
+    this.pickRepoSeen = req.at;
+    if (Date.now() - req.at > 10000) return;
+    this.pickRepo(req.space);
   }
 
   // + Add repo on this machine: pick a folder; any folder inside a git checkout adds its repository.
@@ -133,7 +151,14 @@ export class Repos {
       notify({ title: "Not a git repository", body: `${path.replace(home().replace(/\/$/, ""), "~")} isn't inside a git checkout.`, level: "warning" });
       return;
     }
-    setShared("office.wingRepos", withWingRepo(shared("office.wingRepos"), space, { machine: null, root: it.root, name: it.name }));
+    const before = shared("office.wingRepos");
+    const after = withWingRepo(before, space, { machine: null, root: it.root, name: it.name });
+    if (after === before) {
+      const wing = spaces().find((x) => x.id === space);
+      notify({ title: "Already there", body: `${it.name || it.root} is already in ${wing?.name || "this wing"}.` });
+      return;
+    }
+    setShared("office.wingRepos", after);
   }
 
   // + Add repo: any folder inside a git checkout adds its repository.
